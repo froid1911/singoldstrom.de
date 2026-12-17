@@ -1,0 +1,31 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { mockApi } from '../test/fixtures';
+import { AboutPage } from './AboutPage';
+
+describe('AboutPage', () => {
+  it('shows the assumptions from the API', async () => {
+    mockApi();
+    render(<AboutPage />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Annahmen werden geladen');
+    const list = await screen.findByTestId('assumptions');
+    expect(list).toHaveTextContent('Performance Ratio: 0,80');
+    expect(list).toHaveTextContent('Süd und 30° Neigung');
+    expect(list).toHaveTextContent('Faktor 1,2');
+    expect(screen.getByRole('link', { name: 'Open-Meteo' })).toBeInTheDocument();
+    expect(screen.getByText(/Marktstammdatenregister/, { selector: 'a' }).parentElement).toHaveTextContent('Stand 14.12.2026');
+  });
+
+  it('labels other fallback azimuths and handles errors', async () => {
+    const { meta } = await import('../test/fixtures');
+    mockApi({ '/api/meta': { ...meta, assumptions: { ...meta.assumptions, fallbackAzimuth: 45 } } });
+    const { unmount } = render(<AboutPage />);
+    expect(await screen.findByTestId('assumptions')).toHaveTextContent('45° (0° = Süd)');
+    unmount();
+
+    mockApi({}, ['/api/meta']);
+    render(<AboutPage />);
+    expect(await screen.findByText('Annahmen konnten nicht geladen werden.')).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,92 @@
+import { useState } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { BuildoutYear } from '../../api/types';
+import { useThemeColors } from '../../hooks/useThemeColors';
+import { formatNumber, formatPeak } from '../../lib/format';
+import { ChartTable } from './ChartTable';
+
+type Mode = 'added' | 'cumulative';
+
+const MODES: { key: Mode; label: string }[] = [
+  { key: 'added', label: 'Zubau pro Jahr' },
+  { key: 'cumulative', label: 'Gesamt' },
+];
+
+/**
+ * Balken je Jahr, laufendes Jahr in Hellgrün. Zubau und Gesamtleistung teilen sich keine Achse
+ * (keine Doppelachse), deshalb ein Umschalter.
+ */
+export function BuildoutChart({ years, currentYear, fromYear = 2005 }: { years: BuildoutYear[]; currentYear: number; fromYear?: number }) {
+  const colors = useThemeColors();
+  const [mode, setMode] = useState<Mode>('added');
+  const visible = years.filter((year) => year.year >= fromYear);
+  const valueOf = (year: BuildoutYear): number => (mode === 'added' ? year.addedKwp : year.cumulativeKwp);
+  const best = visible.reduce<BuildoutYear | null>((top, year) => (top === null || year.addedKwp > top.addedKwp ? year : top), null);
+  const last = visible[visible.length - 1];
+  const label =
+    mode === 'added'
+      ? `PV-Zubau pro Jahr seit ${fromYear}. Stärkstes Jahr ${best?.year ?? '–'} mit ${formatPeak(best?.addedKwp ?? 0)}.`
+      : `Installierte PV-Leistung insgesamt, zuletzt ${formatPeak(last?.cumulativeKwp ?? 0)}.`;
+
+  return (
+    <section aria-labelledby="buildout-heading" className="card flex flex-col">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="buildout-heading" className="text-h2 font-semibold">
+          PV-Ausbau
+        </h2>
+        <div role="group" aria-label="Darstellung" className="flex gap-1 rounded-full bg-track p-1">
+          {MODES.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={mode === item.key}
+              onClick={() => setMode(item.key)}
+              className={`min-h-11 rounded-full px-4 text-sm font-semibold ${mode === item.key ? 'bg-btn text-btn-text' : 'text-muted hover:text-text'}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div role="img" aria-label={label} className="h-64 w-full">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 560, height: 256 }}>
+          <BarChart data={visible} margin={{ top: 8, right: 0, bottom: 0, left: -8 }} barCategoryGap={2}>
+            <CartesianGrid vertical={false} stroke={colors.line} strokeDasharray="2 4" />
+            <XAxis dataKey="year" tick={{ fill: colors.muted, fontSize: 12 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+            <YAxis
+              tick={{ fill: colors.muted, fontSize: 12 }}
+              tickFormatter={(value: number) => formatNumber(value)}
+              axisLine={false}
+              tickLine={false}
+              width={60}
+              unit=""
+            />
+            <Tooltip
+              cursor={{ fill: colors.line, opacity: 0.4 }}
+              formatter={(value) => [formatPeak(Number(value)), mode === 'added' ? 'Zubau' : 'Gesamt']}
+              labelFormatter={(year) => `Jahr ${String(year)}`}
+              contentStyle={{ background: colors.surface, borderColor: colors.line, borderRadius: 14, color: colors.text }}
+            />
+            <Bar dataKey={valueOf} radius={[4, 4, 0, 0]} isAnimationActive={false} name={mode === 'added' ? 'Zubau' : 'Gesamt'}>
+              {visible.map((year) => (
+                <Cell key={year.year} fill={year.year === currentYear ? colors.sun : colors.bar} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="mt-3 text-sm text-muted">kWp, laut Marktstammdatenregister. Hellgrün: laufendes Jahr {currentYear}.</p>
+      <ChartTable
+        caption="PV-Ausbau je Jahr"
+        head={['Jahr', 'Zubau (kWp)', 'Gesamt (kWp)', 'Neue Anlagen', 'Neue Speicher (kWh)']}
+        rows={visible.map((year) => [
+          year.year,
+          formatNumber(year.addedKwp, 1),
+          formatNumber(year.cumulativeKwp, 1),
+          formatNumber(year.addedUnits),
+          formatNumber(year.addedStorageKwh, 1),
+        ])}
+      />
+    </section>
+  );
+}

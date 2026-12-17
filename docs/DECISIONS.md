@@ -50,3 +50,17 @@ Der Katalog `HauptausrichtungNeigungswinkel` hat andere Klassen als im Plan ange
 unter 5° (horizontal), 5–20°, 21–40°, 41–60°, 61–89°, 90° (vertikal) und „Nachgeführt“. Fassadenanlagen
 stecken in „90° (vertikal)“. Die Lage steht im Feld `ArtDerSolaranlage` (Gebäude, Freifläche, Balkonkraftwerk),
 nicht in `Lage`.
+
+## Ausbaukurve ohne Doppelachse (Phase 3)
+
+Der Plan sah für `BuildoutChart` Balken (Zubau) plus Linie (kumuliert) vor. Zwei Größen mit sehr
+verschiedenem Maßstab in einem Chart brauchen zwei y-Achsen, und Doppelachsen führen zu Fehlablesungen.
+Deshalb zeigt das Chart Balken und schaltet per Umschalter zwischen „Zubau pro Jahr“ und „Gesamt“ um;
+das laufende Jahr ist hellgrün. Die Tabellen-Alternative enthält beide Werte.
+
+## Dev-Daten: synthetische Klarhimmel-Einstrahlung (Phase 3)
+
+`make fixtures` lädt die MaStR-Daten aus `var/mastr/mastr-schwabmuenchen.json` (falls vorhanden, sonst die
+Test-Fixture) und berechnet die Schätzung für gestern, heute und morgen aus einem einfachen Sonnenstands-
+und Klarhimmelmodell (`src/DataFixtures/ClearSkyIrradiance.php`). So zeigt die lokale App eine realistische
+Tageskurve, ohne Open-Meteo aufzurufen. In Produktion kommt die Einstrahlung immer von Open-Meteo.

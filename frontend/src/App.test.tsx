@@ -10,6 +10,7 @@ describe('App', () => {
   });
 
   it.each([
+    ['/ueber', 'Über & Methodik'],
     ['/impressum', 'Impressum'],
     ['/datenschutz', 'Datenschutz'],
     ['/gibtsnicht', 'Seite nicht gefunden'],

@@ -120,8 +120,8 @@
   --font-display: 'Prompt', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
 
-  --text-hero: 108px;
-  --text-hero-mobile: 72px;
+  --text-live: 108px;
+  --text-live-mobile: 72px;
   --text-kpi: 32px;
   --text-h2: 22px;
   --text-axis: 12px;

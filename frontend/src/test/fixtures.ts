@@ -1,0 +1,109 @@
+import { vi } from 'vitest';
+import type { Buildout, Generation, Meta, Segments, Summary } from '../api/types';
+
+const quarter = (day: string, index: number): string => {
+  const minutes = index * 15;
+  const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
+  const mm = String(minutes % 60).padStart(2, '0');
+  return `${day}T${hh}:${mm}:00+01:00`;
+};
+
+const bell = (index: number, peak: number): number => {
+  const hour = index / 4;
+  return hour > 8 && hour < 16.5 ? Math.round(peak * Math.sin((Math.PI * (hour - 8)) / 8.5)) : 0;
+};
+
+export const generation: Generation = {
+  date: '2026-12-17',
+  now: '2026-12-17T12:00:00+01:00',
+  points: Array.from({ length: 96 }, (_, index) => ({ time: quarter('2026-12-17', index), kw: bell(index, 9000), forecast: index > 48 })),
+  previous: Array.from({ length: 96 }, (_, index) => ({ time: quarter('2026-12-16', index), kw: bell(index, 3000) })),
+  totals: { kwh: 48_000, kwhSoFar: 21_000, previousKwh: 16_000, peakKw: 9000, peakTime: '2026-12-17T12:15:00+01:00' },
+};
+
+export const summary: Summary = {
+  pv: { installedKwp: 25_137.5, unitCount: 2045, addedKwpThisYear: 2384, addedUnitsThisYear: 211 },
+  storage: { capacityKwh: 25_955.2, unitCount: 898, addedKwhThisYear: 1210, addedUnitsThisYear: 120 },
+  live: {
+    currentKw: 8412,
+    timestamp: '2026-12-17T12:00:00+01:00',
+    todayKwhSoFar: 21_000,
+    todayKwhForecast: 48_000,
+    yesterdayKwh: 16_000,
+    peakKwToday: 9000,
+    greenCharging: true,
+  },
+  year: 2026,
+};
+
+export const buildout: Buildout = {
+  years: [2004, 2010, 2023, 2025, 2026].map((year, index) => ({
+    year,
+    addedKwp: [10, 240.8, 3622, 1459, 2384][index] ?? 0,
+    cumulativeKwp: [10, 1500, 18_000, 22_750, 25_137.5][index] ?? 0,
+    addedUnits: [1, 20, 300, 150, 211][index] ?? 0,
+    cumulativeUnits: [1, 120, 1600, 1834, 2045][index] ?? 0,
+    addedStorageKwh: [0, 0, 900, 700, 1210][index] ?? 0,
+    cumulativeStorageKwh: [0, 0, 23_000, 24_700, 25_955.2][index] ?? 0,
+  })),
+};
+
+export const segments: Segments = {
+  totalKwp: 25_137.5,
+  usage: [
+    { key: 'household', kwp: 12_131.8, units: 1375, share: 0.4826 },
+    { key: 'commercial', kwp: 6455.4, units: 147, share: 0.2568 },
+    { key: 'agriculture', kwp: 2391.9, units: 86, share: 0.0952 },
+    { key: 'public', kwp: 720, units: 15, share: 0.0286 },
+  ],
+  location: [
+    { key: 'building', kwp: 24_829.6, units: 1752, share: 0.9877 },
+    { key: 'balcony', kwp: 307.9, units: 293, share: 0.0122 },
+  ],
+};
+
+export const meta: Meta = {
+  sources: [
+    { key: 'mastr', name: 'Marktstammdatenregister', publisher: 'Bundesnetzagentur', url: 'https://www.marktstammdatenregister.de', license: 'DL-DE-BY-2.0' },
+    { key: 'charging', name: 'Ladesäulenregister', publisher: 'Bundesnetzagentur', url: 'https://www.bundesnetzagentur.de', license: 'CC BY 4.0' },
+    { key: 'open-meteo', name: 'Open-Meteo', publisher: 'Open-Meteo.com', url: 'https://open-meteo.com', license: 'CC BY 4.0' },
+  ],
+  imports: {
+    mastr: { lastSuccessAt: '2026-12-14T03:10:00+01:00', lastRunAt: '2026-12-14T03:10:00+01:00', lastStatus: 'success' },
+    charging: { lastSuccessAt: null, lastRunAt: null, lastStatus: null },
+    irradiance: { lastSuccessAt: '2026-12-17T12:00:00+01:00', lastRunAt: '2026-12-17T12:00:00+01:00', lastStatus: 'success' },
+  },
+  assumptions: {
+    performanceRatio: 0.8,
+    fallbackAzimuth: 0,
+    fallbackTilt: 30,
+    trackedTilt: 35,
+    trackedFactor: 1.2,
+    greenThreshold: 0.6,
+    fallbackShare: 0.028,
+    location: { latitude: 48.1789, longitude: 10.7578 },
+  },
+};
+
+export const API: Record<string, unknown> = {
+  '/api/summary': summary,
+  '/api/generation': generation,
+  '/api/buildout': buildout,
+  '/api/segments': segments,
+  '/api/meta': meta,
+};
+
+/** fetch-Mock, der die Fixtures nach URL ausliefert; failing-URLs antworten mit 500 */
+export function mockApi(overrides: Record<string, unknown> = {}, failing: string[] = []): ReturnType<typeof vi.fn> {
+  const routes = { ...API, ...overrides };
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+    const path = url.split('?')[0] ?? url;
+    if (failing.includes(path) || !(path in routes)) {
+      return Promise.resolve(new Response('{}', { status: 500 }));
+    }
+    return Promise.resolve(new Response(JSON.stringify(routes[path]), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
