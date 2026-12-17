@@ -12,7 +12,7 @@ der Stadt, den Ausbau von Photovoltaik und Speichern über die Jahre und alle ö
 ```
 make hooks          # Conventional-Commits-Hook aktivieren
 make up             # Docker-Umgebung: App http://localhost:8080, Vite :5173, Adminer :8081
-make install        # Composer- und npm-Abhängigkeiten
+make install        # Composer-Abhängigkeiten (npm installiert der node-Service beim Start)
 make db-reset       # Dev-Datenbank anlegen und migrieren
 make fixtures       # Daten laden: echte Exporte aus var/ (falls vorhanden) oder tests/Fixtures
 ```

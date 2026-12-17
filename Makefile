@@ -36,9 +36,8 @@ logs: ## Logs verfolgen
 sh: ## Shell im PHP-Container
 	$(PHP) bash
 
-install: ## Composer- und npm-Abhängigkeiten installieren
+install: ## Composer-Abhängigkeiten installieren (npm installiert der node-Service selbst beim Start)
 	$(PHP) composer install
-	$(NODE) npm install
 
 db-reset: ## Dev-Datenbank neu aufsetzen und migrieren
 	$(PHP) bin/console doctrine:database:drop --force --if-exists
@@ -80,8 +79,12 @@ fmt-check: ## Mago Format prüfen, ohne zu schreiben
 analyze: ## Mago Analyse
 	$(PHP) vendor/bin/mago analyze
 
-npm-install: ## npm-Abhängigkeiten installieren
+npm-install: ## npm-Abhängigkeiten im laufenden node-Service neu installieren (nach make up)
+ifdef LOCAL
 	$(NODE) npm install
+else
+	$(DC) exec node npm install
+endif
 
 npm-test: ## Vitest ausführen
 	$(NODE) npm run test -- --run
