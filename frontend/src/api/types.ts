@@ -13,6 +13,13 @@ export interface LiveData {
 export interface Summary {
   pv: { installedKwp: number; unitCount: number; addedKwpThisYear: number; addedUnitsThisYear: number };
   storage: { capacityKwh: number; unitCount: number; addedKwhThisYear: number; addedUnitsThisYear: number };
+  charging: {
+    stationCount: number;
+    chargePointCount: number;
+    fastChargePointCount: number;
+    totalPowerKw: number;
+    addedChargePointsThisYear: number;
+  };
   live: LiveData;
   year: number;
 }
@@ -39,6 +46,10 @@ export interface BuildoutYear {
   cumulativeUnits: number;
   addedStorageKwh: number;
   cumulativeStorageKwh: number;
+  addedChargingKw: number;
+  cumulativeChargingKw: number;
+  addedChargePoints: number;
+  cumulativeChargePoints: number;
 }
 
 export interface Buildout {
@@ -77,4 +88,28 @@ export interface Meta {
     fallbackShare: number;
     location: { latitude: number; longitude: number };
   };
+}
+
+export type ChargingType = 'normal' | 'fast';
+
+export interface ChargingStationFeature {
+  type: 'Feature';
+  id: string;
+  geometry: { type: 'Point'; coordinates: [number, number] };
+  properties: {
+    operator: string;
+    street: string;
+    postalCode: string;
+    city: string;
+    powerKw: number;
+    chargePoints: number;
+    connectors: string[];
+    type: ChargingType;
+    commissionedAt: string | null;
+  };
+}
+
+export interface ChargingStations {
+  type: 'FeatureCollection';
+  features: ChargingStationFeature[];
 }

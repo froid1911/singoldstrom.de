@@ -64,3 +64,20 @@ das laufende Jahr ist hellgrün. Die Tabellen-Alternative enthält beide Werte.
 Test-Fixture) und berechnet die Schätzung für gestern, heute und morgen aus einem einfachen Sonnenstands-
 und Klarhimmelmodell (`src/DataFixtures/ClearSkyIrradiance.php`). So zeigt die lokale App eine realistische
 Tageskurve, ohne Open-Meteo aufzurufen. In Produktion kommt die Einstrahlung immer von Open-Meteo.
+
+## Kartenkacheln über einen eigenen Proxy (Phase 4)
+
+Die Karte lädt ihre OpenStreetMap-Kacheln von `/tiles/{z}/{x}/{y}.png` auf unserem Server. Der holt sie mit
+eigenem User-Agent von `tile.openstreetmap.org`, speichert sie 30 Tage in `var/tiles` und liefert sie mit
+7 Tagen Browser-Cache aus. Die Browser der Besucher sprechen damit nie mit Dritten, die IP bleibt bei uns,
+und die Datenschutzerklärung braucht keinen OSM-Hinweis. Damit der Proxy nicht offen für alle Welt ist,
+bedient er nur Zoomstufen 11–18 im Umkreis von 8 km um die Stadtmitte. Das hält auch die Last im Rahmen der
+OSM-Tile-Usage-Policy. Im Dunkelmodus werden die Rasterkacheln per CSS-Filter abgedunkelt; die exakten
+`map-*`-Farben aus DESIGN.md wären nur mit Vektorkacheln möglich (Idee für später).
+
+## Ladesäulen-Download (Phase 4)
+
+`app:charging:extract --download` liest den Link auf die aktuelle CSV von der in `app.charging.download_page`
+konfigurierten BNetzA-Seite. Die Seite war aus der Entwicklungsumgebung nicht erreichbar; der Link-Pfad
+ist deshalb noch nicht gegen die echte Seite geprüft. Schlägt der Workflow fehl, reicht es, die URL in der
+Config anzupassen. Unterstützt wird nur die CSV, nicht die XLSX.

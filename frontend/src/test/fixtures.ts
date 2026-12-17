@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { Buildout, Generation, Meta, Segments, Summary } from '../api/types';
+import type { Buildout, ChargingStationFeature, ChargingStations, Generation, Meta, Segments, Summary } from '../api/types';
 
 const quarter = (day: string, index: number): string => {
   const minutes = index * 15;
@@ -24,6 +24,7 @@ export const generation: Generation = {
 export const summary: Summary = {
   pv: { installedKwp: 25_137.5, unitCount: 2045, addedKwpThisYear: 2384, addedUnitsThisYear: 211 },
   storage: { capacityKwh: 25_955.2, unitCount: 898, addedKwhThisYear: 1210, addedUnitsThisYear: 120 },
+  charging: { stationCount: 4, chargePointCount: 9, fastChargePointCount: 4, totalPowerKw: 677, addedChargePointsThisYear: 2 },
   live: {
     currentKw: 8412,
     timestamp: '2026-12-17T12:00:00+01:00',
@@ -45,6 +46,10 @@ export const buildout: Buildout = {
     cumulativeUnits: [1, 120, 1600, 1834, 2045][index] ?? 0,
     addedStorageKwh: [0, 0, 900, 700, 1210][index] ?? 0,
     cumulativeStorageKwh: [0, 0, 23_000, 24_700, 25_955.2][index] ?? 0,
+    addedChargingKw: [0, 22, 44, 0, 600][index] ?? 0,
+    cumulativeChargingKw: [0, 22, 66, 66, 666][index] ?? 0,
+    addedChargePoints: [0, 2, 2, 0, 4][index] ?? 0,
+    cumulativeChargePoints: [0, 2, 4, 4, 8][index] ?? 0,
   })),
 };
 
@@ -85,7 +90,34 @@ export const meta: Meta = {
   },
 };
 
+const station = (id: string, type: 'normal' | 'fast', powerKw: number, chargePoints: number, coordinates: [number, number], operator: string): ChargingStationFeature => ({
+  type: 'Feature',
+  id,
+  geometry: { type: 'Point', coordinates },
+  properties: {
+    operator,
+    street: 'Musterstraße 1',
+    postalCode: '86830',
+    city: 'Schwabmünchen',
+    powerKw,
+    chargePoints,
+    connectors: type === 'fast' ? ['DC Kupplung Combo', 'DC CHAdeMO'] : ['AC Typ 2 Steckdose'],
+    type,
+    commissionedAt: type === 'fast' ? '2024-07-01' : null,
+  },
+});
+
+export const chargingStations: ChargingStations = {
+  type: 'FeatureCollection',
+  features: [
+    station('900002', 'fast', 600, 4, [10.7651, 48.1895], 'Muster Schnellladen GmbH'),
+    station('900003', 'normal', 44, 2, [10.7489, 48.1731], 'Beispiel Energie GmbH'),
+    station('900004', 'normal', 11, 1, [10.7081, 48.1642], 'Dorfladen Schwabegg eG'),
+  ],
+};
+
 export const API: Record<string, unknown> = {
+  '/api/charging-stations': chargingStations,
   '/api/summary': summary,
   '/api/generation': generation,
   '/api/buildout': buildout,

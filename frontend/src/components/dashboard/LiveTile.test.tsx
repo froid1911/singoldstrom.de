@@ -12,10 +12,12 @@ describe('LiveTile', () => {
     expect(screen.getByText(/Stand 12:00 Uhr/)).toBeInTheDocument();
     expect(screen.getByText('21,0 MWh')).toBeInTheDocument();
     expect(screen.getByText('+200 % zu gestern')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Jetzt grün laden' })).toHaveAttribute('href', '#ladesaeulen');
   });
 
   it('handles missing data', () => {
-    render(<LiveTile live={{ ...summary.live, timestamp: null, yesterdayKwh: 0, todayKwhForecast: 0 }} />);
+    render(<LiveTile live={{ ...summary.live, timestamp: null, yesterdayKwh: 0, todayKwhForecast: 0, greenCharging: false }} />);
+    expect(screen.queryByRole('link', { name: 'Jetzt grün laden' })).not.toBeInTheDocument();
 
     expect(screen.queryByText(/Stand/)).not.toBeInTheDocument();
     expect(screen.queryByText(/zu gestern/)).not.toBeInTheDocument();

@@ -8,11 +8,16 @@ export interface Kpi {
 }
 
 export function summaryKpis(summary: Summary): Kpi[] {
-  const { pv, storage, year } = summary;
+  const { pv, storage, charging, year } = summary;
   return [
     { label: 'Installierte PV-Leistung', value: formatPeak(pv.installedKwp), delta: `+${formatPeak(pv.addedKwpThisYear)} in ${year}` },
     { label: 'Solaranlagen', value: formatNumber(pv.unitCount), delta: `+${formatNumber(pv.addedUnitsThisYear)} in ${year}` },
     { label: 'Batteriespeicher', value: formatEnergy(storage.capacityKwh), delta: `+${formatEnergy(storage.addedKwhThisYear)} in ${year}` },
+    {
+      label: 'Öffentliche Ladepunkte',
+      value: formatNumber(charging.chargePointCount),
+      delta: `+${formatNumber(charging.addedChargePointsThisYear)} in ${year}, davon ${formatNumber(charging.fastChargePointCount)} schnell`,
+    },
   ];
 }
 

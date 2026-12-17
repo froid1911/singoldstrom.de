@@ -16,6 +16,10 @@ describe('BuildoutChart', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Gesamt' }));
     expect(screen.getByRole('button', { name: 'Gesamt' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('img', { name: /insgesamt, zuletzt 25,1 MWp/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ladeleistung' }));
+    expect(screen.getByRole('img', { name: /zuletzt 666 kW an 8 Ladepunkten/ })).toBeInTheDocument();
+    expect(screen.getByText(/laut Ladesäulenregister/)).toBeInTheDocument();
   });
 
   it('copes with no data', () => {

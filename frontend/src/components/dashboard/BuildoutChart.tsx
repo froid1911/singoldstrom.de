@@ -5,12 +5,19 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { formatNumber, formatPeak } from '../../lib/format';
 import { ChartTable } from './ChartTable';
 
-type Mode = 'added' | 'cumulative';
+type Mode = 'added' | 'cumulative' | 'charging';
 
-const MODES: { key: Mode; label: string }[] = [
-  { key: 'added', label: 'Zubau pro Jahr' },
-  { key: 'cumulative', label: 'Gesamt' },
+const MODES: { key: Mode; label: string; series: string; unit: string }[] = [
+  { key: 'added', label: 'Zubau pro Jahr', series: 'PV-Zubau', unit: 'kWp' },
+  { key: 'cumulative', label: 'Gesamt', series: 'PV gesamt', unit: 'kWp' },
+  { key: 'charging', label: 'Ladeleistung', series: 'Ladeleistung gesamt', unit: 'kW' },
 ];
+
+const VALUE: Record<Mode, (year: BuildoutYear) => number> = {
+  added: (year) => year.addedKwp,
+  cumulative: (year) => year.cumulativeKwp,
+  charging: (year) => year.cumulativeChargingKw,
+};
 
 /**
  * Balken je Jahr, laufendes Jahr in Hellgrün. Zubau und Gesamtleistung teilen sich keine Achse
@@ -20,19 +27,22 @@ export function BuildoutChart({ years, currentYear, fromYear = 2005 }: { years: 
   const colors = useThemeColors();
   const [mode, setMode] = useState<Mode>('added');
   const visible = years.filter((year) => year.year >= fromYear);
-  const valueOf = (year: BuildoutYear): number => (mode === 'added' ? year.addedKwp : year.cumulativeKwp);
+  const valueOf = VALUE[mode];
+  const current = MODES.find((item) => item.key === mode);
   const best = visible.reduce<BuildoutYear | null>((top, year) => (top === null || year.addedKwp > top.addedKwp ? year : top), null);
   const last = visible[visible.length - 1];
-  const label =
-    mode === 'added'
-      ? `PV-Zubau pro Jahr seit ${fromYear}. Stärkstes Jahr ${best?.year ?? '–'} mit ${formatPeak(best?.addedKwp ?? 0)}.`
-      : `Installierte PV-Leistung insgesamt, zuletzt ${formatPeak(last?.cumulativeKwp ?? 0)}.`;
+  const labels: Record<Mode, string> = {
+    added: `PV-Zubau pro Jahr seit ${fromYear}. Stärkstes Jahr ${best?.year ?? '–'} mit ${formatPeak(best?.addedKwp ?? 0)}.`,
+    cumulative: `Installierte PV-Leistung insgesamt, zuletzt ${formatPeak(last?.cumulativeKwp ?? 0)}.`,
+    charging: `Leistung der öffentlichen Ladepunkte insgesamt, zuletzt ${formatNumber(last?.cumulativeChargingKw ?? 0)} kW an ${formatNumber(last?.cumulativeChargePoints ?? 0)} Ladepunkten.`,
+  };
+  const label = labels[mode];
 
   return (
     <section aria-labelledby="buildout-heading" className="card flex flex-col">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="buildout-heading" className="text-h2 font-semibold">
-          PV-Ausbau
+          Ausbau
         </h2>
         <div role="group" aria-label="Darstellung" className="flex gap-1 rounded-full bg-track p-1">
           {MODES.map((item) => (
@@ -63,11 +73,11 @@ export function BuildoutChart({ years, currentYear, fromYear = 2005 }: { years: 
             />
             <Tooltip
               cursor={{ fill: colors.line, opacity: 0.4 }}
-              formatter={(value) => [formatPeak(Number(value)), mode === 'added' ? 'Zubau' : 'Gesamt']}
+              formatter={(value) => [`${formatNumber(Number(value))} ${current?.unit ?? ''}`, current?.series ?? '']}
               labelFormatter={(year) => `Jahr ${String(year)}`}
               contentStyle={{ background: colors.surface, borderColor: colors.line, borderRadius: 14, color: colors.text }}
             />
-            <Bar dataKey={valueOf} radius={[4, 4, 0, 0]} isAnimationActive={false} name={mode === 'added' ? 'Zubau' : 'Gesamt'}>
+            <Bar dataKey={valueOf} radius={[4, 4, 0, 0]} isAnimationActive={false} name={current?.series ?? ''}>
               {visible.map((year) => (
                 <Cell key={year.year} fill={year.year === currentYear ? colors.sun : colors.bar} />
               ))}
@@ -75,16 +85,19 @@ export function BuildoutChart({ years, currentYear, fromYear = 2005 }: { years: 
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="mt-3 text-sm text-muted">kWp, laut Marktstammdatenregister. Hellgrün: laufendes Jahr {currentYear}.</p>
+      <p className="mt-3 text-sm text-muted">
+        {mode === 'charging' ? 'kW, laut Ladesäulenregister.' : 'kWp, laut Marktstammdatenregister.'} Hellgrün: laufendes Jahr {currentYear}.
+      </p>
       <ChartTable
         caption="PV-Ausbau je Jahr"
-        head={['Jahr', 'Zubau (kWp)', 'Gesamt (kWp)', 'Neue Anlagen', 'Neue Speicher (kWh)']}
+        head={['Jahr', 'Zubau (kWp)', 'Gesamt (kWp)', 'Neue Anlagen', 'Neue Speicher (kWh)', 'Ladeleistung gesamt (kW)']}
         rows={visible.map((year) => [
           year.year,
           formatNumber(year.addedKwp, 1),
           formatNumber(year.cumulativeKwp, 1),
           formatNumber(year.addedUnits),
           formatNumber(year.addedStorageKwh, 1),
+          formatNumber(year.cumulativeChargingKw),
         ])}
       />
     </section>

@@ -14,7 +14,7 @@ export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
         npm-install npm-test npm-coverage typecheck check cron hooks fixtures \
-        mastr-extract mastr-import
+        mastr-extract mastr-import charging-extract charging-import
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -51,7 +51,14 @@ mastr-extract: ## Echten MaStR-Export laden (mehrere GB, nach var/mastr) und auf
 mastr-import: ## Gefilterte MaStR-Daten (var/mastr/mastr-schwabmuenchen.json) in die Dev-DB importieren
 	$(PHP) bin/console app:mastr:import var/mastr/mastr-schwabmuenchen.json --force
 
-fixtures: ## Dev-Datenbank mit Fixture-Daten aus tests/Fixtures füllen
+charging-extract: ## Echtes Ladesäulenregister laden und auf den Umkreis filtern (nach var/charging)
+	mkdir -p var/charging
+	$(PHP) bin/console app:charging:extract var/charging/ladesaeulenregister.csv --download --output var/charging/charging-schwabmuenchen.json
+
+charging-import: ## Gefilterte Ladesäulen in die Dev-DB importieren
+	$(PHP) bin/console app:charging:import var/charging/charging-schwabmuenchen.json
+
+fixtures: ## Dev-Datenbank füllen: echte Daten aus var/ (falls vorhanden) oder tests/Fixtures, dazu synthetische Einstrahlung
 	$(PHP) bin/console doctrine:fixtures:load -n
 
 test: ## PHPUnit ausführen

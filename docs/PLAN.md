@@ -235,11 +235,11 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 - [x] Seite `/ueber` mit der Methodik
 
 ### Phase 4 – Ladesäulen
-- [ ] Entity `ChargingStation`, `app:charging:extract`, Import-Endpoint und Workflow
-- [ ] `GET /api/charging-stations` als GeoJSON
-- [ ] `ChargingMap`; Entscheidung, wie die Kartenkacheln datenschutzkonform eingebunden werden
-- [ ] Ladeleistung in der Ausbaukurve
-- [ ] „Jetzt grün laden“-Badge
+- [x] Entity `ChargingStation`, `app:charging:extract`, Import-Endpoint und Workflow
+- [x] `GET /api/charging-stations` als GeoJSON
+- [x] `ChargingMap`; Entscheidung, wie die Kartenkacheln datenschutzkonform eingebunden werden
+- [x] Ladeleistung in der Ausbaukurve
+- [x] „Jetzt grün laden“-Badge
 
 ### Phase 5 – Feinschliff und Launch
 - [ ] Open-Graph-Bild und Meta-Tags, Favicon
@@ -264,6 +264,6 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 
 - [x] Recharts oder ECharts → Recharts (siehe `docs/DECISIONS.md`)
 - [x] Import-Übertragung: HTTP-POST oder FTP-Ablage → HTTP-POST (siehe `docs/DECISIONS.md`)
-- [ ] Kartenkacheln: OSM direkt mit Hinweis oder eigener Kachel-Proxy
+- [x] Kartenkacheln: OSM direkt mit Hinweis oder eigener Kachel-Proxy → eigener Proxy (siehe `docs/DECISIONS.md`)
 - [x] Einwohnerzahlen je Ortsteil für „kWp pro Kopf“: Quelle? → entfällt, das MaStR kennt keine Ortsteile; Nutzungsbereiche statt Ortsteilen (siehe `docs/DECISIONS.md`)
 - [ ] Lizenzen MaStR und Ladesäulenregister final prüfen und den Footer-Text festlegen

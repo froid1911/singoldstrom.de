@@ -17,6 +17,13 @@ export function LiveTile({ live }: { live: LiveData }) {
         <span className="text-live-mobile sm:text-live">{formatNumber(live.currentKw)}</span>
         <span className="ml-3 text-3xl font-medium text-hero-muted sm:text-4xl">kW</span>
       </p>
+      {live.greenCharging ? (
+        <p className="mt-4">
+          <a href="#ladesaeulen" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-sun px-4 font-semibold text-[#0b1330]">
+            Jetzt grün laden
+          </a>
+        </p>
+      ) : null}
       <p className="mt-4 max-w-xl text-hero-muted">
         Geschätzt aus allen Solaranlagen der Stadt im Marktstammdatenregister und der aktuellen Sonneneinstrahlung.{' '}
         <a href="/ueber" className="underline hover:text-white">

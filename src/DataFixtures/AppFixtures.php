@@ -8,6 +8,7 @@ use App\Entity\GenerationEstimate;
 use App\Entity\ImportRun;
 use App\Enum\ImportType;
 use App\Estimation\GenerationEstimator;
+use App\Import\ChargingImporter;
 use App\Import\MastrImporter;
 use App\Repository\OrientationBucketRepository;
 use DateTimeImmutable;
@@ -19,14 +20,15 @@ use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Dev data (make fixtures): MaStR data from var/mastr/mastr-schwabmuenchen.json if it exists
- * (make mastr-extract), otherwise the small test fixture; generation estimates from a synthetic
+ * Dev data (make fixtures): MaStR and charging data from var/ if present (make mastr-extract,
+ * make charging-extract), otherwise the small test fixtures; generation estimates from a synthetic
  * clear-sky model for yesterday, today and tomorrow, because Open-Meteo is mocked in development.
  */
 final class AppFixtures extends Fixture
 {
     public function __construct(
         private readonly MastrImporter $mastrImporter,
+        private readonly ChargingImporter $chargingImporter,
         private readonly OrientationBucketRepository $buckets,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
@@ -42,18 +44,37 @@ final class AppFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         $this->loadMastr();
+        $this->chargingImporter->import($this->json(
+            'var/charging/charging-schwabmuenchen.json',
+            'tests/Fixtures/charging/charging-schwabmuenchen.json',
+        ));
         $this->loadEstimates($manager);
     }
 
     private function loadMastr(): void
     {
-        $real = $this->projectDir . '/var/mastr/mastr-schwabmuenchen.json';
-        $file = is_file($real) ? $real : $this->projectDir . '/tests/Fixtures/mastr/mastr-schwabmuenchen.json';
+        $this->mastrImporter->import(
+            $this->json('var/mastr/mastr-schwabmuenchen.json', 'tests/Fixtures/mastr/mastr-schwabmuenchen.json'),
+            true,
+        );
+    }
+
+    /**
+     * Real data from make mastr-extract / make charging-extract if present, the test fixture otherwise.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function json(string $real, string $fixture): array
+    {
+        $file = is_file($this->projectDir . '/' . $real)
+            ? $this->projectDir . '/' . $real
+            : $this->projectDir . '/' . $fixture;
         $payload = json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
         if (!is_array($payload)) {
-            throw new RuntimeException('Invalid MaStR fixture ' . $file);
+            throw new RuntimeException('Invalid fixture ' . $file);
         }
-        $this->mastrImporter->import($payload, true);
+
+        return $payload;
     }
 
     private function loadEstimates(ObjectManager $manager): void

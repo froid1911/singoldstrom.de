@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mockApi } from '../test/fixtures';
 import { HomePage } from './HomePage';
+
+vi.mock('../components/charging/StationMap', () => ({ default: () => <div data-testid="map" /> }));
 
 describe('HomePage', () => {
   it('renders the dashboard from the API', async () => {
@@ -12,18 +14,30 @@ describe('HomePage', () => {
     expect(await screen.findByRole('img', { name: /Tagesverlauf|PV-Erzeugung heute/ })).toBeInTheDocument();
     expect(await screen.findByText('Installierte PV-Leistung')).toBeInTheDocument();
     expect(screen.getByText('25,1 MWp')).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'PV-Ausbau' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ausbau' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Wer erzeugt den Strom?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ladesäulen' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Jetzt grün laden' })).toBeInTheDocument();
+  });
+
+  it('hides the green hint when the estimate is low', async () => {
+    const { summary } = await import('../test/fixtures');
+    mockApi({ '/api/summary': { ...summary, live: { ...summary.live, greenCharging: false } } });
+    render(<HomePage />);
+
+    expect(await screen.findByTestId('live-kw')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Jetzt grün laden' })).not.toBeInTheDocument();
   });
 
   it('shows loading and error states', async () => {
-    mockApi({}, ['/api/summary', '/api/generation', '/api/buildout', '/api/segments']);
+    mockApi({}, ['/api/summary', '/api/generation', '/api/buildout', '/api/segments', '/api/charging-stations']);
     render(<HomePage />);
 
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
     expect(await screen.findByText('Live-Schätzung konnte nicht geladen werden.')).toBeInTheDocument();
     expect(await screen.findByText('Tagesverlauf konnte nicht geladen werden.')).toBeInTheDocument();
     expect(await screen.findByText('Nutzungsbereiche konnte nicht geladen werden.')).toBeInTheDocument();
-    expect(await screen.findByText('PV-Ausbau konnte nicht geladen werden.')).toBeInTheDocument();
+    expect(await screen.findByText('Ausbau konnte nicht geladen werden.')).toBeInTheDocument();
+    expect(await screen.findByText('Ladesäulen konnte nicht geladen werden.')).toBeInTheDocument();
   });
 });

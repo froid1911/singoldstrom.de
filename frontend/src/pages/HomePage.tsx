@@ -1,6 +1,8 @@
-import type { Buildout, Generation, Segments, Summary } from '../api/types';
+import type { Buildout, ChargingStations, Generation, Segments, Summary } from '../api/types';
+import { ChargingSection } from '../components/charging/ChargingSection';
 import { BuildoutChart } from '../components/dashboard/BuildoutChart';
 import { DayChart } from '../components/dashboard/DayChart';
+import { GreenHint } from '../components/dashboard/GreenHint';
 import { KpiRow, summaryKpis } from '../components/dashboard/KpiRow';
 import { LiveTile } from '../components/dashboard/LiveTile';
 import { Placeholder } from '../components/dashboard/Placeholder';
@@ -15,6 +17,7 @@ export function HomePage() {
   const generation = useApi<Generation>('/api/generation', POLL_MS);
   const buildout = useApi<Buildout>('/api/buildout');
   const segments = useApi<Segments>('/api/segments');
+  const stations = useApi<ChargingStations>('/api/charging-stations');
 
   return (
     <>
@@ -34,18 +37,23 @@ export function HomePage() {
       </div>
 
       {summary.status === 'ok' ? <KpiRow kpis={summaryKpis(summary.data)} /> : null}
+      {summary.status === 'ok' && summary.data.live.greenCharging ? <GreenHint /> : null}
 
       <div className="container-page mt-8 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {buildout.status === 'ok' && summary.status === 'ok' ? (
           <BuildoutChart years={buildout.data.years} currentYear={summary.data.year} />
         ) : (
-          <Placeholder state={buildout.status === 'error' ? 'error' : 'loading'} label="PV-Ausbau" />
+          <Placeholder state={buildout.status === 'error' ? 'error' : 'loading'} label="Ausbau" />
         )}
         {segments.status === 'ok' ? (
           <SegmentTable segments={segments.data} />
         ) : (
           <Placeholder state={segments.status} label="Nutzungsbereiche" />
         )}
+      </div>
+
+      <div className="container-page mt-8">
+        {stations.status === 'ok' ? <ChargingSection stations={stations.data} /> : <Placeholder state={stations.status} label="Ladesäulen" />}
       </div>
     </>
   );

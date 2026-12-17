@@ -11,5 +11,7 @@ describe('KpiRow', () => {
     expect(screen.getByText('+2,4 MWp in 2026')).toBeInTheDocument();
     expect(screen.getByText('2.045')).toBeInTheDocument();
     expect(screen.getByText('26,0 MWh')).toBeInTheDocument();
+    expect(screen.getByText('Öffentliche Ladepunkte')).toBeInTheDocument();
+    expect(screen.getByText('+2 in 2026, davon 4 schnell')).toBeInTheDocument();
   });
 });

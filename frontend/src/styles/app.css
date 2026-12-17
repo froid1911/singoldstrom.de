@@ -221,3 +221,24 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Karte: Leaflet-Container im Theme, Kacheln im Dunkelmodus abgedunkelt (Rasterkacheln lassen sich nicht umfärben) */
+.sg-map {
+  background-color: var(--sg-map-bg);
+  font-family: var(--font-sans);
+}
+
+[data-theme='dark'] .sg-map .leaflet-tile {
+  filter: invert(1) hue-rotate(200deg) brightness(0.85) contrast(0.9) saturate(0.5);
+}
+
+.sg-map .leaflet-popup-content-wrapper,
+.sg-map .leaflet-popup-tip {
+  background-color: var(--sg-surface);
+  color: var(--sg-text);
+}
+
+.sg-map .leaflet-control-attribution {
+  background-color: color-mix(in srgb, var(--sg-surface) 85%, transparent);
+  color: var(--sg-muted);
+}
