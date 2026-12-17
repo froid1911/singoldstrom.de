@@ -13,6 +13,16 @@ class Kernel extends BaseKernel
     use MicroKernelTrait;
 
     /**
+     * All timestamps are stored and computed in UTC; local days (Europe/Berlin) only in the API layer.
+     */
+    #[Override]
+    public function boot(): void
+    {
+        date_default_timezone_set('UTC');
+        parent::boot();
+    }
+
+    /**
      * The deploy workflow writes APP_BUILD_ID, so every FTP deploy gets a fresh container cache.
      * Without SSH there is no other way to clear var/cache/prod.
      */

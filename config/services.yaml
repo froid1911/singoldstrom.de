@@ -32,3 +32,5 @@ when@test:
             public: true
         App\Mastr\MastrDownloader:
             public: true
+        App\Estimation\OpenMeteoClient:
+            public: true

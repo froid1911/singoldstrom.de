@@ -1,6 +1,8 @@
 # Fachliche Konfiguration von Singoldstrom. Annahmen der Schätzung werden auf /ueber angezeigt.
 parameters:
     app.city.name: 'Schwabmünchen'
+    # Lokale Zeit für „heute“/„gestern“; gespeichert wird alles in UTC
+    app.timezone: 'Europe/Berlin'
     # Amtlicher Gemeindeschlüssel (AGS) von Schwabmünchen, Landkreis Augsburg. Im Export prüfen!
     app.city.municipality_key: '09772200'
     # Plausibilitätscheck und Fallback, wenn eine Einheit keinen Gemeindeschlüssel hat
