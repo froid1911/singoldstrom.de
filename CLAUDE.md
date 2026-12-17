@@ -17,6 +17,7 @@ Referenz-Entwurf: https://claude.ai/artifact/TqMYX26Dc2648xqXcpntz9
   - Typen: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
   - Scopes: `api`, `import`, `mastr`, `charging`, `estimation`, `frontend`, `ui`, `docker`, `deploy`, `deps`
   - Breaking Changes mit `!` und `BREAKING CHANGE:` im Body
+  - Keine `Co-Authored-By`-Zeile und kein „Generated with Claude Code“ in Commits oder PR-Beschreibungen.
   - Ein Commit pro logischer Änderung. Der Hook in `.githooks/commit-msg` prüft das Format (`make hooks`), die CI prüft es zusätzlich per commitlint.
 - Testabdeckung mindestens 80 %, sowohl Backend (PHPUnit 13) als auch Frontend (Vitest). Die CI bricht darunter ab.
 - Vor jedem Commit `mago lint`, `mago format` und `mago analyze`; im Frontend `tsc --noEmit`, kein `any`.
