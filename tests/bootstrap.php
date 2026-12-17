@@ -18,6 +18,15 @@ if ($_SERVER['APP_DEBUG']) {
     umask(0o000);
 }
 
+// Safety net: the bootstrap drops the schema, so never run against anything but a test database
+$databaseUrl = (string) ($_SERVER['DATABASE_URL'] ?? $_ENV['DATABASE_URL'] ?? '');
+if (
+    !str_starts_with($databaseUrl, 'sqlite:') && !str_contains((string) parse_url($databaseUrl, PHP_URL_PATH), '_test')
+) {
+    fwrite(STDERR, "Refusing to run tests: DATABASE_URL does not point to a test database.\n");
+    exit(1);
+}
+
 /*
  * Fresh schema from the mapping for every run (works with MariaDB and, in sandboxes, SQLite).
  * All migrations are marked as executed afterwards; the CI checks the migrations themselves
