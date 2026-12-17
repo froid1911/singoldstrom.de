@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AnlagenStromSpeicher>
+  <AnlageStromSpeicher>
+    <MaStRNummer>SSE900000000101</MaStRNummer>
+    <NutzbareSpeicherkapazitaet>9.6</NutzbareSpeicherkapazitaet>
+    <VerknuepfteEinheit>SEE900000000101</VerknuepfteEinheit>
+  </AnlageStromSpeicher>
+  <AnlageStromSpeicher>
+    <MaStRNummer>SSE900000000102</MaStRNummer>
+    <NutzbareSpeicherkapazitaet>15</NutzbareSpeicherkapazitaet>
+  </AnlageStromSpeicher>
+  <AnlageStromSpeicher>
+    <MaStRNummer>SSE900000000104</MaStRNummer>
+    <NutzbareSpeicherkapazitaet>12</NutzbareSpeicherkapazitaet>
+  </AnlageStromSpeicher>
+</AnlagenStromSpeicher>

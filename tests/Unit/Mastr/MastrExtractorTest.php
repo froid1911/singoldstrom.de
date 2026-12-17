@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Mastr;
+
+use App\Enum\Orientation;
+use App\Enum\PvLocation;
+use App\Enum\TiltClass;
+use App\Enum\UnitStatus;
+use App\Mastr\CatalogMapper;
+use App\Mastr\DistrictResolver;
+use App\Mastr\MastrExtractor;
+use App\Mastr\MunicipalityFilter;
+use App\Mastr\PvUnitRecord;
+use App\Mastr\StorageExtractor;
+use App\Mastr\StorageUnitRecord;
+use PHPUnit\Framework\TestCase;
+
+final class MastrExtractorTest extends TestCase
+{
+    private const string FIXTURES = __DIR__ . '/../../Fixtures/mastr';
+
+    private function extractor(): MastrExtractor
+    {
+        $districts = new DistrictResolver('Schwabmünchen');
+        $filter = new MunicipalityFilter('09772200', ['86830']);
+
+        return new MastrExtractor(
+            new CatalogMapper(),
+            $districts,
+            $filter,
+            new StorageExtractor($districts, $filter),
+            30.0,
+        );
+    }
+
+    public function testExtractsOnlyUnitsOfTheMunicipality(): void
+    {
+        $result = $this->extractor()->extract(self::FIXTURES);
+
+        $numbers = array_map(static fn(PvUnitRecord $unit): string => $unit->mastrNumber, $result->pvUnits);
+        static::assertSame(
+            [
+                'SEE900000000001',
+                'SEE900000000002',
+                'SEE900000000003',
+                'SEE900000000004',
+                'SEE900000000005',
+                'SEE900000000006',
+                'SEE900000000009',
+            ],
+            $numbers,
+        );
+        static::assertSame(6, $result->stats['solarMatchedByKey']);
+        static::assertSame(1, $result->stats['solarMatchedByPostalCodeOnly']);
+        static::assertSame(1, $result->stats['solarPostalCodeWithOtherKey']);
+    }
+
+    public function testMapsCatalogValues(): void
+    {
+        $units = [];
+        foreach ($this->extractor()->extract(self::FIXTURES)->pvUnits as $unit) {
+            $units[$unit->mastrNumber] = $unit;
+        }
+
+        $home = $units['SEE900000000001'];
+        static::assertSame(Orientation::South, $home->orientation);
+        static::assertSame(TiltClass::From20To40, $home->tilt);
+        static::assertSame(PvLocation::Building, $home->location);
+        static::assertSame(UnitStatus::Operating, $home->status);
+        static::assertSame(9.86, $home->grossKwp);
+        static::assertSame('2019-04-12', $home->commissionedAt?->format('Y-m-d'));
+        static::assertNull($home->latitude);
+
+        static::assertSame('Mittelstetten', $units['SEE900000000002']->district);
+        static::assertSame(Orientation::EastWest, $units['SEE900000000002']->orientation);
+
+        // Large ground-mounted unit keeps its coordinates
+        static::assertSame(PvLocation::Ground, $units['SEE900000000003']->location);
+        static::assertSame(48.162, $units['SEE900000000003']->latitude);
+
+        // Small balcony unit loses its coordinates (privacy)
+        static::assertSame(PvLocation::Balcony, $units['SEE900000000004']->location);
+        static::assertNull($units['SEE900000000004']->latitude);
+
+        static::assertSame(UnitStatus::Planned, $units['SEE900000000005']->status);
+        static::assertSame(Orientation::Unknown, $units['SEE900000000005']->orientation);
+        static::assertSame(TiltClass::Facade, $units['SEE900000000006']->tilt);
+
+        // From the UTF-16 file
+        $old = $units['SEE900000000009'];
+        static::assertSame(UnitStatus::Decommissioned, $old->status);
+        static::assertSame(Orientation::Tracked, $old->orientation);
+        static::assertSame('2025-12-31', $old->decommissionedAt?->format('Y-m-d'));
+        static::assertSame('Klimmach', $old->district);
+    }
+
+    public function testExtractsStorageWithCapacityAndLink(): void
+    {
+        $result = $this->extractor()->extract(self::FIXTURES);
+        $storage = [];
+        foreach ($result->storageUnits as $unit) {
+            $storage[$unit->mastrNumber] = $unit;
+        }
+
+        static::assertSame(['SEE900000000101', 'SEE900000000102', 'SEE900000000103'], array_keys($storage));
+        static::assertSame(9.6, $storage['SEE900000000101']->usableKwh);
+        static::assertSame('SEE900000000001', $storage['SEE900000000101']->linkedPvUnitNumber);
+        static::assertSame(15.0, $storage['SEE900000000102']->usableKwh);
+        static::assertNull($storage['SEE900000000102']->linkedPvUnitNumber);
+        static::assertSame('Mittelstetten', $storage['SEE900000000102']->district);
+        static::assertSame(0.0, $storage['SEE900000000103']->usableKwh);
+        static::assertSame(1, $result->stats['storageWithoutCapacity']);
+        static::assertSame(3, $result->stats['storageMatched']);
+    }
+
+    public function testOutputContainsNoPersonalData(): void
+    {
+        $result = $this->extractor()->extract(self::FIXTURES);
+        $json = json_encode($result->toArray(['source' => 'test']), JSON_THROW_ON_ERROR);
+
+        static::assertStringNotContainsString('Fiktive Anlage', $json);
+        static::assertStringNotContainsString('ABR900000000999', $json);
+        static::assertStringNotContainsString('SEL9', $json);
+        static::assertArrayHasKey('stats', $result->toArray([])['meta']);
+        static::assertInstanceOf(StorageUnitRecord::class, $result->storageUnits[0]);
+    }
+
+    public function testEmptyDirectory(): void
+    {
+        $result = $this->extractor()->extract(sys_get_temp_dir() . '/does-not-exist-' . uniqid());
+
+        static::assertSame([], $result->pvUnits);
+        static::assertSame([], $result->storageUnits);
+    }
+}

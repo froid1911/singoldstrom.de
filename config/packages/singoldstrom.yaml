@@ -1,0 +1,34 @@
+# Fachliche Konfiguration von Singoldstrom. Annahmen der Schätzung werden auf /ueber angezeigt.
+parameters:
+    app.city.name: 'Schwabmünchen'
+    # Amtlicher Gemeindeschlüssel (AGS) von Schwabmünchen, Landkreis Augsburg. Im Export prüfen!
+    app.city.municipality_key: '09772200'
+    # Plausibilitätscheck und Fallback, wenn eine Einheit keinen Gemeindeschlüssel hat
+    app.city.postal_codes: ['86830']
+    # Stadtmitte (Open-Meteo-Abfrage, Ladesäulen-Umkreis)
+    app.city.latitude: 48.1789
+    app.city.longitude: 10.7578
+    # Einwohner je Ortsteil für „kWp pro Kopf“ (optional, leer = nicht anzeigen)
+    app.city.population: []
+
+    # MaStR-Import: Abbruch, wenn die Gesamtleistung um mehr als diesen Anteil von der Vorwoche abweicht
+    app.mastr.max_deviation: 0.2
+    # Koordinaten nur für größere Anlagen übernehmen (kleine Anlagen gehören meist Privatpersonen)
+    app.mastr.min_kwp_for_coordinates: 30.0
+
+    # Ertragsschätzung
+    app.estimation.performance_ratio: 0.80
+    # Fehlende Ausrichtung/Neigung im MaStR → Süd, 30°
+    app.estimation.fallback_azimuth: 0
+    app.estimation.fallback_tilt: 30
+    # Nachgeführte Anlagen: Süd, 35°, Mehrertrag-Faktor
+    app.estimation.tracked_tilt: 35
+    app.estimation.tracked_factor: 1.2
+    # „Jetzt grün laden“, wenn die aktuelle Schätzung mindestens diesen Anteil des heutigen Maximums erreicht
+    app.estimation.green_threshold: 0.6
+
+    # Ladesäulen im Umkreis um die Stadtmitte
+    app.charging.radius_km: 5.0
+
+    # Monitoring: Cron gilt nach dieser Zeit als ausgefallen
+    app.monitoring.max_cron_age_minutes: 60

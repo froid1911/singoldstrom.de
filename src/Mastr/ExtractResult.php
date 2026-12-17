@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mastr;
+
+/**
+ * Output of app:mastr:extract (written as JSON and posted to the import endpoint).
+ */
+final class ExtractResult
+{
+    /** @var list<PvUnitRecord> */
+    public array $pvUnits = [];
+
+    /** @var list<StorageUnitRecord> */
+    public array $storageUnits = [];
+
+    /** @var array<string, int|float|string> */
+    public array $stats = [
+        'solarScanned' => 0,
+        'solarMatchedByKey' => 0,
+        'solarMatchedByPostalCodeOnly' => 0,
+        'solarPostalCodeWithOtherKey' => 0,
+        'solarOther' => 0,
+        'storageScanned' => 0,
+        'storageMatched' => 0,
+        'storageWithoutCapacity' => 0,
+    ];
+
+    public function increment(string $key, int $by = 1): void
+    {
+        $current = $this->stats[$key] ?? 0;
+        $this->stats[$key] = (is_int($current) ? $current : 0) + $by;
+    }
+
+    /**
+     * @param array<string, mixed> $meta
+     *
+     * @return array{meta: array<string, mixed>, pvUnits: list<array<string, scalar|null>>, storageUnits: list<array<string, scalar|null>>}
+     */
+    public function toArray(array $meta): array
+    {
+        return [
+            'meta' => [...$meta, 'stats' => $this->stats],
+            'pvUnits' => array_map(static fn(PvUnitRecord $unit): array => $unit->toArray(), $this->pvUnits),
+            'storageUnits' => array_map(
+                static fn(StorageUnitRecord $unit): array => $unit->toArray(),
+                $this->storageUnits,
+            ),
+        ];
+    }
+}

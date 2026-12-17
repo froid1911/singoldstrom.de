@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<EinheitenSolar>
+  <EinheitSolar>
+    <EinheitMastrNummer>SEE900000000001</EinheitMastrNummer>
+    <DatumLetzteAktualisierung>2026-11-02T10:12:00.0000000</DatumLetzteAktualisierung>
+    <LokationMaStRNummer>SEL900000000001</LokationMaStRNummer>
+    <Land>84</Land>
+    <Bundesland>1403</Bundesland>
+    <Landkreis>Augsburg</Landkreis>
+    <Gemeindeschluessel>09772200</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Schwabmünchen</Ort>
+    
+    <Registrierungsdatum>2019-04-12</Registrierungsdatum>
+    <Inbetriebnahmedatum>2019-04-12</Inbetriebnahmedatum>
+    
+    <EinheitSystemstatus>472</EinheitSystemstatus>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktive Anlage</NameStromerzeugungseinheit>
+    <Energietraeger>2495</Energietraeger>
+    <Bruttoleistung>9.86</Bruttoleistung>
+    <Nettonennleistung>9.86</Nettonennleistung>
+    <Lage>852</Lage>
+    <Hauptausrichtung>699</Hauptausrichtung>
+    <HauptausrichtungNeigungswinkel>807</HauptausrichtungNeigungswinkel>
+    <AnlagenbetreiberMastrNummer>ABR900000000999</AnlagenbetreiberMastrNummer>
+  </EinheitSolar>
+  <EinheitSolar>
+    <EinheitMastrNummer>SEE900000000002</EinheitMastrNummer>
+    <DatumLetzteAktualisierung>2026-11-02T10:12:00.0000000</DatumLetzteAktualisierung>
+    <LokationMaStRNummer>SEL900000000002</LokationMaStRNummer>
+    <Land>84</Land>
+    <Bundesland>1403</Bundesland>
+    <Landkreis>Augsburg</Landkreis>
+    <Gemeindeschluessel>09772200</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Schwabmünchen-Mittelstetten</Ort>
+    
+    <Registrierungsdatum>2022-07-01</Registrierungsdatum>
+    <Inbetriebnahmedatum>2022-07-01</Inbetriebnahmedatum>
+    
+    <EinheitSystemstatus>472</EinheitSystemstatus>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktive Anlage</NameStromerzeugungseinheit>
+    <Energietraeger>2495</Energietraeger>
+    <Bruttoleistung>14.4</Bruttoleistung>
+    <Nettonennleistung>14.4</Nettonennleistung>
+    <Lage>852</Lage>
+    <Hauptausrichtung>704</Hauptausrichtung>
+    <HauptausrichtungNeigungswinkel>806</HauptausrichtungNeigungswinkel>
+    <AnlagenbetreiberMastrNummer>ABR900000000999</AnlagenbetreiberMastrNummer>
+  </EinheitSolar>
+  <EinheitSolar>
+    <EinheitMastrNummer>SEE900000000003</EinheitMastrNummer>
+    <DatumLetzteAktualisierung>2026-11-02T10:12:00.0000000</DatumLetzteAktualisierung>
+    <LokationMaStRNummer>SEL900000000003</LokationMaStRNummer>
+    <Land>84</Land>
+    <Bundesland>1403</Bundesland>
+    <Landkreis>Augsburg</Landkreis>
+    <Gemeindeschluessel>09772200</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Schwabegg</Ort>
+    <Laengengrad>10.7210</Laengengrad><Breitengrad>48.1620</Breitengrad>
+    <Registrierungsdatum>2021-10-15</Registrierungsdatum>
+    <Inbetriebnahmedatum>2021-10-15</Inbetriebnahmedatum>
+    
+    <EinheitSystemstatus>472</EinheitSystemstatus>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktive Anlage</NameStromerzeugungseinheit>
+    <Energietraeger>2495</Energietraeger>
+    <Bruttoleistung>749.5</Bruttoleistung>
+    <Nettonennleistung>749.5</Nettonennleistung>
+    <Lage>2484</Lage>
+    <Hauptausrichtung>699</Hauptausrichtung>
+    <HauptausrichtungNeigungswinkel>807</HauptausrichtungNeigungswinkel>
+    <AnlagenbetreiberMastrNummer>ABR900000000999</AnlagenbetreiberMastrNummer>
+  </EinheitSolar>
+  <EinheitSolar>
+    <EinheitMastrNummer>SEE900000000004</EinheitMastrNummer>
+    <DatumLetzteAktualisierung>2026-11-02T10:12:00.0000000</DatumLetzteAktualisierung>
+    <LokationMaStRNummer>SEL900000000004</LokationMaStRNummer>
+    <Land>84</Land>
+    <Bundesland>1403</Bundesland>
+    <Landkreis>Augsburg</Landkreis>
+    <Gemeindeschluessel>09772200</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Schwabmünchen</Ort>
+    <Laengengrad>10.7580</Laengengrad><Breitengrad>48.1790</Breitengrad>
+    <Registrierungsdatum>2024-06-01</Registrierungsdatum>
+    <Inbetriebnahmedatum>2024-06-01</Inbetriebnahmedatum>
+    
+    <EinheitSystemstatus>472</EinheitSystemstatus>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktive Anlage</NameStromerzeugungseinheit>
+    <Energietraeger>2495</Energietraeger>
+    <Bruttoleistung>0.8</Bruttoleistung>
+    <Nettonennleistung>0.8</Nettonennleistung>
+    <Lage>3002</Lage>
+    <Hauptausrichtung>700</Hauptausrichtung>
+    <HauptausrichtungNeigungswinkel>809</HauptausrichtungNeigungswinkel>
+    <AnlagenbetreiberMastrNummer>ABR900000000999</AnlagenbetreiberMastrNummer>
+  </EinheitSolar>
+  <EinheitSolar>
+    <EinheitMastrNummer>SEE900000000005</EinheitMastrNummer>
+    <DatumLetzteAktualisierung>2026-11-02T10:12:00.0000000</DatumLetzteAktualisierung>
+    <LokationMaStRNummer>SEL900000000005</LokationMaStRNummer>
+    <Land>84</Land>
+    <Bundesland>1403</Bundesland>
+    <Landkreis>Augsburg</Landkreis>
+    <Gemeindeschluessel>09772200</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Schwabmünchen</Ort>
+    
+    <Registrierungsdatum>2027-03-01</Registrierungsdatum>
+    <Inbetriebnahmedatum>2027-03-01</Inbetriebnahmedatum>
+    
+    <EinheitSystemstatus>472</EinheitSystemstatus>
+    <EinheitBetriebsstatus>31</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktive Anlage</NameStromerzeugungseinheit>
+    <Energietraeger>2495</Energietraeger>
+    <Bruttoleistung>20.0</Bruttoleistung>
+    <Nettonennleistung>20.0</Nettonennleistung>
+    <Lage>852</Lage>
+    
+    
+    <AnlagenbetreiberMastrNummer>ABR900000000999</AnlagenbetreiberMastrNummer>
+  </EinheitSolar>
+  <EinheitSolar>
+    <EinheitMastrNummer>SEE900000000006</EinheitMastrNummer>
+    <DatumLetzteAktualisierung>2026-11-02T10:12:00.0000000</DatumLetzteAktualisierung>
+    <LokationMaStRNummer>SEL900000000006</LokationMaStRNummer>
+    <Land>84</Land>
+    <Bundesland>1403</Bundesland>
+    <Landkreis>Augsburg</Landkreis>
+    
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Birkach</Ort>
+    
+    <Registrierungsdatum>2023-03-20</Registrierungsdatum>
+    <Inbetriebnahmedatum>2023-03-20</Inbetriebnahmedatum>
+    
+    <EinheitSystemstatus>472</EinheitSystemstatus>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktive Anlage</NameStromerzeugungseinheit>
+    <Energietraeger>2495</Energietraeger>
+    <Bruttoleistung>6.2</Bruttoleistung>
+    <Nettonennleistung>6.2</Nettonennleistung>
+    <Lage>852</Lage>
+    <Hauptausrichtung>697</Hauptausrichtung>
+    <HauptausrichtungNeigungswinkel>810</HauptausrichtungNeigungswinkel>
+    <AnlagenbetreiberMastrNummer>ABR900000000999</AnlagenbetreiberMastrNummer>
+  </EinheitSolar>
+  <EinheitSolar>
+    <EinheitMastrNummer>SEE900000000007</EinheitMastrNummer>
+    <DatumLetzteAktualisierung>2026-11-02T10:12:00.0000000</DatumLetzteAktualisierung>
+    <LokationMaStRNummer>SEL900000000007</LokationMaStRNummer>
+    <Land>84</Land>
+    <Bundesland>1403</Bundesland>
+    <Landkreis>Augsburg</Landkreis>
+    <Gemeindeschluessel>09772130</Gemeindeschluessel>
+    <Postleitzahl>86399</Postleitzahl>
+    <Ort>Bobingen</Ort>
+    
+    <Registrierungsdatum>2020-01-01</Registrierungsdatum>
+    <Inbetriebnahmedatum>2020-01-01</Inbetriebnahmedatum>
+    
+    <EinheitSystemstatus>472</EinheitSystemstatus>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktive Anlage</NameStromerzeugungseinheit>
+    <Energietraeger>2495</Energietraeger>
+    <Bruttoleistung>10.0</Bruttoleistung>
+    <Nettonennleistung>10.0</Nettonennleistung>
+    <Lage>852</Lage>
+    <Hauptausrichtung>699</Hauptausrichtung>
+    <HauptausrichtungNeigungswinkel>807</HauptausrichtungNeigungswinkel>
+    <AnlagenbetreiberMastrNummer>ABR900000000999</AnlagenbetreiberMastrNummer>
+  </EinheitSolar>
+  <EinheitSolar>
+    <EinheitMastrNummer>SEE900000000008</EinheitMastrNummer>
+    <DatumLetzteAktualisierung>2026-11-02T10:12:00.0000000</DatumLetzteAktualisierung>
+    <LokationMaStRNummer>SEL900000000008</LokationMaStRNummer>
+    <Land>84</Land>
+    <Bundesland>1403</Bundesland>
+    <Landkreis>Augsburg</Landkreis>
+    <Gemeindeschluessel>09772147</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Großaitingen</Ort>
+    
+    <Registrierungsdatum>2020-01-01</Registrierungsdatum>
+    <Inbetriebnahmedatum>2020-01-01</Inbetriebnahmedatum>
+    
+    <EinheitSystemstatus>472</EinheitSystemstatus>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktive Anlage</NameStromerzeugungseinheit>
+    <Energietraeger>2495</Energietraeger>
+    <Bruttoleistung>8.0</Bruttoleistung>
+    <Nettonennleistung>8.0</Nettonennleistung>
+    <Lage>852</Lage>
+    <Hauptausrichtung>699</Hauptausrichtung>
+    <HauptausrichtungNeigungswinkel>807</HauptausrichtungNeigungswinkel>
+    <AnlagenbetreiberMastrNummer>ABR900000000999</AnlagenbetreiberMastrNummer>
+  </EinheitSolar>
+</EinheitenSolar>

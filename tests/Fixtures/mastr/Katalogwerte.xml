@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Katalogwerte>
+  <Katalogwert><Id>31</Id><Wert>In Planung</Wert><KatalogKategorieId>2</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>35</Id><Wert>In Betrieb</Wert><KatalogKategorieId>2</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>37</Id><Wert>Vorübergehend stillgelegt</Wert><KatalogKategorieId>2</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>38</Id><Wert>Endgültig stillgelegt</Wert><KatalogKategorieId>2</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>852</Id><Wert>Bauliche Anlagen (Hausdach, Gebäude und Fassade)</Wert><KatalogKategorieId>56</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>853</Id><Wert>Bauliche Anlagen (Sonstige)</Wert><KatalogKategorieId>56</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>2484</Id><Wert>Freifläche</Wert><KatalogKategorieId>56</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>3002</Id><Wert>Steckerfertige Erzeugungsanlage (sog. Plug-In- oder Balkonkraftwerk)</Wert><KatalogKategorieId>56</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>695</Id><Wert>Nord</Wert><KatalogKategorieId>57</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>697</Id><Wert>Ost</Wert><KatalogKategorieId>57</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>699</Id><Wert>Süd</Wert><KatalogKategorieId>57</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>700</Id><Wert>Süd-West</Wert><KatalogKategorieId>57</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>703</Id><Wert>nachgeführt</Wert><KatalogKategorieId>57</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>704</Id><Wert>Ost-West</Wert><KatalogKategorieId>57</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>806</Id><Wert>&lt; 20 Grad</Wert><KatalogKategorieId>58</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>807</Id><Wert>20 - 40 Grad</Wert><KatalogKategorieId>58</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>808</Id><Wert>40 - 60 Grad</Wert><KatalogKategorieId>58</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>809</Id><Wert>&gt; 60 Grad</Wert><KatalogKategorieId>58</KatalogKategorieId></Katalogwert>
+  <Katalogwert><Id>810</Id><Wert>Fassadenintegriert</Wert><KatalogKategorieId>58</KatalogKategorieId></Katalogwert>
+</Katalogwerte>

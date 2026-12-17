@@ -30,3 +30,5 @@ when@test:
         # In Tests austauschbar
         App\Deploy\MigrationRunner:
             public: true
+        App\Mastr\MastrDownloader:
+            public: true

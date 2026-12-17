@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<EinheitenStromSpeicher>
+  <EinheitStromSpeicher>
+    <EinheitMastrNummer>SEE900000000101</EinheitMastrNummer>
+    <LokationMaStRNummer>SEL900000000001</LokationMaStRNummer>
+    <Gemeindeschluessel>09772200</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Schwabmünchen</Ort>
+    <Inbetriebnahmedatum>2019-04-12</Inbetriebnahmedatum>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <NameStromerzeugungseinheit>Fiktiver Speicher</NameStromerzeugungseinheit>
+    <Bruttoleistung>5</Bruttoleistung>
+    <Nettonennleistung>5</Nettonennleistung>
+    <SpeMastrNummer>SSE900000000101</SpeMastrNummer>
+  </EinheitStromSpeicher>
+  <EinheitStromSpeicher>
+    <EinheitMastrNummer>SEE900000000102</EinheitMastrNummer>
+    <LokationMaStRNummer>SEL900000000777</LokationMaStRNummer>
+    <Gemeindeschluessel>09772200</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Schwabmünchen-Mittelstetten</Ort>
+    <Inbetriebnahmedatum>2023-08-01</Inbetriebnahmedatum>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <Bruttoleistung>10</Bruttoleistung>
+    <SpeMastrNummer>SSE900000000102</SpeMastrNummer>
+  </EinheitStromSpeicher>
+  <EinheitStromSpeicher>
+    <EinheitMastrNummer>SEE900000000103</EinheitMastrNummer>
+    <Gemeindeschluessel>09772200</Gemeindeschluessel>
+    <Postleitzahl>86830</Postleitzahl>
+    <Ort>Schwabmünchen</Ort>
+    <Inbetriebnahmedatum>2024-02-01</Inbetriebnahmedatum>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <Bruttoleistung>3</Bruttoleistung>
+  </EinheitStromSpeicher>
+  <EinheitStromSpeicher>
+    <EinheitMastrNummer>SEE900000000104</EinheitMastrNummer>
+    <Gemeindeschluessel>09772130</Gemeindeschluessel>
+    <Postleitzahl>86399</Postleitzahl>
+    <Ort>Bobingen</Ort>
+    <Inbetriebnahmedatum>2024-02-01</Inbetriebnahmedatum>
+    <EinheitBetriebsstatus>35</EinheitBetriebsstatus>
+    <Bruttoleistung>8</Bruttoleistung>
+    <SpeMastrNummer>SSE900000000104</SpeMastrNummer>
+  </EinheitStromSpeicher>
+</EinheitenStromSpeicher>
