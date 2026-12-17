@@ -36,3 +36,5 @@ when@test:
             public: true
         App\Charging\ChargingDownloader:
             public: true
+        App\Map\TileProxy:
+            public: true

@@ -34,5 +34,10 @@ parameters:
     # Seite mit dem Link auf die aktuelle CSV des Ladesäulenregisters (Link wird ausgelesen, nicht fest verdrahtet)
     app.charging.download_page: 'https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/start.html'
 
+    # Kartenkacheln über den eigenen Server (Datenschutz), Cache in var/tiles
+    app.map.tile_url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+    app.map.user_agent: 'Singoldstrom/1.0 (+https://singoldstrom.de)'
+    app.map.radius_km: 8.0
+
     # Monitoring: Cron gilt nach dieser Zeit als ausgefallen
     app.monitoring.max_cron_age_minutes: 60
