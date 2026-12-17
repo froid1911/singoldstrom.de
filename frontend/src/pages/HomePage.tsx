@@ -1,7 +1,6 @@
+import { lazy, Suspense } from 'react';
 import type { Buildout, ChargingStations, Generation, Segments, Summary } from '../api/types';
 import { ChargingSection } from '../components/charging/ChargingSection';
-import { BuildoutChart } from '../components/dashboard/BuildoutChart';
-import { DayChart } from '../components/dashboard/DayChart';
 import { GreenHint } from '../components/dashboard/GreenHint';
 import { KpiRow, summaryKpis } from '../components/dashboard/KpiRow';
 import { LiveTile } from '../components/dashboard/LiveTile';
@@ -9,6 +8,10 @@ import { Placeholder } from '../components/dashboard/Placeholder';
 import { SegmentTable } from '../components/dashboard/SegmentTable';
 import { StaleBanner } from '../components/dashboard/StaleBanner';
 import { useApi } from '../hooks/useApi';
+
+// Recharts ist groß: Charts erst nachladen, damit Live-Zahl und KPIs sofort stehen
+const DayChart = lazy(() => import('../components/dashboard/DayChart').then((module) => ({ default: module.DayChart })));
+const BuildoutChart = lazy(() => import('../components/dashboard/BuildoutChart').then((module) => ({ default: module.BuildoutChart })));
 
 /** Live-Daten alle 5 Minuten neu laden */
 export const POLL_MS = 5 * 60 * 1000;
@@ -25,13 +28,11 @@ export function HomePage() {
       <div className="bg-hero pb-20 pt-6">
         {summary.status === 'ok' && summary.data.dataStatus.stale ? <StaleBanner problems={summary.data.dataStatus.problems} /> : null}
         <div className="container-page grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center">
-          {summary.status === 'ok' ? (
-            <LiveTile live={summary.data.live} />
-          ) : (
-            <Placeholder state={summary.status} label="Live-Schätzung" dark />
-          )}
+          <LiveTile live={summary.status === 'ok' ? summary.data.live : null} error={summary.status === 'error'} />
           {generation.status === 'ok' ? (
-            <DayChart generation={generation.data} />
+            <Suspense fallback={<Placeholder state="loading" label="Tagesverlauf" dark />}>
+              <DayChart generation={generation.data} />
+            </Suspense>
           ) : (
             <Placeholder state={generation.status} label="Tagesverlauf" dark />
           )}
@@ -43,7 +44,9 @@ export function HomePage() {
 
       <div className="container-page mt-8 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {buildout.status === 'ok' && summary.status === 'ok' ? (
-          <BuildoutChart years={buildout.data.years} currentYear={summary.data.year} />
+          <Suspense fallback={<Placeholder state="loading" label="Ausbau" />}>
+            <BuildoutChart years={buildout.data.years} currentYear={summary.data.year} />
+          </Suspense>
         ) : (
           <Placeholder state={buildout.status === 'error' ? 'error' : 'loading'} label="Ausbau" />
         )}

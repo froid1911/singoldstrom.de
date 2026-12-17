@@ -1,23 +1,33 @@
 import type { LiveData } from '../../api/types';
 import { clockTime, formatEnergy, formatNumber } from '../../lib/format';
 
-export function LiveTile({ live }: { live: LiveData }) {
-  const delta = live.yesterdayKwh > 0 ? (live.todayKwhForecast - live.yesterdayKwh) / live.yesterdayKwh : null;
+/**
+ * Überschrift und Erklärsatz stehen sofort (LCP), Zahl und Kacheln kommen mit den Daten.
+ * live = null: Daten laden noch; error: Laden fehlgeschlagen.
+ */
+export function LiveTile({ live, error = false }: { live: LiveData | null; error?: boolean }) {
+  const delta = live && live.yesterdayKwh > 0 ? (live.todayKwhForecast - live.yesterdayKwh) / live.yesterdayKwh : null;
+  const value = (format: (data: LiveData) => string): string => (live ? format(live) : '–');
 
   return (
     <section aria-labelledby="live-heading" className="flex flex-col justify-center">
       <p className="flex items-center gap-2.5 text-sm font-semibold text-hero-muted">
         <span className="live-dot inline-block h-2.5 w-2.5 rounded-full bg-sun" aria-hidden="true" />
-        Live-Schätzung{live.timestamp ? `, Stand ${clockTime(live.timestamp)} Uhr` : ''}
+        Live-Schätzung{live?.timestamp ? `, Stand ${clockTime(live.timestamp)} Uhr` : ''}
       </p>
       <h1 id="live-heading" className="mt-3 font-display text-2xl font-medium text-white sm:text-3xl">
         Schwabmünchen erzeugt gerade
       </h1>
       <p className="mt-1 font-display font-semibold leading-none text-white tabular-nums" data-testid="live-kw">
-        <span className="text-live-mobile sm:text-live">{formatNumber(live.currentKw)}</span>
+        <span className="text-live-mobile sm:text-live">{value((data) => formatNumber(data.currentKw))}</span>
         <span className="ml-3 text-3xl font-medium text-hero-muted sm:text-4xl">kW</span>
       </p>
-      {live.greenCharging ? (
+      {error ? (
+        <p role="alert" className="mt-4 text-hero-muted">
+          Die Live-Schätzung konnte nicht geladen werden.
+        </p>
+      ) : null}
+      {live?.greenCharging ? (
         <p className="mt-4">
           <a href="#ladesaeulen" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-sun px-4 font-semibold text-[#0b1330]">
             Jetzt grün laden
@@ -31,13 +41,13 @@ export function LiveTile({ live }: { live: LiveData }) {
         </a>
       </p>
       <dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Tile label="Heute bisher" value={formatEnergy(live.todayKwhSoFar)} />
+        <Tile label="Heute bisher" value={value((data) => formatEnergy(data.todayKwhSoFar))} />
         <Tile
           label="Prognose heute"
-          value={formatEnergy(live.todayKwhForecast)}
+          value={value((data) => formatEnergy(data.todayKwhForecast))}
           note={delta === null ? undefined : `${delta >= 0 ? '+' : '−'}${formatNumber(Math.abs(delta) * 100)} % zu gestern`}
         />
-        <Tile label="Gestern" value={formatEnergy(live.yesterdayKwh)} />
+        <Tile label="Gestern" value={value((data) => formatEnergy(data.yesterdayKwh))} />
       </dl>
     </section>
   );

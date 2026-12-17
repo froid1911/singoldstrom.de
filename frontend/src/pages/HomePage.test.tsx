@@ -43,7 +43,9 @@ describe('HomePage', () => {
     render(<HomePage />);
 
     expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
-    expect(await screen.findByText('Live-Schätzung konnte nicht geladen werden.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Schwabmünchen erzeugt gerade' })).toBeInTheDocument();
+    expect(await screen.findByText('Die Live-Schätzung konnte nicht geladen werden.')).toBeInTheDocument();
+    expect(screen.getByTestId('live-kw')).toHaveTextContent('–');
     expect(await screen.findByText('Tagesverlauf konnte nicht geladen werden.')).toBeInTheDocument();
     expect(await screen.findByText('Nutzungsbereiche konnte nicht geladen werden.')).toBeInTheDocument();
     expect(await screen.findByText('Ausbau konnte nicht geladen werden.')).toBeInTheDocument();

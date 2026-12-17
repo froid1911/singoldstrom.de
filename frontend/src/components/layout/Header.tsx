@@ -15,11 +15,11 @@ const NAV: NavItem[] = [
 export function Header({ path }: { path: string }) {
   return (
     <header className="bg-hero text-white">
-      <div className="container-page flex flex-wrap items-center justify-between gap-4 py-5">
+      {/* Mobil steht die Navigation immer in einer eigenen Zeile: kein schriftabhängiger Umbruch, kein Layout-Shift */}
+      <div className="container-page grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 py-5 md:grid-cols-[1fr_auto_auto]">
         <Logo />
-        <div className="flex flex-wrap items-center gap-3">
-          <nav aria-label="Hauptnavigation">
-            <ul className="flex flex-wrap gap-1 rounded-full bg-hero-card p-1">
+        <nav aria-label="Hauptnavigation" className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1">
+            <ul className="flex flex-wrap gap-1 rounded-full bg-hero-card p-1 md:flex-nowrap">
               {NAV.map((item) => {
                 const current = item.href === path;
                 return (
@@ -37,7 +37,8 @@ export function Header({ path }: { path: string }) {
                 );
               })}
             </ul>
-          </nav>
+        </nav>
+        <div className="col-start-2 row-start-1 md:col-start-3">
           <ThemeToggle />
         </div>
       </div>

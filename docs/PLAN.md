@@ -242,10 +242,10 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 - [x] „Jetzt grün laden“-Badge
 
 ### Phase 5 – Feinschliff und Launch
-- [ ] Open-Graph-Bild und Meta-Tags, Favicon
-- [ ] Lighthouse ≥ 95 in allen Kategorien
-- [ ] Fehler-Monitoring: Ein fehlgeschlagener Import oder ein Cron, der länger als eine Stunde nicht gelaufen ist, wird im Dashboard als „Daten veraltet“ angezeigt; zusätzlich Mail an den Admin
-- [ ] Launch: Lokalpresse, Stadt, Vereine, LinkedIn
+- [x] Open-Graph-Bild und Meta-Tags, Favicon
+- [x] Lighthouse ≥ 95 in allen Kategorien (lokal gemessen, siehe `docs/DECISIONS.md`; nach dem Deploy gegen die Domain wiederholen)
+- [x] Fehler-Monitoring: Ein fehlgeschlagener Import oder ein Cron, der länger als eine Stunde nicht gelaufen ist, wird im Dashboard als „Daten veraltet“ angezeigt; zusätzlich Mail an den Admin
+- [ ] Launch: Lokalpresse, Stadt, Vereine, LinkedIn (Betreiber)
 
 ---
 

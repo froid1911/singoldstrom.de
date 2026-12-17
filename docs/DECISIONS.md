@@ -81,3 +81,23 @@ OSM-Tile-Usage-Policy. Im Dunkelmodus werden die Rasterkacheln per CSS-Filter ab
 konfigurierten BNetzA-Seite. Die Seite war aus der Entwicklungsumgebung nicht erreichbar; der Link-Pfad
 ist deshalb noch nicht gegen die echte Seite geprüft. Schlägt der Workflow fehl, reicht es, die URL in der
 Config anzupassen. Unterstützt wird nur die CSV, nicht die XLSX.
+
+## Lighthouse (Phase 5)
+
+Gemessen lokal mit Lighthouse 12 (Mobil-Simulation) gegen `APP_ENV=prod`, mit gzip und Cache-Headern wie in
+`public/.htaccess`:
+
+| Seite        | Performance | Barrierefreiheit | Best Practices | SEO |
+|--------------|-------------|------------------|----------------|-----|
+| `/`          | 98          | 100              | 96*            | 100 |
+| `/ueber`     | 99          | 100              | 100            | 100 |
+| `/impressum` | 99          | 100              | 100            | 100 |
+| `/datenschutz` | 99        | 100              | 100            | 100 |
+
+\* Nur Konsolenfehler der Kartenkacheln, weil die Entwicklungsumgebung OpenStreetMap nicht erreicht; mit
+erreichbarem Kachel-Server entfällt das.
+
+Maßnahmen: Charts (Recharts) und Karte (Leaflet) werden per `React.lazy` nachgeladen, Überschrift und
+Erklärsatz der Live-Kachel stehen sofort (LCP), die Navigation bricht mobil immer in eine eigene Zeile um
+(kein schriftabhängiger Layout-Shift), `public/.htaccess` aktiviert gzip und ein Jahr Cache für `/build/`.
+Auf all-inkl nach dem ersten Deploy noch einmal gegen die echte Domain messen.

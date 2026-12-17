@@ -119,9 +119,9 @@ export function DayChart({ generation }: { generation: Generation }) {
         </ResponsiveContainer>
       </div>
       <ChartTable
-        caption="Geschätzte Leistung im Viertelstundentakt"
+        caption="Geschätzte Leistung zur vollen Stunde"
         head={['Uhrzeit', 'Heute (kW)', 'Prognose (kW)', 'Gestern (kW)']}
-        rows={rows.map((row) => [
+        rows={rows.filter((row) => row.slot.endsWith(':00')).map((row) => [
           row.slot,
           row.today === null ? '–' : formatNumber(row.today),
           row.forecast === null ? '–' : formatNumber(row.forecast),

@@ -8,8 +8,8 @@ describe('DayChart', () => {
     render(<DayChart generation={generation} />);
 
     expect(screen.getByRole('img', { name: /Spitze 9\.000 kW/ })).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: 'Geschätzte Leistung im Viertelstundentakt' })).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(97);
+    expect(screen.getByRole('table', { name: 'Geschätzte Leistung zur vollen Stunde' })).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(25);
     expect(screen.getByText('Prognose')).toBeInTheDocument();
   });
 
