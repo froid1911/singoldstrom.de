@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Api;
+
+use App\Api\BuildoutProvider;
+use App\Api\GenerationProvider;
+use App\Api\LocalTime;
+use App\Api\MetaProvider;
+use App\Api\SegmentProvider;
+use App\Api\SummaryProvider;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Attribute\Cache;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Public, read-only JSON API of the dashboard.
+ */
+final readonly class DashboardController
+{
+    public function __construct(
+        private SummaryProvider $summary,
+        private GenerationProvider $generation,
+        private BuildoutProvider $buildout,
+        private SegmentProvider $segments,
+        private MetaProvider $meta,
+        private LocalTime $time,
+    ) {}
+
+    /**
+     * Floats stay floats (0.0 instead of 0), so clients get stable types.
+     */
+    private static function json(mixed $data, int $status = 200): JsonResponse
+    {
+        $response = new JsonResponse(null, $status);
+        $response->setEncodingOptions(JsonResponse::DEFAULT_ENCODING_OPTIONS | JSON_PRESERVE_ZERO_FRACTION);
+
+        return $response->setData($data);
+    }
+
+    #[Route('/api/summary', name: 'api_summary', methods: ['GET'])]
+    #[Cache(maxage: 300, public: true)]
+    public function summary(): JsonResponse
+    {
+        return self::json($this->summary->summary());
+    }
+
+    #[Route('/api/generation', name: 'api_generation', methods: ['GET'])]
+    #[Cache(maxage: 300, public: true)]
+    public function generation(Request $request): JsonResponse
+    {
+        $date = $request->query->getString('date');
+        $day = '' === $date ? $this->time->today() : $this->time->parseDate($date);
+        if (null === $day) {
+            return self::json(['error' => 'Parameter "date" must be YYYY-MM-DD.'], 400);
+        }
+
+        return self::json($this->generation->day($day));
+    }
+
+    #[Route('/api/buildout', name: 'api_buildout', methods: ['GET'])]
+    #[Cache(maxage: 3600, public: true)]
+    public function buildout(): JsonResponse
+    {
+        return self::json(['years' => $this->buildout->years()]);
+    }
+
+    #[Route('/api/segments', name: 'api_segments', methods: ['GET'])]
+    #[Cache(maxage: 3600, public: true)]
+    public function segments(): JsonResponse
+    {
+        return self::json($this->segments->segments());
+    }
+
+    #[Route('/api/meta', name: 'api_meta', methods: ['GET'])]
+    #[Cache(maxage: 3600, public: true)]
+    public function meta(): JsonResponse
+    {
+        return self::json($this->meta->meta());
+    }
+}

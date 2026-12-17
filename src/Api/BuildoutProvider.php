@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api;
+
+use App\Enum\UnitStatus;
+use App\Repository\PvUnitRepository;
+use App\Repository\StorageUnitRepository;
+use DateTimeImmutable;
+
+/**
+ * Yearly additions and cumulative values. Cumulative values at the end of a year count units commissioned
+ * up to that year and not decommissioned within it, so decommissioned units still show up historically.
+ */
+final readonly class BuildoutProvider
+{
+    public function __construct(
+        private PvUnitRepository $pvUnits,
+        private StorageUnitRepository $storageUnits,
+        private LocalTime $time,
+    ) {}
+
+    /**
+     * @return list<array{year: int, addedKwp: float, cumulativeKwp: float, addedUnits: int, cumulativeUnits: int, addedStorageKwh: float, cumulativeStorageKwh: float}>
+     */
+    public function years(): array
+    {
+        /** @var list<array{from: int, to: ?int, value: float}> $pv */
+        $pv = [];
+        foreach ($this->pvUnits->findAll() as $unit) {
+            $span = $this->span($unit->status, $unit->commissionedAt, $unit->decommissionedAt);
+            if (null !== $span) {
+                $pv[] = [...$span, 'value' => $unit->grossKwp];
+            }
+        }
+        $storage = [];
+        foreach ($this->storageUnits->findAll() as $unit) {
+            $span = $this->span($unit->status, $unit->commissionedAt, $unit->decommissionedAt);
+            if (null !== $span) {
+                $storage[] = [...$span, 'value' => $unit->usableKwh];
+            }
+        }
+        if ([] === $pv) {
+            return [];
+        }
+
+        $first = min(array_column($pv, 'from'));
+        $last = (int) $this->time->now()->format('Y');
+        $years = [];
+        for ($year = $first; $year <= $last; $year++) {
+            $years[] = [
+                'year' => $year,
+                'addedKwp' => round(self::added($pv, $year), 1),
+                'cumulativeKwp' => round(self::cumulative($pv, $year), 1),
+                'addedUnits' => self::count($pv, static fn(array $s): bool => $s['from'] === $year),
+                'cumulativeUnits' => self::count($pv, static fn(array $s): bool => self::active($s, $year)),
+                'addedStorageKwh' => round(self::added($storage, $year), 1),
+                'cumulativeStorageKwh' => round(self::cumulative($storage, $year), 1),
+            ];
+        }
+
+        return $years;
+    }
+
+    /**
+     * @return array{from: int, to: ?int}|null
+     */
+    private function span(
+        UnitStatus $status,
+        ?DateTimeImmutable $commissioned,
+        ?DateTimeImmutable $decommissioned,
+    ): ?array {
+        if (UnitStatus::Planned === $status || null === $commissioned) {
+            return null;
+        }
+
+        return [
+            'from' => (int) $commissioned->format('Y'),
+            'to' => null === $decommissioned ? null : (int) $decommissioned->format('Y'),
+        ];
+    }
+
+    /**
+     * @param array{from: int, to: ?int, value: float} $span
+     */
+    private static function active(array $span, int $year): bool
+    {
+        return $span['from'] <= $year && (null === $span['to'] || $span['to'] > $year);
+    }
+
+    /**
+     * @param list<array{from: int, to: ?int, value: float}> $spans
+     */
+    private static function added(array $spans, int $year): float
+    {
+        return array_sum(array_map(static fn(array $s): float => $s['from'] === $year ? $s['value'] : 0.0, $spans));
+    }
+
+    /**
+     * @param list<array{from: int, to: ?int, value: float}> $spans
+     */
+    private static function cumulative(array $spans, int $year): float
+    {
+        return array_sum(array_map(static fn(array $s): float => self::active($s, $year) ? $s['value'] : 0.0, $spans));
+    }
+
+    /**
+     * @param list<array{from: int, to: ?int, value: float}> $spans
+     * @param callable(array{from: int, to: ?int, value: float}): bool $predicate
+     */
+    private static function count(array $spans, callable $predicate): int
+    {
+        return count(array_filter($spans, $predicate));
+    }
+}

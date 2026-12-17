@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\GenerationEstimate;
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -29,8 +30,8 @@ class GenerationEstimateRepository extends ServiceEntityRepository
         return $this
             ->createQueryBuilder('g')
             ->where('g.timestamp >= :from AND g.timestamp < :to')
-            ->setParameter('from', $from, Types::DATETIME_IMMUTABLE)
-            ->setParameter('to', $to, Types::DATETIME_IMMUTABLE)
+            ->setParameter('from', self::utc($from), Types::DATETIME_IMMUTABLE)
+            ->setParameter('to', self::utc($to), Types::DATETIME_IMMUTABLE)
             ->orderBy('g.timestamp', 'ASC')
             ->getQuery()
             ->getResult();
@@ -55,10 +56,18 @@ class GenerationEstimateRepository extends ServiceEntityRepository
         return $this
             ->createQueryBuilder('g')
             ->where('g.timestamp <= :now')
-            ->setParameter('now', $now, Types::DATETIME_IMMUTABLE)
+            ->setParameter('now', self::utc($now), Types::DATETIME_IMMUTABLE)
             ->orderBy('g.timestamp', 'DESC')
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * DATETIME columns have no zone: parameters must be in UTC like the stored values.
+     */
+    private static function utc(DateTimeImmutable $time): DateTimeImmutable
+    {
+        return $time->setTimezone(new DateTimeZone('UTC'));
     }
 }

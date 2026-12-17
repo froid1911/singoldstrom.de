@@ -18,7 +18,7 @@ abstract class EstimationTestCase extends WebTestCase
 {
     use ClockSensitiveTrait;
 
-    protected const string NOW = '2026-12-17 11:00:00';
+    protected const string NOW = '2026-12-17 11:00:00 UTC';
 
     protected static function importMastrFixture(): void
     {

@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Api;
+
+use App\Estimation\IrradianceUpdater;
+use App\Tests\Functional\EstimationTestCase;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+
+final class DashboardApiTest extends EstimationTestCase
+{
+    private KernelBrowser $client;
+
+    /**
+     * Fixture world: 17.12.2026 12:00 local time, MaStR fixture imported, estimates for 15.–18.12.
+     */
+    private function world(bool $withEstimates = true): void
+    {
+        static::mockTime(self::NOW);
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        self::importMastrFixture();
+        if ($withEstimates) {
+            self::mockOpenMeteo();
+            $updater = static::getContainer()->get(IrradianceUpdater::class);
+            static::assertInstanceOf(IrradianceUpdater::class, $updater);
+            $updater->update();
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function get(string $url): array
+    {
+        $this->client->request('GET', $url);
+        static::assertResponseIsSuccessful();
+
+        /** @var array<string, mixed> */
+        return json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    public function testSummary(): void
+    {
+        $this->world();
+        $data = $this->get('/api/summary');
+
+        static::assertResponseHeaderSame('Cache-Control', 'max-age=300, public');
+        static::assertSame(780.8, $data['pv']['installedKwp']);
+        static::assertSame(5, $data['pv']['unitCount']);
+        static::assertSame(0, $data['pv']['addedUnitsThisYear']);
+        static::assertSame(24.6, $data['storage']['capacityKwh']);
+        static::assertSame(3, $data['storage']['unitCount']);
+        static::assertSame(2026, $data['year']);
+
+        $live = $data['live'];
+        static::assertGreaterThan(200.0, $live['currentKw']);
+        static::assertSame('2026-12-17T12:00:00+01:00', $live['timestamp']);
+        static::assertTrue($live['greenCharging']);
+        static::assertGreaterThan($live['todayKwhSoFar'], $live['todayKwhForecast']);
+        // 16.12. was the dull day of the fixture
+        static::assertLessThan($live['todayKwhForecast'], $live['yesterdayKwh']);
+    }
+
+    public function testSummaryWithoutEstimates(): void
+    {
+        $this->world(false);
+        $live = $this->get('/api/summary')['live'];
+
+        static::assertSame(0.0, $live['currentKw']);
+        static::assertNull($live['timestamp']);
+        static::assertFalse($live['greenCharging']);
+    }
+
+    public function testGenerationOfToday(): void
+    {
+        $this->world();
+        $data = $this->get('/api/generation');
+
+        static::assertSame('2026-12-17', $data['date']);
+        static::assertCount(96, $data['points']);
+        static::assertCount(96, $data['previous']);
+        static::assertSame('2026-12-17T00:00:00+01:00', $data['points'][0]['time']);
+        static::assertFalse($data['points'][48]['forecast']);
+        static::assertTrue($data['points'][49]['forecast']);
+        static::assertSame('2026-12-16T00:00:00+01:00', $data['previous'][0]['time']);
+        static::assertGreaterThan(0.0, $data['totals']['peakKw']);
+        static::assertNotNull($data['totals']['peakTime']);
+    }
+
+    public function testGenerationOfAnotherDay(): void
+    {
+        $this->world();
+        $data = $this->get('/api/generation?date=2026-12-18');
+
+        static::assertSame('2026-12-18', $data['date']);
+        static::assertTrue($data['points'][0]['forecast']);
+        static::assertCount(96, $data['points']);
+    }
+
+    public function testGenerationRejectsInvalidDate(): void
+    {
+        $this->world(false);
+        $this->client->request('GET', '/api/generation?date=17.12.2026');
+        static::assertResponseStatusCodeSame(400);
+        $this->client->request('GET', '/api/generation?date=2026-02-30');
+        static::assertResponseStatusCodeSame(400);
+    }
+
+    public function testEmptyDay(): void
+    {
+        $this->world(false);
+        $data = $this->get('/api/generation?date=2020-01-01');
+
+        static::assertSame([], $data['points']);
+        static::assertSame(0.0, $data['totals']['peakKw']);
+        static::assertNull($data['totals']['peakTime']);
+    }
+
+    public function testBuildout(): void
+    {
+        $this->world(false);
+        $years = $this->get('/api/buildout')['years'];
+        static::assertResponseHeaderSame('Cache-Control', 'max-age=3600, public');
+
+        $byYear = array_column($years, null, 'year');
+        static::assertSame(2008, $years[0]['year']);
+        static::assertSame(2026, $years[count($years) - 1]['year']);
+        static::assertSame(4.5, $byYear[2008]['cumulativeKwp']);
+        static::assertSame(749.5, $byYear[2021]['addedKwp']);
+        static::assertSame(1, $byYear[2021]['addedUnits']);
+        // Unit from 2008 was decommissioned in 2025
+        static::assertSame(780.8, $byYear[2025]['cumulativeKwp']);
+        static::assertSame(5, $byYear[2025]['cumulativeUnits']);
+        static::assertSame(785.3, $byYear[2024]['cumulativeKwp']);
+        static::assertSame(24.6, $byYear[2026]['cumulativeStorageKwh']);
+        static::assertSame(9.6, $byYear[2019]['addedStorageKwh']);
+    }
+
+    public function testBuildoutWithoutData(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/api/buildout');
+        static::assertResponseIsSuccessful();
+        static::assertSame('{"years":[]}', $client->getResponse()->getContent());
+    }
+
+    public function testSegments(): void
+    {
+        $this->world(false);
+        $data = $this->get('/api/segments');
+
+        static::assertSame(780.8, $data['totalKwp']);
+        $usage = array_column($data['usage'], null, 'key');
+        static::assertSame(749.5, $usage['agriculture']['kwp']);
+        static::assertSame(30.5, $usage['household']['kwp']);
+        static::assertSame(3, $usage['household']['units']);
+        static::assertSame(0.8, $usage['unknown']['kwp']);
+        static::assertSame('agriculture', $data['usage'][0]['key']);
+
+        $location = array_column($data['location'], null, 'key');
+        static::assertSame(749.5, $location['ground']['kwp']);
+        static::assertSame(0.8, $location['balcony']['kwp']);
+        static::assertEqualsWithDelta(0.96, $location['ground']['share'], 0.01);
+    }
+
+    public function testMeta(): void
+    {
+        $this->world();
+        $data = $this->get('/api/meta');
+
+        static::assertSame(0.8, $data['assumptions']['performanceRatio']);
+        static::assertSame(30, $data['assumptions']['fallbackTilt']);
+        static::assertSame(0.0, $data['assumptions']['fallbackShare']);
+        static::assertSame('success', $data['imports']['mastr']['lastStatus']);
+        static::assertSame('success', $data['imports']['irradiance']['lastStatus']);
+        static::assertNull($data['imports']['charging']['lastRunAt']);
+        static::assertCount(3, $data['sources']);
+    }
+}
