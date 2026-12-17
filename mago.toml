@@ -17,6 +17,10 @@ integrations = ["phpunit", "symfony", "doctrine"]
 ambiguous-function-call = { enabled = false }
 literal-named-argument = { enabled = false }
 halstead = { effort-threshold = 7000 }
+# Entities und Import-DTOs bilden die MaStR-Felder 1:1 ab
+too-many-properties = { threshold = 20 }
+excessive-parameter-list = { threshold = 18 }
+cyclomatic-complexity = { threshold = 25 }
 
 [analyzer]
 find-unused-definitions = true
