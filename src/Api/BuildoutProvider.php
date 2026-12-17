@@ -18,11 +18,12 @@ final readonly class BuildoutProvider
     public function __construct(
         private PvUnitRepository $pvUnits,
         private StorageUnitRepository $storageUnits,
+        private ChargingProvider $charging,
         private LocalTime $time,
     ) {}
 
     /**
-     * @return list<array{year: int, addedKwp: float, cumulativeKwp: float, addedUnits: int, cumulativeUnits: int, addedStorageKwh: float, cumulativeStorageKwh: float}>
+     * @return list<array{year: int, addedKwp: float, cumulativeKwp: float, addedUnits: int, cumulativeUnits: int, addedStorageKwh: float, cumulativeStorageKwh: float, addedChargingKw: float, cumulativeChargingKw: float, addedChargePoints: int, cumulativeChargePoints: int}>
      */
     public function years(): array
     {
@@ -47,6 +48,7 @@ final readonly class BuildoutProvider
 
         $first = min(array_column($pv, 'from'));
         $last = (int) $this->time->now()->format('Y');
+        $charging = $this->charging->byYear();
         $years = [];
         for ($year = $first; $year <= $last; $year++) {
             $years[] = [
@@ -57,6 +59,7 @@ final readonly class BuildoutProvider
                 'cumulativeUnits' => self::count($pv, static fn(array $s): bool => self::active($s, $year)),
                 'addedStorageKwh' => round(self::added($storage, $year), 1),
                 'cumulativeStorageKwh' => round(self::cumulative($storage, $year), 1),
+                ...self::chargingYear($charging, $year),
             ];
         }
 
@@ -112,5 +115,22 @@ final readonly class BuildoutProvider
     private static function count(array $spans, callable $predicate): int
     {
         return count(array_filter($spans, $predicate));
+    }
+
+    /**
+     * @param array<int, array{kw: float, points: int}> $charging
+     *
+     * @return array{addedChargingKw: float, cumulativeChargingKw: float, addedChargePoints: int, cumulativeChargePoints: int}
+     */
+    private static function chargingYear(array $charging, int $year): array
+    {
+        $upTo = array_filter($charging, static fn(int $y): bool => $y <= $year, ARRAY_FILTER_USE_KEY);
+
+        return [
+            'addedChargingKw' => round($charging[$year]['kw'] ?? 0.0, 1),
+            'cumulativeChargingKw' => round(array_sum(array_column($upTo, 'kw')), 1),
+            'addedChargePoints' => $charging[$year]['points'] ?? 0,
+            'cumulativeChargePoints' => (int) array_sum(array_column($upTo, 'points')),
+        ];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\Api\BuildoutProvider;
+use App\Api\ChargingProvider;
 use App\Api\GenerationProvider;
 use App\Api\LocalTime;
 use App\Api\MetaProvider;
@@ -26,6 +27,7 @@ final readonly class DashboardController
         private BuildoutProvider $buildout,
         private SegmentProvider $segments,
         private MetaProvider $meta,
+        private ChargingProvider $charging,
         private LocalTime $time,
     ) {}
 
@@ -72,6 +74,16 @@ final readonly class DashboardController
     public function segments(): JsonResponse
     {
         return self::json($this->segments->segments());
+    }
+
+    #[Route('/api/charging-stations', name: 'api_charging_stations', methods: ['GET'])]
+    #[Cache(maxage: 3600, public: true)]
+    public function chargingStations(): JsonResponse
+    {
+        $response = self::json($this->charging->featureCollection());
+        $response->headers->set('Content-Type', 'application/geo+json');
+
+        return $response;
     }
 
     #[Route('/api/meta', name: 'api_meta', methods: ['GET'])]

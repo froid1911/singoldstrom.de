@@ -19,6 +19,7 @@ final readonly class SummaryProvider
         private StorageUnitRepository $storageUnits,
         private GenerationEstimateRepository $estimates,
         private GenerationProvider $generation,
+        private ChargingProvider $charging,
         private LocalTime $time,
         #[Autowire('%app.estimation.green_threshold%')]
         private float $greenThreshold,
@@ -61,6 +62,7 @@ final readonly class SummaryProvider
                 ),
                 'addedUnitsThisYear' => count($storageThisYear),
             ],
+            'charging' => $this->charging->summary($year),
             'live' => $this->live(),
             'year' => $year,
         ];
