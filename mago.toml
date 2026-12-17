@@ -30,7 +30,10 @@ analyze-dead-code = false
 check-throws = false
 # JSON-Antworten in Funktionstests sind bewusst untypisiert
 ignore = [
+  # Import-Payloads und JSON sind von Natur aus mixed; RecordReader prüft die Typen
+  "mixed-assignment",
   { code = "mixed-array-access", in = ["tests/"] },
+  { code = "mixed-array-assignment", in = ["tests/"] },
   { code = "mixed-assignment", in = ["tests/"] },
   { code = "mixed-argument", in = ["tests/"] },
   { code = "possibly-invalid-argument", in = ["tests/"] },
