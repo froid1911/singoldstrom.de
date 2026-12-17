@@ -1,0 +1,35 @@
+# Deployment auf all-inkl
+
+Gebaut und deployt wird ausschließlich in GitHub Actions (`.github/workflows/deploy.yml`), nie vom eigenen Rechner.
+Der Workflow startet nach grüner CI auf `main` oder manuell.
+
+## Einmalig einrichten
+
+1. **Document Root** der Domain `singoldstrom.de` im KAS auf das Unterverzeichnis `public/` stellen.
+2. **PHP-Version** im KAS auf 8.5 stellen.
+3. **MariaDB-Datenbank** im KAS anlegen.
+4. **`.env.local`** per FTP ins Projektverzeichnis legen (wird vom Deploy nie überschrieben):
+
+   ```dotenv
+   APP_ENV=prod
+   APP_SECRET=<32 zufällige Hex-Zeichen>
+   DATABASE_URL="mysql://<user>:<passwort>@localhost:3306/<db>?serverVersion=<Version aus dem KAS>&charset=utf8mb4"
+   CRON_TOKEN=<zufällig, mind. 32 Zeichen>
+   IMPORT_TOKEN=<zufällig, mind. 32 Zeichen>
+   MAILER_DSN=smtp://<user>:<passwort>@<host>:587
+   ADMIN_EMAIL=<eigene Adresse>
+   ```
+
+5. **GitHub Secrets** (Environment `production`): `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `IMPORT_TOKEN`
+   (gleicher Wert wie in `.env.local`). Optional als Variablen: `APP_URL`, `FTP_SERVER_DIR`.
+6. **Cronjob** im KAS, alle 15 Minuten:
+   `https://singoldstrom.de/api/internal/cron/irradiance?token=<CRON_TOKEN>`
+
+## Ablauf eines Deploys
+
+1. `composer install --no-dev`, Vite-Build, `.env.prod` mit `APP_BUILD_ID` (Commit-Hash).
+2. FTP-Sync (inkrementell über die Sync-State-Datei der FTP-Deploy-Action).
+3. `POST /api/internal/migrate` mit Bearer-Token: führt Doctrine-Migrationen aus und löscht die
+   Container-Caches älterer Builds. Jeder Build bekommt über `APP_BUILD_ID` ein eigenes Cache-Verzeichnis
+   (`var/cache/prod-<id>`), weil sich ohne SSH kein Cache leeren lässt.
+4. Smoke-Test auf die Startseite.
