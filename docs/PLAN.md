@@ -199,11 +199,11 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 - [x] Docker-Compose-Infrastruktur: `php` (8.5-FPM mit pcov/Xdebug), `nginx`, `db` (MariaDB 11.8), `db-test`, `node` (Vite), `adminer`, optional `cron` (simuliert den all-inkl-Cronjob); `Makefile` mit allen Befehlen
 - [x] Conventional Commits: `.githooks/commit-msg` (`make hooks`)
 - [x] Symfony-8-Skeleton in den Container holen. Das Verzeichnis ist nicht leer, deshalb `composer create-project symfony/skeleton /tmp/sk` ausführen und den Inhalt ins Projekt kopieren (bestehende `.gitignore` zusammenführen); danach Doctrine, `.env` mit `DATABASE_URL` aus `compose.yaml`, `.env.test` auf `db-test`
-- [ ] commitlint in der CI (`@commitlint/config-conventional`, z. B. `wagoid/commitlint-github-action` für PRs und Pushes)
+- [x] commitlint in der CI (`@commitlint/config-conventional`, z. B. `wagoid/commitlint-github-action` für PRs und Pushes)
 - [x] `frontend/` mit Vite, React 19, TS strict, Tailwind 4; `pentatrion/vite-bundle` eingebunden
 - [x] Mago und PHPUnit 13 konfigurieren, Coverage-Gate 80 %; Vitest mit Coverage-Gate 80 %
 - [x] Layout nach `docs/DESIGN.md` umsetzen: Design-Tokens als Tailwind-Theme mit CSS-Variablen für Hell und Dunkel, Theme-Umschalter, Fonts selbst gehostet
-- [ ] GitHub Actions `ci.yml`: Mago, PHPUnit, `tsc --noEmit`, Vitest, Frontend-Build
+- [x] GitHub Actions `ci.yml`: Mago, PHPUnit, `tsc --noEmit`, Vitest, Frontend-Build
 - [ ] Platzhalterseite „Singoldstrom – bald hier“ mit Impressum und Datenschutz, per FTP deployen
 - [ ] `deploy.yml` (Push auf `main`, nur nach grüner CI):
   - Build in der Action: `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `cache:clear --env=prod` bzw. Warmup
