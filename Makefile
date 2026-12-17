@@ -4,11 +4,16 @@
 DC      = docker compose
 PHP     = $(DC) exec php
 NODE    = $(DC) run --rm node
+# LOCAL=1 führt PHP- und Node-Befehle ohne Docker aus (z. B. in der CI oder in einer Sandbox)
+ifdef LOCAL
+PHP     =
+NODE    = cd frontend &&
+endif
 export UID := $(shell id -u)
 export GID := $(shell id -g)
 
-.PHONY: help up down build restart logs sh db-reset install test coverage lint fix analyze \
-        npm-install npm-test npm-coverage typecheck check cron hooks
+.PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
+        npm-install npm-test npm-coverage typecheck check cron hooks fixtures
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -39,17 +44,24 @@ db-reset: ## Dev-Datenbank neu aufsetzen und migrieren
 	$(PHP) bin/console doctrine:database:create
 	$(PHP) bin/console doctrine:migrations:migrate -n
 
+fixtures: ## Dev-Datenbank mit Fixture-Daten aus tests/Fixtures füllen
+	$(PHP) bin/console doctrine:fixtures:load -n
+
 test: ## PHPUnit ausführen
 	$(PHP) bin/phpunit
 
 coverage: ## PHPUnit mit Coverage (Gate 80 %)
-	$(PHP) php -d pcov.enabled=1 bin/phpunit --coverage-text --coverage-html var/coverage
+	$(PHP) php -d pcov.enabled=1 -d xdebug.mode=off bin/phpunit --coverage-text --coverage-clover var/coverage/clover.xml --coverage-html var/coverage/html
+	$(PHP) php bin/coverage-check.php var/coverage/clover.xml 80
 
 lint: ## Mago Lint
 	$(PHP) vendor/bin/mago lint
 
 fix: ## Mago Format
 	$(PHP) vendor/bin/mago format
+
+fmt-check: ## Mago Format prüfen, ohne zu schreiben
+	$(PHP) vendor/bin/mago format --check
 
 analyze: ## Mago Analyse
 	$(PHP) vendor/bin/mago analyze
@@ -66,7 +78,7 @@ npm-coverage: ## Vitest mit Coverage (Gate 80 %)
 typecheck: ## TypeScript prüfen
 	$(NODE) npx tsc --noEmit
 
-check: lint analyze test typecheck npm-test ## Alles prüfen, was auch die CI prüft
+check: lint fmt-check analyze coverage typecheck npm-coverage ## Alles prüfen, was auch die CI prüft (inkl. Coverage-Gates)
 
 cron: ## Cron-Simulation (alle 15 Minuten) mitstarten
 	$(DC) --profile cron up -d cron

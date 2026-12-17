@@ -1,14 +1,9 @@
-php-version = "8.2"
+php-version = "8.5"
 
 [source]
-paths = [
-  "src",
-  # "tests/",
-  # "importmap.php",
-  # "migrations/",
-]
+paths = ["src", "tests", "bin/coverage-check.php"]
 includes = ["vendor"]
-excludes = []
+excludes = ["src/Migrations", "tests/Fixtures"]
 
 [formatter]
 print-width = 120
@@ -16,7 +11,7 @@ tab-width = 4
 use-tabs = false
 
 [linter]
-integrations = ["phpunit", "symfony"]
+integrations = ["phpunit", "symfony", "doctrine"]
 
 [linter.rules]
 ambiguous-function-call = { enabled = false }
