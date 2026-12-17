@@ -230,9 +230,9 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 - [ ] Plausibilisierung gegen die eigene PV-Anlage (Betreiber, braucht Live-Daten) (Home Assistant bzw. SMA): Verlauf der Kurve vergleichen, Performance Ratio ggf. justieren
 
 ### Phase 3 – Dashboard
-- [ ] API-Endpoints `summary`, `generation`, `buildout` und `segments` (statt `districts`, siehe `docs/DECISIONS.md`), mit Funktionstests
-- [ ] `LiveTile`, `DayChart`, `BuildoutChart` und `SegmentTable` (Nutzungsbereiche statt Ortsteile)
-- [ ] Seite `/ueber` mit der Methodik
+- [x] API-Endpoints `summary`, `generation`, `buildout` und `segments` (statt `districts`, siehe `docs/DECISIONS.md`), mit Funktionstests
+- [x] `LiveTile`, `DayChart`, `BuildoutChart` und `SegmentTable` (Nutzungsbereiche statt Ortsteile)
+- [x] Seite `/ueber` mit der Methodik
 
 ### Phase 4 – Ladesäulen
 - [ ] Entity `ChargingStation`, `app:charging:extract`, Import-Endpoint und Workflow
@@ -262,7 +262,7 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 
 ## 10. Offene Entscheidungen
 
-- [ ] Recharts oder ECharts
+- [x] Recharts oder ECharts → Recharts (siehe `docs/DECISIONS.md`)
 - [x] Import-Übertragung: HTTP-POST oder FTP-Ablage → HTTP-POST (siehe `docs/DECISIONS.md`)
 - [ ] Kartenkacheln: OSM direkt mit Hinweis oder eigener Kachel-Proxy
 - [x] Einwohnerzahlen je Ortsteil für „kWp pro Kopf“: Quelle? → entfällt, das MaStR kennt keine Ortsteile; Nutzungsbereiche statt Ortsteilen (siehe `docs/DECISIONS.md`)
