@@ -23,3 +23,6 @@
 # Docker / lokal
 /compose.override.yaml
 .DS_Store
+
+# IDE
+/.idea/
