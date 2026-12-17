@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Prüft Commit-Nachrichten auf Conventional Commits (https://www.conventionalcommits.org)
+# Aktivieren mit: make hooks   (setzt git config core.hooksPath .githooks)
+
+msg_file="$1"
+first_line=$(head -n1 "$msg_file")
+
+# Merge- und Revert-Commits von Git selbst durchlassen
+if [[ "$first_line" =~ ^(Merge|Revert|fixup!|squash!) ]]; then
+  exit 0
+fi
+
+pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .{1,100}$'
+
+if ! [[ "$first_line" =~ $pattern ]]; then
+  echo "✖ Commit-Nachricht entspricht nicht Conventional Commits:"
+  echo "    $first_line"
+  echo
+  echo "  Format: <type>(<scope>): <beschreibung>"
+  echo "  Typen:  feat fix docs style refactor perf test build ci chore revert"
+  echo "  Scopes: api, import, mastr, charging, estimation, frontend, ui, docker, deploy, deps"
+  echo "  Beispiel: feat(mastr): add streaming XML extractor"
+  exit 1
+fi

@@ -1,0 +1,267 @@
+# Singoldstrom – Projektplan
+
+Energie-Dashboard für Schwabmünchen: Wie viel Sonnenstrom erzeugt die Stadt gerade, wie
+schnell wächst die PV, und wo kann man laden?
+
+Live unter https://singoldstrom.de
+
+---
+
+## 1. Ziele
+
+- **Live-Kachel:** geschätzte aktuelle PV-Leistung der Stadt (kW) und Tagesertrag (kWh)
+- **Tageskurve:** geschätzte Erzeugung heute im 15-Minuten-Raster, dazu gestern zum Vergleich
+- **Ausbaukurve:** installierte PV-Leistung (kWp), Anzahl der Anlagen und Speicherkapazität pro Jahr
+- **Ortsteile:** kWp je Ortsteil und kWp pro Einwohner (Einwohnerzahlen optional)
+- **Ladesäulen:** Karte aller öffentlichen Ladepunkte mit Leistung, Steckertyp und Betreiber,
+  dazu die Ausbaukurve der Ladeleistung
+- **„Jetzt grün laden“-Hinweis:** abgeleitet aus der aktuellen PV-Schätzung im Verhältnis zum Tagesmaximum
+
+Nicht-Ziele (vorerst): Nutzerkonten, Tracking, Live-Belegung der Ladesäulen (siehe Abschnitt 9),
+genaue Ertragsmodellierung mit Verschattung und Temperatur.
+
+---
+
+## 2. Stack
+
+| Bereich       | Wahl                                                                 |
+|---------------|----------------------------------------------------------------------|
+| Backend       | Symfony 8, PHP 8.5, Doctrine ORM, reine JSON-API unter `/api`        |
+| Datenbank     | MariaDB                                                              |
+| Frontend      | React 19, TypeScript (strict), Tailwind CSS 4, Vite                  |
+| Integration   | `pentatrion/vite-bundle`: Symfony rendert eine Twig-Shell, Vite liefert das Bundle |
+| Charts        | Recharts oder ECharts (in Phase 3 entscheiden)                       |
+| Karte         | Leaflet über `react-leaflet`                                          |
+| Tests Backend | PHPUnit 13, Mago (Lint, Format, Analyse), Abdeckung ≥ 80 %           |
+| Tests Frontend| Vitest und Testing Library, Abdeckung ≥ 80 % (v8-Coverage)           |
+| Lokal         | Docker Compose: PHP-FPM, Nginx, MariaDB (Dev und Test), Node/Vite, Adminer, Cron-Simulation |
+| Commits       | Conventional Commits, lokaler Hook und commitlint in der CI          |
+| Hosting       | all-inkl (FTP, kein SSH), Domain `singoldstrom.de`                   |
+| Build         | ausschließlich GitHub Actions (Tests, Composer `--no-dev`, Vite-Build) |
+| Deployment    | FTP auf all-inkl aus GitHub Actions, bei Push auf `main` nach grüner CI |
+
+### Verzeichnisstruktur
+
+```
+/                 Symfony-Projekt (bin/, config/, src/, templates/, public/, tests/)
+/frontend         React-App (Vite, TS, Tailwind), Build nach public/build
+/docs             Plan, Entscheidungen, Datenquellen
+/.github/workflows  ci.yml, deploy.yml, import-mastr.yml, import-ladesaeulen.yml
+```
+
+---
+
+## 3. Datenquellen
+
+### 3.1 Marktstammdatenregister (MaStR), Bundesnetzagentur
+- **Inhalt:** Solaranlagen und Stromspeicher, je Einheit mit MaStR-Nummer, Bruttoleistung (kWp),
+  Nettonennleistung, Inbetriebnahme, Stilllegung, Lage (Gebäude/Freifläche), Hauptausrichtung,
+  Neigung, PLZ, Ort, Gemeindeschlüssel
+- **Zugang:** täglicher Gesamtdatenexport (ZIP mit XML-Dateien, mehrere GB). Der Dateiname enthält
+  das Datum, deshalb den Link von der Downloadseite auslesen und nicht fest verdrahten.
+- **Filter:** Gemeindeschlüssel von Schwabmünchen (im Export prüfen), zusätzlich PLZ 86830 als Plausibilitätscheck
+- **Wichtig:**
+  - Der Export ist zu groß für das Webhosting. Der Import läuft deshalb in **GitHub Actions**
+    (siehe 5.1) und überträgt nur das gefilterte Ergebnis.
+  - Bei kleinen Anlagen natürlicher Personen gibt es keine genauen Koordinaten. Solche Anlagen
+    **nie einzeln auf der Karte zeigen**, sondern immer aggregiert (Ortsteil bzw. Stadt).
+  - Stillgelegte Anlagen und Anlagen „in Planung“ beim Summieren herausrechnen.
+- **Lizenz:** Datenlizenz Deutschland – Namensnennung (vor Veröffentlichung prüfen), Quellenangabe im Footer.
+
+### 3.2 Ladesäulenregister, Bundesnetzagentur
+- **Inhalt:** öffentlich zugängliche Ladepunkte mit Betreiber, Adresse, Koordinaten, Nennleistung,
+  Anzahl Ladepunkte, Steckertypen, Inbetriebnahme, Normal-/Schnellladen
+- **Zugang:** CSV- bzw. XLSX-Download (Link ebenfalls von der Seite auslesen). Spaltennamen
+  ändern sich gelegentlich, deshalb ein Mapping per Header-Namen statt nach Spaltenposition.
+- **Filter:** Ort Schwabmünchen bzw. Umkreis (konfigurierbar, Standard 5 km um den Stadtmittelpunkt)
+- **Lizenz:** vor Veröffentlichung prüfen, Quellenangabe im Footer.
+
+### 3.3 Einstrahlung: Open-Meteo
+- **Endpoint:** Forecast-API mit `minutely_15` bzw. `hourly`, Parameter `global_tilted_irradiance`
+  mit `tilt` und `azimuth` (Open-Meteo-Konvention: 0 = Süd, −90 = Ost, 90 = West)
+- **Koordinaten:** Stadtmitte Schwabmünchen, ca. 48.18 N / 10.76 E (in Config)
+- Kein API-Schlüssel nötig. Lizenz CC BY 4.0, Quellenangabe im Footer.
+- Fallback bzw. Alternative: Bright Sky (DWD-Daten).
+
+### 3.4 Kartenkacheln
+- Die OpenStreetMap-Standardkacheln übertragen die IP der Besucher an Dritte. Für die
+  Datenschutzerklärung entweder darauf hinweisen oder Kacheln über einen eigenen Proxy bzw. Cache ausliefern.
+  Entscheidung in Phase 4.
+
+---
+
+## 4. Domänenmodell (Doctrine)
+
+```
+PvUnit
+  mastrNumber (unique, SEE…)  grossKwp  netKw  commissionedAt  decommissionedAt?
+  status  location (BUILDING|GROUND|OTHER)  orientation (enum)  tilt (enum)
+  postalCode  city  district?  municipalityKey  latitude?  longitude?
+  importedAt
+
+StorageUnit
+  mastrNumber (unique)  usableKwh  powerKw  commissionedAt  decommissionedAt?
+  postalCode  city  district?  linkedPvUnitNumber?
+
+ChargingStation
+  externalId (aus Register, sonst Hash aus Adresse+Koordinaten)  operator  street  postalCode  city
+  latitude  longitude  totalPowerKw  chargePointCount  connectorTypes (json)
+  type (NORMAL|FAST)  commissionedAt
+
+OrientationBucket          // Aggregation für die Ertragsschätzung
+  orientation  tilt  azimuthDeg  tiltDeg  totalKwp      (wird nach jedem MaStR-Import neu berechnet)
+
+GenerationEstimate
+  timestamp (15-min, UTC)  estimatedKw  irradianceWeighted  source  createdAt
+  unique(timestamp)
+
+ImportRun
+  type (MASTR|CHARGING|IRRADIANCE)  startedAt  finishedAt?  status  rowCount  message?
+```
+
+Enum-Mapping MaStR → Winkel (in `src/Estimation/OrientationMapper.php`, mit Tests):
+- Hauptausrichtung Süd = 0°, Süd-West = 45°, West = 90°, Ost = −90° usw.; „Ost-West“ als zwei
+  Hälften mit je ±90°; „nachgeführt“ als Süd mit 35° Neigung, Faktor 1,2 (Annahme, dokumentieren)
+- Neigungsklassen auf Mittelwerte abbilden (z. B. „20–40 Grad“ → 30°); Fassade → 90°
+- Fehlende Angaben → Süd, 30° (Annahme dokumentieren und den Anteil im Dashboard ausweisen)
+
+---
+
+## 5. Datenflüsse
+
+### 5.1 MaStR-Import (wöchentlich, GitHub Actions)
+1. Der Workflow `import-mastr.yml` läuft per Cron (Sonntag nachts) und manuell (`workflow_dispatch`).
+2. Er lädt den Gesamtdatenexport, entpackt nur die nötigen XML-Dateien (Solar, Speicher).
+3. Das PHP-CLI-Command `app:mastr:extract` streamt die Daten mit `XMLReader`, filtert auf
+   Schwabmünchen und schreibt `mastr-schwabmuenchen.json` (wenige hundert KB).
+4. Der Workflow schickt die JSON per `POST /api/internal/import/mastr` an die Produktion
+   (Bearer-Token aus GitHub Secret). Alternativ wird die Datei per FTP abgelegt und von dort importiert.
+5. Das Backend upsertet nach MaStR-Nummer, berechnet die `OrientationBucket`s neu und schreibt einen `ImportRun`.
+6. Plausibilitätscheck: Weicht die Gesamtleistung um mehr als 20 % von der Vorwoche ab, wird der
+   Import abgebrochen und der Workflow schlägt fehl.
+
+### 5.2 Ladesäulen-Import (wöchentlich, GitHub Actions)
+Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
+
+### 5.3 Einstrahlung und Schätzung (alle 15 Minuten, all-inkl-Cronjob)
+- all-inkl-Cronjobs rufen URLs auf. Endpoint: `POST|GET /api/internal/cron/irradiance?token=…`
+  (Token aus `.env.local`, Vergleich mit `hash_equals`).
+- Ablauf: pro `OrientationBucket` die Einstrahlung von Open-Meteo holen. Requests bündeln, denn
+  Open-Meteo erlaubt mehrere Koordinaten- bzw. Parametersätze pro Call.
+- Schätzung pro Zeitschritt:
+  `P = Σ_bucket ( kWp_bucket × GTI_bucket / 1000 × PR )`, mit `PR = 0,80` aus der Config
+- Speichert die letzten Werte und die Prognose für den Rest des Tages, idempotent per `timestamp`.
+- Laufzeit deutlich unter dem PHP-Limit halten: kein Import, nur HTTP-Calls und wenige Inserts.
+- Lokal bzw. als Alternative: `bin/console app:irradiance:fetch`.
+
+---
+
+## 6. API (öffentlich, nur lesend, gecacht)
+
+| Endpoint                        | Inhalt                                                         |
+|---------------------------------|----------------------------------------------------------------|
+| `GET /api/summary`              | kWp gesamt, Anlagenzahl, Speicher-kWh, Ladepunkte, aktuelle Schätzung, Stand der Daten |
+| `GET /api/generation?date=`     | 15-Minuten-Reihe für einen Tag (Standard heute), plus Vortag   |
+| `GET /api/buildout`             | pro Jahr: neue/kumulierte kWp, Anlagen, Speicher, Ladeleistung |
+| `GET /api/districts`            | Aggregation je Ortsteil (aus Ortsangaben im MaStR abgeleitet, nicht fest kodiert) |
+| `GET /api/charging-stations`    | GeoJSON FeatureCollection                                      |
+| `GET /api/meta`                 | Quellen, Lizenzen, Zeitpunkt der letzten Importe, Annahmen (PR, Fallbacks) |
+
+- HTTP-Cache: `Cache-Control: public, max-age=300` für `summary` und `generation`, eine Stunde für den Rest
+- Antworten als typisierte DTOs. Die TypeScript-Typen im Frontend werden händisch gepflegt
+  (oder später per OpenAPI generiert).
+- Interne Endpoints unter `/api/internal/*` mit eigener Firewall und Token, außerdem `noindex`.
+
+---
+
+## 7. Frontend
+
+- **Seiten:** eine Startseite mit dem Dashboard, dazu `/ueber` (Methodik, Annahmen, Quellen),
+  `/impressum` und `/datenschutz`
+- **Komponenten:**
+  - `LiveTile`: aktuelle kW, Tagesertrag, Vergleich mit gestern, „grün laden“-Badge
+  - `DayChart`: Tageskurve heute bzw. gestern, Prognoseteil gestrichelt
+  - `BuildoutChart`: Balken für den Zubau pro Jahr, Linie für den kumulierten Wert
+  - `DistrictTable`: Ortsteile, sortierbar
+  - `ChargingMap`: Leaflet-Karte mit Ladepunkten, Popup mit Details, Filter Normal-/Schnellladen
+  - `SourcesFooter`: Quellenangaben und Datenstand
+- **Daten:** Laden mit `fetch` und einem kleinen Hook (`useApi`), oder TanStack Query, falls das
+  Polling wächst. Die Live-Kachel pollt alle 5 Minuten.
+- **Design:** siehe `docs/DESIGN.md`. Farbwelt der Stadt Schwabmünchen, Hell- und Dunkelmodus (`prefers-color-scheme` plus Umschalter), mobil zuerst
+- **Barrierefreiheit:** Charts bekommen eine Tabellen-Alternative, Kontraste nach WCAG AA
+- **Keine Cookies, kein Tracking.** Damit braucht es auch keinen Consent-Banner.
+
+---
+
+## 8. Phasen
+
+### Phase 0 – Setup
+- [x] Docker-Compose-Infrastruktur: `php` (8.5-FPM mit pcov/Xdebug), `nginx`, `db` (MariaDB 11.8), `db-test`, `node` (Vite), `adminer`, optional `cron` (simuliert den all-inkl-Cronjob); `Makefile` mit allen Befehlen
+- [x] Conventional Commits: `.githooks/commit-msg` (`make hooks`)
+- [ ] Symfony-8-Skeleton in den Container holen. Das Verzeichnis ist nicht leer, deshalb `composer create-project symfony/skeleton /tmp/sk` ausführen und den Inhalt ins Projekt kopieren (bestehende `.gitignore` zusammenführen); danach Doctrine, `.env` mit `DATABASE_URL` aus `compose.yaml`, `.env.test` auf `db-test`
+- [ ] commitlint in der CI (`@commitlint/config-conventional`, z. B. `wagoid/commitlint-github-action` für PRs und Pushes)
+- [ ] `frontend/` mit Vite, React 19, TS strict, Tailwind 4; `pentatrion/vite-bundle` eingebunden
+- [ ] Mago und PHPUnit 13 konfigurieren, Coverage-Gate 80 %; Vitest mit Coverage-Gate 80 %
+- [ ] Layout nach `docs/DESIGN.md` umsetzen: Design-Tokens als Tailwind-Theme mit CSS-Variablen für Hell und Dunkel, Theme-Umschalter, Fonts selbst gehostet
+- [ ] GitHub Actions `ci.yml`: Mago, PHPUnit, `tsc --noEmit`, Vitest, Frontend-Build
+- [ ] Platzhalterseite „Singoldstrom – bald hier“ mit Impressum und Datenschutz, per FTP deployen
+- [ ] `deploy.yml` (Push auf `main`, nur nach grüner CI):
+  - Build in der Action: `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `cache:clear --env=prod` bzw. Warmup
+  - FTP-Deploy auf all-inkl (z. B. `SamKirkland/FTP-Deploy-Action`, inkrementell per Sync-State-Datei); Zugangsdaten als GitHub Secrets (`FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`)
+  - Ausschließen: `.env.local`, `var/`, `tests/`, `frontend/node_modules`, `.git*`
+  - `.env.local` mit Secrets (DB, Cron- und Import-Token) einmalig per Hand auf den Server legen
+  - Doctrine-Migrationen: kein SSH, deshalb nach dem Deploy ein geschützter Endpoint `POST /api/internal/migrate`, den der Workflow mit Token aufruft
+  - Document Root bei all-inkl auf `public/` stellen
+
+### Phase 1 – MaStR
+- [ ] Entities `PvUnit`, `StorageUnit` und `ImportRun`, dazu Migrationen
+- [ ] `app:mastr:extract` (Streaming mit `XMLReader`, Filter, JSON-Ausgabe), getestet mit kleinen XML-Fixtures
+- [ ] Import-Endpoint mit Upsert, Plausibilitätscheck und `ImportRun`
+- [ ] `import-mastr.yml` in GitHub Actions
+- [ ] **Meilenstein:** erste echte Zahlen (Anlagen, kWp, Speicher) prüfen und mit eigenen Erwartungen bzw. Presseberichten abgleichen
+
+### Phase 2 – Schätzung
+- [ ] `OrientationMapper` und `OrientationBucket`, mit Tests für alle Enum-Werte
+- [ ] Open-Meteo-Client (Symfony HttpClient, gemockt in Tests)
+- [ ] `GenerationEstimator` als reine Funktion, vollständig getestet
+- [ ] Cron-Endpoint und Command; all-inkl-Cronjob einrichten
+- [ ] Plausibilisierung gegen die eigene PV-Anlage (Home Assistant bzw. SMA): Verlauf der Kurve vergleichen, Performance Ratio ggf. justieren
+
+### Phase 3 – Dashboard
+- [ ] API-Endpoints `summary`, `generation`, `buildout` und `districts`, mit Funktionstests
+- [ ] `LiveTile`, `DayChart`, `BuildoutChart` und `DistrictTable`
+- [ ] Seite `/ueber` mit der Methodik
+
+### Phase 4 – Ladesäulen
+- [ ] Entity `ChargingStation`, `app:charging:extract`, Import-Endpoint und Workflow
+- [ ] `GET /api/charging-stations` als GeoJSON
+- [ ] `ChargingMap`; Entscheidung, wie die Kartenkacheln datenschutzkonform eingebunden werden
+- [ ] Ladeleistung in der Ausbaukurve
+- [ ] „Jetzt grün laden“-Badge
+
+### Phase 5 – Feinschliff und Launch
+- [ ] Open-Graph-Bild und Meta-Tags, Favicon
+- [ ] Lighthouse ≥ 95 in allen Kategorien
+- [ ] Fehler-Monitoring: Ein fehlgeschlagener Import oder ein Cron, der länger als eine Stunde nicht gelaufen ist, wird im Dashboard als „Daten veraltet“ angezeigt; zusätzlich Mail an den Admin
+- [ ] Launch: Lokalpresse, Stadt, Vereine, LinkedIn
+
+---
+
+## 9. Ideen für später
+
+- Live-Belegung der Ladesäulen über die Mobilithek (dynamische Daten nach AFIR). Vorher prüfen,
+  welche Betreiber in Schwabmünchen tatsächlich liefern.
+- Nachbargemeinden (Lechfeld-Region) mit Vergleich, dann mehrere Gemeinden über die Config
+- Eigene Messwerte: Freiwillige stellen ihre PV-Leistung anonym bereit (z. B. per Home-Assistant-Integration) und kalibrieren damit die Schätzung
+- Wochen- und Jahresrückblick („Schwabmünchen hat 2026 X MWh Sonnenstrom erzeugt“)
+- Embeddable Widget für die Stadt-Website bzw. Vereinsseiten
+
+---
+
+## 10. Offene Entscheidungen
+
+- [ ] Recharts oder ECharts
+- [ ] Import-Übertragung: HTTP-POST oder FTP-Ablage
+- [ ] Kartenkacheln: OSM direkt mit Hinweis oder eigener Kachel-Proxy
+- [ ] Einwohnerzahlen je Ortsteil für „kWp pro Kopf“: Quelle?
+- [ ] Lizenzen MaStR und Ladesäulenregister final prüfen und den Footer-Text festlegen

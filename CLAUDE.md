@@ -1,0 +1,29 @@
+# Singoldstrom
+
+Energie-Dashboard für Schwabmünchen (PV-Erzeugung, Ausbau, Ladesäulen). Der Plan liegt in `docs/PLAN.md`.
+Arbeite die Phasen dort der Reihe nach ab und hake erledigte Punkte ab.
+Das Layout ist in `docs/DESIGN.md` festgelegt (Stadtfarben, Hell/Dunkel, Typo, Seitenaufbau); halte dich daran.
+Referenz-Entwurf: https://claude.ai/artifact/TqMYX26Dc2648xqXcpntz9
+
+## Stack
+- Backend: Symfony 8, PHP 8.5, Doctrine, MariaDB. Reine JSON-API unter `/api`.
+- Frontend: React 19, TypeScript (strict), Tailwind CSS 4, Vite in `frontend/`, Build nach `public/build` (pentatrion/vite-bundle).
+- Lokal: Docker Compose (`compose.yaml`, `make help` zeigt alle Befehle). App unter http://localhost:8080, Vite unter :5173, Adminer unter :8081.
+- Hosting: all-inkl, **nur FTP, kein SSH**. Cronjobs bei all-inkl rufen URLs auf; schwere Arbeit (MaStR-Export) läuft in GitHub Actions.
+
+## Regeln
+- Sprache in UI und Doku: Deutsch. Code, Bezeichner und Commits: Englisch.
+- Commits nach **Conventional Commits**: `<type>(<scope>): <description>`, Beschreibung im Imperativ, klein geschrieben, ohne Punkt.
+  - Typen: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+  - Scopes: `api`, `import`, `mastr`, `charging`, `estimation`, `frontend`, `ui`, `docker`, `deploy`, `deps`
+  - Breaking Changes mit `!` und `BREAKING CHANGE:` im Body
+  - Ein Commit pro logischer Änderung. Der Hook in `.githooks/commit-msg` prüft das Format (`make hooks`), die CI prüft es zusätzlich per commitlint.
+- Testabdeckung mindestens 80 %, sowohl Backend (PHPUnit 13) als auch Frontend (Vitest). Die CI bricht darunter ab.
+- Vor jedem Commit `mago lint`, `mago format` und `mago analyze`; im Frontend `tsc --noEmit`, kein `any`.
+- Gebaut wird ausschließlich in GitHub Actions (Composer ohne Dev-Pakete, Vite-Build). Deployment per FTP auf all-inkl aus der Action, nie manuell vom Rechner.
+- Externe HTTP-Calls (Open-Meteo, Downloads) in Tests immer mocken.
+- MaStR-Daten: Kleine Anlagen nie einzeln auf der Karte zeigen, nur aggregiert. Keine personenbezogenen Daten speichern.
+- Keine Cookies, kein Tracking, keine Drittanbieter-Skripte, keine extern geladenen Fonts. Kein Stadtlogo oder -wappen; Footer-Hinweis „kein offizielles Angebot der Stadt“.
+- Interne Endpoints (`/api/internal/*`) nur mit Token; Tokenvergleich mit `hash_equals`.
+- Annahmen der Ertragsschätzung (Performance Ratio, Fallback-Ausrichtung) liegen in der Config und werden auf `/ueber` angezeigt.
+- Quellenangaben (MaStR, Ladesäulenregister, Open-Meteo) immer im Footer.
