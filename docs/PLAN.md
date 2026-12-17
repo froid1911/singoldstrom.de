@@ -222,11 +222,12 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
   (Export 17.12.2026: 2.045 PV-Anlagen in Betrieb, 25,1 MWp; 898 Speicher, 26,0 MWh; Gemeindeschlüssel 09772200 bestätigt)
 
 ### Phase 2 – Schätzung
-- [ ] `OrientationMapper` und `OrientationBucket`, mit Tests für alle Enum-Werte
-- [ ] Open-Meteo-Client (Symfony HttpClient, gemockt in Tests)
-- [ ] `GenerationEstimator` als reine Funktion, vollständig getestet
-- [ ] Cron-Endpoint und Command; all-inkl-Cronjob einrichten
-- [ ] Plausibilisierung gegen die eigene PV-Anlage (Home Assistant bzw. SMA): Verlauf der Kurve vergleichen, Performance Ratio ggf. justieren
+- [x] `OrientationMapper` und `OrientationBucket`, mit Tests für alle Enum-Werte
+- [x] Open-Meteo-Client (Symfony HttpClient, gemockt in Tests)
+- [x] `GenerationEstimator` als reine Funktion, vollständig getestet
+- [x] Cron-Endpoint und Command
+- [ ] all-inkl-Cronjob einrichten (Betreiber, siehe `docs/DEPLOYMENT.md`)
+- [ ] Plausibilisierung gegen die eigene PV-Anlage (Betreiber, braucht Live-Daten) (Home Assistant bzw. SMA): Verlauf der Kurve vergleichen, Performance Ratio ggf. justieren
 
 ### Phase 3 – Dashboard
 - [ ] API-Endpoints `summary`, `generation`, `buildout` und `segments` (statt `districts`, siehe `docs/DECISIONS.md`), mit Funktionstests
