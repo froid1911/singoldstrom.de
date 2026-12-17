@@ -22,8 +22,14 @@ halstead = { effort-threshold = 7000 }
 find-unused-definitions = true
 find-unused-expressions = false
 analyze-dead-code = false
-check-throws = true
-# PHPUnit-Assertions werfen absichtlich, in Tests keine @throws-Pflicht
-ignore = [{ code = "unhandled-thrown-type", in = ["tests/"] }]
+# Mago-Standard: aus. Doctrine und Symfony deklarieren fast überall Exceptions, @throws-Pflicht wäre nur Rauschen.
+check-throws = false
+# JSON-Antworten in Funktionstests sind bewusst untypisiert
+ignore = [
+  { code = "mixed-array-access", in = ["tests/"] },
+  { code = "mixed-assignment", in = ["tests/"] },
+  { code = "mixed-argument", in = ["tests/"] },
+  { code = "possibly-invalid-argument", in = ["tests/"] },
+]
 allow-possibly-undefined-array-keys = true
 perform-heuristic-checks = true
