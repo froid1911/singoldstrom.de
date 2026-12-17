@@ -18,7 +18,20 @@
     <meta name="description" content="{{ description }}">
     <meta name="theme-color" content="#1B2A5E">
     <link rel="canonical" href="{{ canonical }}">
-    {% block meta %}{% endblock %}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    {% set og_image = app.request.schemeAndHttpHost ~ '/og-image.png' %}
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:site_name" content="Singoldstrom">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ canonical }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Singoldstrom – Wie viel Sonnenstrom erzeugt Schwabmünchen gerade?">
+    <meta name="twitter:card" content="summary_large_image">
     {{ vite_entry_link_tags('app') }}
     {{ vite_entry_script_tags('app') }}
 </head>

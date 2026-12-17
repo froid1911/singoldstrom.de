@@ -35,6 +35,20 @@ final class FrontendControllerTest extends WebTestCase
         static::assertStringContainsString('public', (string) $client->getResponse()->headers->get('Cache-Control'));
     }
 
+    public function testHasSocialMetaTagsAndIcons(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/ueber');
+
+        static::assertSame('http://localhost/og-image.png', $crawler->filter('meta[property="og:image"]')->attr('content'));
+        static::assertSame('http://localhost/ueber', $crawler->filter('meta[property="og:url"]')->attr('content'));
+        static::assertSame('Über & Methodik – Singoldstrom', $crawler->filter('meta[property="og:title"]')->attr('content'));
+        static::assertSame('summary_large_image', $crawler->filter('meta[name="twitter:card"]')->attr('content'));
+        static::assertCount(1, $crawler->filter('link[rel="icon"][href="/favicon.svg"]'));
+        static::assertFileExists(__DIR__ . '/../../public/og-image.png');
+        static::assertFileExists(__DIR__ . '/../../public/apple-touch-icon.png');
+    }
+
     public function testDoesNotLoadExternalResources(): void
     {
         $client = static::createClient();
