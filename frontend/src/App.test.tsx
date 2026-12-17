@@ -24,6 +24,7 @@ describe('App', () => {
     expect(screen.getByText(/Ein privates Projekt aus Schwabmünchen – kein offizielles/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Marktstammdatenregister' })).toBeInTheDocument();
     expect(document.title).toBe('Impressum – Singoldstrom');
+    expect(screen.getByRole('link', { name: 'thorsten@singoldstrom.de' })).toHaveAttribute('href', 'mailto:thorsten@singoldstrom.de');
   });
 
   it('marks the current navigation item', () => {

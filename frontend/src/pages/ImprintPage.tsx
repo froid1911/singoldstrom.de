@@ -5,16 +5,18 @@ export function ImprintPage() {
     <ProsePage title="Impressum">
       <h2>Angaben gemäß § 5 DDG</h2>
       <p>
-        [Vor- und Nachname]
+        Thorsten Rinne
         <br />
-        [Straße und Hausnummer]
+        Hermann-Hesse-Straße 16
         <br />
         86830 Schwabmünchen
       </p>
       <h2>Kontakt</h2>
-      <p>E-Mail: [Kontaktadresse]</p>
+      <p>
+        E-Mail: <a href="mailto:thorsten@singoldstrom.de">thorsten@singoldstrom.de</a>
+      </p>
       <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
-      <p>[Vor- und Nachname], Anschrift wie oben</p>
+      <p>Thorsten Rinne, Anschrift wie oben</p>
       <h2>Hinweis</h2>
       <p>
         Singoldstrom ist ein privates Projekt aus Schwabmünchen und kein offizielles Angebot der Stadt Schwabmünchen. Alle Werte
