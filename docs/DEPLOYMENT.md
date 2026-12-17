@@ -14,12 +14,14 @@ Der Workflow startet nach grüner CI auf `main` oder manuell.
    APP_ENV=prod
    APP_SECRET=<32 zufällige Hex-Zeichen>
    DATABASE_URL="mysql://<user>:<passwort>@localhost:3306/<db>?serverVersion=<Version aus dem KAS>&charset=utf8mb4"
-   CRON_TOKEN=<zufällig, mind. 32 Zeichen>
-   IMPORT_TOKEN=<zufällig, mind. 32 Zeichen>
+   CRON_TOKEN=<openssl rand -hex 32>
+   IMPORT_TOKEN=<openssl rand -hex 32, anderer Wert>
    MAILER_DSN=smtp://<user>:<passwort>@<host>:587
    ADMIN_EMAIL=<eigene Adresse>
    ```
 
+   Ohne `CRON_TOKEN`/`IMPORT_TOKEN` in `.env.local` lehnen die internen Endpoints jede Anfrage ab
+   (die Defaults in `.env` sind leer, die lokalen Dev-Tokens stehen nur in `.env.dev`).
 5. **GitHub Secrets** (Environment `production`): `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `IMPORT_TOKEN`
    (gleicher Wert wie in `.env.local`). Optional als Variablen: `APP_URL`, `FTP_SERVER_DIR`.
 6. **Cronjob** im KAS, alle 15 Minuten:
