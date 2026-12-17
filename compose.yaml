@@ -18,7 +18,8 @@ services:
       - composer-cache:/home/app/.composer/cache
     environment:
       APP_ENV: dev
-      DATABASE_URL: "mysql://singoldstrom:singoldstrom@db:3306/singoldstrom?serverVersion=11.8.2-MariaDB&charset=utf8mb4"
+      # DATABASE_URL steht in .env (dev) und .env.test (db-test). Hier nicht setzen: eine echte
+      # Umgebungsvariable hätte Vorrang und PHPUnit würde sonst die Dev-Datenbank leeren.
       # Für Coverage: pcov ist aktiv, Xdebug nur bei Bedarf (XDEBUG_MODE=debug make up)
       XDEBUG_MODE: ${XDEBUG_MODE:-off}
     depends_on:
