@@ -38,3 +38,9 @@ when@test:
             public: true
         App\Map\TileProxy:
             public: true
+        App\Monitoring\AdminNotifier:
+            public: true
+        App\Monitoring\DataHealth:
+            public: true
+        cache.monitoring:
+            public: true

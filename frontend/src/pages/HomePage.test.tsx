@@ -29,6 +29,15 @@ describe('HomePage', () => {
     expect(screen.queryByRole('region', { name: 'Jetzt grün laden' })).not.toBeInTheDocument();
   });
 
+  it('warns about stale data', async () => {
+    const { summary } = await import('../test/fixtures');
+    mockApi({ '/api/summary': { ...summary, dataStatus: { stale: true, problems: ['Der letzte Import der Anlagendaten ist fehlgeschlagen.'] } } });
+    render(<HomePage />);
+
+    expect(await screen.findByText('Daten veraltet')).toBeInTheDocument();
+    expect(screen.getByText('Der letzte Import der Anlagendaten ist fehlgeschlagen.')).toBeInTheDocument();
+  });
+
   it('shows loading and error states', async () => {
     mockApi({}, ['/api/summary', '/api/generation', '/api/buildout', '/api/segments', '/api/charging-stations']);
     render(<HomePage />);

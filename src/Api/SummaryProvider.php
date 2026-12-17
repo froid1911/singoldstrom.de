@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Monitoring\AdminNotifier;
+use App\Monitoring\DataHealth;
 use App\Repository\GenerationEstimateRepository;
 use App\Repository\PvUnitRepository;
 use App\Repository\StorageUnitRepository;
@@ -20,6 +22,8 @@ final readonly class SummaryProvider
         private GenerationEstimateRepository $estimates,
         private GenerationProvider $generation,
         private ChargingProvider $charging,
+        private DataHealth $health,
+        private AdminNotifier $notifier,
         private LocalTime $time,
         #[Autowire('%app.estimation.green_threshold%')]
         private float $greenThreshold,
@@ -64,6 +68,7 @@ final readonly class SummaryProvider
             ],
             'charging' => $this->charging->summary($year),
             'live' => $this->live(),
+            'dataStatus' => $this->dataStatus(),
             'year' => $year,
         ];
     }
@@ -88,5 +93,17 @@ final readonly class SummaryProvider
             'peakKwToday' => $peak,
             'greenCharging' => $peak > 0 && $currentKw > 0 && ($currentKw / $peak) >= $this->greenThreshold,
         ];
+    }
+
+    /**
+     * @return array{stale: bool, problems: list<string>}
+     */
+    private function dataStatus(): array
+    {
+        $problems = $this->health->problems();
+        // The summary is requested regularly, so it doubles as the watchdog for a dead cron
+        $this->notifier->notifyStale($problems);
+
+        return ['stale' => [] !== $problems, 'problems' => $problems];
     }
 }

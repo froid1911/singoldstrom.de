@@ -34,6 +34,7 @@ export const summary: Summary = {
     peakKwToday: 9000,
     greenCharging: true,
   },
+  dataStatus: { stale: false, problems: [] },
   year: 2026,
 };
 

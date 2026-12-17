@@ -7,6 +7,7 @@ import { KpiRow, summaryKpis } from '../components/dashboard/KpiRow';
 import { LiveTile } from '../components/dashboard/LiveTile';
 import { Placeholder } from '../components/dashboard/Placeholder';
 import { SegmentTable } from '../components/dashboard/SegmentTable';
+import { StaleBanner } from '../components/dashboard/StaleBanner';
 import { useApi } from '../hooks/useApi';
 
 /** Live-Daten alle 5 Minuten neu laden */
@@ -22,6 +23,7 @@ export function HomePage() {
   return (
     <>
       <div className="bg-hero pb-20 pt-6">
+        {summary.status === 'ok' && summary.data.dataStatus.stale ? <StaleBanner problems={summary.data.dataStatus.problems} /> : null}
         <div className="container-page grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center">
           {summary.status === 'ok' ? (
             <LiveTile live={summary.data.live} />

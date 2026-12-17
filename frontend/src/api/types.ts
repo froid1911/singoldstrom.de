@@ -21,6 +21,7 @@ export interface Summary {
     addedChargePointsThisYear: number;
   };
   live: LiveData;
+  dataStatus: { stale: boolean; problems: string[] };
   year: number;
 }
 
