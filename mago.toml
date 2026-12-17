@@ -23,5 +23,7 @@ find-unused-definitions = true
 find-unused-expressions = false
 analyze-dead-code = false
 check-throws = true
+# PHPUnit-Assertions werfen absichtlich, in Tests keine @throws-Pflicht
+ignore = [{ code = "unhandled-thrown-type", in = ["tests/"] }]
 allow-possibly-undefined-array-keys = true
 perform-heuristic-checks = true
