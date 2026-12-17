@@ -21,6 +21,8 @@ halstead = { effort-threshold = 7000 }
 too-many-properties = { threshold = 20 }
 excessive-parameter-list = { threshold = 18 }
 cyclomatic-complexity = { threshold = 25 }
+# Tests mit vielen Data-Providern
+too-many-methods = { threshold = 20 }
 
 [analyzer]
 find-unused-definitions = true

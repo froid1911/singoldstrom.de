@@ -6,6 +6,7 @@ namespace App\Mastr;
 
 use App\Enum\Orientation;
 use App\Enum\PvLocation;
+use App\Enum\PvUsage;
 use App\Enum\TiltClass;
 use App\Enum\UnitStatus;
 use DateTimeImmutable;
@@ -26,6 +27,7 @@ final readonly class PvUnitRecord
         public PvLocation $location,
         public Orientation $orientation,
         public TiltClass $tilt,
+        public PvUsage $usage,
         public string $postalCode,
         public string $city,
         public ?string $district,
@@ -54,6 +56,7 @@ final readonly class PvUnitRecord
             location: $reader->enum('location', PvLocation::class, PvLocation::Other),
             orientation: $reader->enum('orientation', Orientation::class, Orientation::Unknown),
             tilt: $reader->enum('tilt', TiltClass::class, TiltClass::Unknown),
+            usage: $reader->enum('usage', PvUsage::class, PvUsage::Unknown),
             postalCode: $reader->string('postalCode') ?? '',
             city: $reader->string('city') ?? '',
             district: $reader->string('district'),
@@ -78,6 +81,7 @@ final readonly class PvUnitRecord
             'location' => $this->location->value,
             'orientation' => $this->orientation->value,
             'tilt' => $this->tilt->value,
+            'usage' => $this->usage->value,
             'postalCode' => $this->postalCode,
             'city' => $this->city,
             'district' => $this->district,

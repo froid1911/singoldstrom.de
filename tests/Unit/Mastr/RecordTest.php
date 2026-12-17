@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Mastr;
 
 use App\Enum\Orientation;
 use App\Enum\PvLocation;
+use App\Enum\PvUsage;
 use App\Enum\TiltClass;
 use App\Enum\UnitStatus;
 use App\Mastr\InvalidRecordException;
@@ -27,7 +28,8 @@ final class RecordTest extends TestCase
             'status' => 'operating',
             'location' => 'building',
             'orientation' => 'SW',
-            'tilt' => '20-40',
+            'tilt' => '21-40',
+            'usage' => 'commercial',
             'postalCode' => '86830',
             'city' => ' Schwabmünchen ',
             'district' => 'Mittelstetten',
@@ -42,7 +44,8 @@ final class RecordTest extends TestCase
         static::assertSame('86830', $record->postalCode);
         static::assertSame('Schwabmünchen', $record->city);
         static::assertSame(Orientation::SouthWest, $record->orientation);
-        static::assertSame(TiltClass::From20To40, $record->tilt);
+        static::assertSame(TiltClass::From21To40, $record->tilt);
+        static::assertSame(PvUsage::Commercial, $record->usage);
         static::assertSame(PvLocation::Building, $record->location);
         static::assertSame('2021-05-03', $record->toArray()['commissionedAt']);
         static::assertSame(PvUnitRecord::fromArray($record->toArray())->toArray(), $record->toArray());

@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Enum\Orientation;
 use App\Enum\PvLocation;
+use App\Enum\PvUsage;
 use App\Enum\TiltClass;
 use App\Enum\UnitStatus;
 use App\Mastr\PvUnitRecord;
@@ -50,6 +51,9 @@ class PvUnit
 
     #[ORM\Column(length: 16, enumType: TiltClass::class)]
     public private(set) TiltClass $tilt = TiltClass::Unknown;
+
+    #[ORM\Column(name: 'pv_usage', length: 16, enumType: PvUsage::class)]
+    public private(set) PvUsage $usage = PvUsage::Unknown;
 
     #[ORM\Column(length: 10)]
     public private(set) string $postalCode = '';
@@ -96,6 +100,7 @@ class PvUnit
         $this->location = $record->location;
         $this->orientation = $record->orientation;
         $this->tilt = $record->tilt;
+        $this->usage = $record->usage;
         $this->postalCode = $record->postalCode;
         $this->city = $record->city;
         $this->district = $record->district;

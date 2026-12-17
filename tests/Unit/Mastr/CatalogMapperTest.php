@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Mastr;
 
 use App\Enum\Orientation;
 use App\Enum\PvLocation;
+use App\Enum\PvUsage;
 use App\Enum\TiltClass;
 use App\Enum\UnitStatus;
 use App\Mastr\CatalogMapper;
@@ -45,11 +46,13 @@ final class CatalogMapperTest extends TestCase
      */
     public static function tilts(): iterable
     {
-        yield ['< 20 Grad', TiltClass::Below20];
-        yield ['20 - 40 Grad', TiltClass::From20To40];
-        yield ['40 - 60 Grad', TiltClass::From40To60];
-        yield ['> 60 Grad', TiltClass::Above60];
-        yield ['Fassadenintegriert', TiltClass::Facade];
+        yield ['unter 5 Grad (horizontal)', TiltClass::Horizontal];
+        yield ['5 - 20 Grad', TiltClass::From5To20];
+        yield ['21 - 40 Grad', TiltClass::From21To40];
+        yield ['41 - 60 Grad', TiltClass::From41To60];
+        yield ['61 - 89 Grad', TiltClass::From61To89];
+        yield ['90 Grad (vertikal)', TiltClass::Vertical];
+        yield ['Nachgeführt', TiltClass::Tracked];
         yield ['?', TiltClass::Unknown];
         yield [null, TiltClass::Unknown];
     }
@@ -86,6 +89,9 @@ final class CatalogMapperTest extends TestCase
      */
     public static function locations(): iterable
     {
+        yield ['Gebäudesolaranlage', PvLocation::Building];
+        yield ['Freiflächensolaranlage', PvLocation::Ground];
+        yield ['Steckerfertige Solaranlage (sog. Balkonkraftwerk)', PvLocation::Balcony];
         yield ['Bauliche Anlagen (Hausdach, Gebäude und Fassade)', PvLocation::Building];
         yield ['Bauliche Anlagen (Sonstige)', PvLocation::Other];
         yield ['Freifläche', PvLocation::Ground];
@@ -97,6 +103,26 @@ final class CatalogMapperTest extends TestCase
     public function testLocation(?string $label, PvLocation $expected): void
     {
         static::assertSame($expected, new CatalogMapper()->location($label));
+    }
+
+    /**
+     * @return iterable<array{?string, PvUsage}>
+     */
+    public static function usages(): iterable
+    {
+        yield ['Haushalt', PvUsage::Household];
+        yield ['Gewerbe, Handel und Dienstleistungen', PvUsage::Commercial];
+        yield ['Industrie', PvUsage::Industry];
+        yield ['Landwirtschaft', PvUsage::Agriculture];
+        yield ['Öffentliches Gebäude', PvUsage::Public];
+        yield ['Sonstige', PvUsage::Other];
+        yield [null, PvUsage::Unknown];
+    }
+
+    #[DataProvider('usages')]
+    public function testUsage(?string $label, PvUsage $expected): void
+    {
+        static::assertSame($expected, new CatalogMapper()->usage($label));
     }
 
     public function testResolvesCatalogIds(): void

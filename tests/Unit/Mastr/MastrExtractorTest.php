@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Mastr;
 
 use App\Enum\Orientation;
 use App\Enum\PvLocation;
+use App\Enum\PvUsage;
 use App\Enum\TiltClass;
 use App\Enum\UnitStatus;
 use App\Mastr\CatalogMapper;
@@ -13,6 +14,7 @@ use App\Mastr\DistrictResolver;
 use App\Mastr\MastrExtractor;
 use App\Mastr\MunicipalityFilter;
 use App\Mastr\PvUnitRecord;
+use App\Mastr\PvUnitRecordFactory;
 use App\Mastr\StorageExtractor;
 use App\Mastr\StorageUnitRecord;
 use PHPUnit\Framework\TestCase;
@@ -30,10 +32,9 @@ final class MastrExtractorTest extends TestCase
 
         return new MastrExtractor(
             new CatalogMapper(),
-            $districts,
             $filter,
             new StorageExtractor($districts, $filter),
-            30.0,
+            new PvUnitRecordFactory($districts, 30.0),
         );
     }
 
@@ -68,7 +69,8 @@ final class MastrExtractorTest extends TestCase
 
         $home = $units['SEE900000000001'];
         static::assertSame(Orientation::South, $home->orientation);
-        static::assertSame(TiltClass::From20To40, $home->tilt);
+        static::assertSame(TiltClass::From21To40, $home->tilt);
+        static::assertSame(PvUsage::Household, $home->usage);
         static::assertSame(PvLocation::Building, $home->location);
         static::assertSame(UnitStatus::Operating, $home->status);
         static::assertSame(9.86, $home->grossKwp);
@@ -88,12 +90,16 @@ final class MastrExtractorTest extends TestCase
 
         static::assertSame(UnitStatus::Planned, $units['SEE900000000005']->status);
         static::assertSame(Orientation::Unknown, $units['SEE900000000005']->orientation);
-        static::assertSame(TiltClass::Facade, $units['SEE900000000006']->tilt);
+        static::assertSame(TiltClass::Horizontal, $units['SEE900000000006']->tilt);
+        static::assertSame(TiltClass::Vertical, $units['SEE900000000004']->tilt);
+        static::assertSame(PvUsage::Unknown, $units['SEE900000000004']->usage);
+        static::assertSame(PvUsage::Agriculture, $units['SEE900000000003']->usage);
 
         // From the UTF-16 file
         $old = $units['SEE900000000009'];
         static::assertSame(UnitStatus::Decommissioned, $old->status);
         static::assertSame(Orientation::Tracked, $old->orientation);
+        static::assertSame(TiltClass::Tracked, $old->tilt);
         static::assertSame('2025-12-31', $old->decommissionedAt?->format('Y-m-d'));
         static::assertSame('Klimmach', $old->district);
     }

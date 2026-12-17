@@ -6,6 +6,7 @@ namespace App\Mastr;
 
 use App\Enum\Orientation;
 use App\Enum\PvLocation;
+use App\Enum\PvUsage;
 use App\Enum\TiltClass;
 use App\Enum\UnitStatus;
 
@@ -78,6 +79,7 @@ final class CatalogMapper
         return match (true) {
             str_contains($label, 'steckerfertig'), str_contains($label, 'balkon') => PvLocation::Balcony,
             str_contains($label, 'freiflaeche') => PvLocation::Ground,
+            // ArtDerSolaranlage: „Gebäudesolaranlage“; ältere Exporte: Lage „Bauliche Anlagen (Hausdach, Gebäude …)“
             str_contains($label, 'hausdach'), str_contains($label, 'gebaeude') => PvLocation::Building,
             default => PvLocation::Other,
         };
@@ -104,12 +106,31 @@ final class CatalogMapper
         $label = $this->normalize($this->label($value));
 
         return match (true) {
-            str_contains($label, 'fassade') => TiltClass::Facade,
-            str_starts_with($label, '<20') => TiltClass::Below20,
-            str_starts_with($label, '20-40') => TiltClass::From20To40,
-            str_starts_with($label, '40-60') => TiltClass::From40To60,
-            str_starts_with($label, '>60') => TiltClass::Above60,
+            str_contains($label, 'horizontal'), str_starts_with($label, 'unter5') => TiltClass::Horizontal,
+            str_starts_with($label, '5-20') => TiltClass::From5To20,
+            str_starts_with($label, '21-40') => TiltClass::From21To40,
+            str_starts_with($label, '41-60') => TiltClass::From41To60,
+            str_starts_with($label, '61-89') => TiltClass::From61To89,
+            str_contains($label, 'vertikal'), str_starts_with($label, '90') => TiltClass::Vertical,
+            str_contains($label, 'nachgef') => TiltClass::Tracked,
             default => TiltClass::Unknown,
+        };
+    }
+
+    public function usage(?string $value): PvUsage
+    {
+        if (null === $value) {
+            return PvUsage::Unknown;
+        }
+        $label = $this->normalize($this->label($value));
+
+        return match (true) {
+            str_contains($label, 'haushalt') => PvUsage::Household,
+            str_contains($label, 'gewerbe') => PvUsage::Commercial,
+            str_contains($label, 'industrie') => PvUsage::Industry,
+            str_contains($label, 'landwirtschaft') => PvUsage::Agriculture,
+            str_contains($label, 'oeffentlich') => PvUsage::Public,
+            default => PvUsage::Other,
         };
     }
 
@@ -122,7 +143,7 @@ final class CatalogMapper
     {
         $label = mb_strtolower(trim($label));
         $label = strtr($label, ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', ' ' => '', '–' => '-']);
-        // Keep the hyphen in tilt ranges ("20-40"), drop it elsewhere ("süd-west")
+        // Keep the hyphen in tilt ranges ("21-40"), drop it elsewhere ("süd-west")
         if (1 !== preg_match('/^\d/', $label)) {
             $label = str_replace('-', '', $label);
         }
