@@ -34,3 +34,5 @@ when@test:
             public: true
         App\Estimation\OpenMeteoClient:
             public: true
+        App\Charging\ChargingDownloader:
+            public: true

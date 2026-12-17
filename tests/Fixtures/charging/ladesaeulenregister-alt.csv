@@ -1,0 +1,3 @@
+﻿Betreiber;Straße;Hausnummer;Adresszusatz;Postleitzahl;Ort;Bundesland;Kreis/kreisfreie Stadt;Breitengrad;Längengrad;Inbetriebnahmedatum;Anschlussleistung;Normalladeeinrichtung;Anzahl Ladepunkte;Steckertypen1;P1 [kW];Public Key1
+Beispiel Energie GmbH;Fuggerstraße;1;;86830;Schwabmünchen;Bayern;Landkreis Augsburg;48.17912;10.75803;2019-03-15;22;Normalladeeinrichtung;2;AC Typ 2 Steckdose;11;
+Muster Schnellladen GmbH;Augsburger Straße;40;;86830;Schwabmünchen;Bayern;Landkreis Augsburg;48.18950;10.76510;2024-07-01;150;;2;DC Kupplung Combo;150;

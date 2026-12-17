@@ -1,0 +1,11 @@
+Ladesäulenregister der Bundesnetzagentur – fiktive Testdaten
+Hinweis: Die Daten sind frei erfunden und dienen nur Tests.
+
+Ladeeinrichtungs-ID;Betreiber;Anzeigename (Karte);Status;Art der Ladeeinrichtung;Anzahl Ladepunkte;Nennleistung Ladeeinrichtung [kW];Inbetriebnahmedatum;Straße;Hausnummer;Adresszusatz;Postleitzahl;Ort;Kreis/kreisfreie Stadt;Bundesland;Breitengrad;Längengrad;Standortbezeichnung;Informationen zum Parkraum;Bezahlsysteme;Öffnungszeiten;Steckertypen1;Nennleistung Stecker1;EVSE-ID1;Public Key1;Steckertypen2;Nennleistung Stecker2;EVSE-ID2;Public Key2
+900001;Beispiel Energie GmbH;Beispiel Energie;In Betrieb;Normalladeeinrichtung;2;22;15.03.2019;Fuggerstraße;1;;86830;Schwabmünchen;Landkreis Augsburg;Bayern;48,17912;10,75803;Rathausplatz;;;24/7;AC Typ 2 Steckdose;11;;;AC Typ 2 Steckdose;11;;
+900002;Muster Schnellladen GmbH;Muster Schnellladen;In Betrieb;Schnellladeeinrichtung;4;600;01.07.2024;Augsburger Straße;40;;86830;Schwabmünchen;Landkreis Augsburg;Bayern;48,18950;10,76510;Supermarkt;;;;DC Kupplung Combo, DC CHAdeMO;150;;;DC Kupplung Combo;150;;
+900003;Beispiel Energie GmbH;Beispiel Energie;In Betrieb;Normalladeeinrichtung;2;44;20.11.2022;Holzheystraße;5;;86830;Schwabmünchen;Landkreis Augsburg;Bayern;48,17305;10,74890;;;;;AC Typ 2 Steckdose;22;;;AC Typ 2 Steckdose;22;;
+900004;Dorfladen Schwabegg eG;;In Betrieb;Normalladeeinrichtung;1;11;05.05.2021;Hauptstraße;12;;86830;Schwabmünchen;Landkreis Augsburg;Bayern;48,16420;10,70810;;;;;AC Typ 2 Steckdose;11;;;;;;
+900005;Muster Schnellladen GmbH;;Außer Betrieb;Schnellladeeinrichtung;2;300;01.01.2023;Lechfeldstraße;3;;86830;Schwabmünchen;Landkreis Augsburg;Bayern;48,18100;10,77000;;;;;DC Kupplung Combo;150;;;;;;
+900006;Beispiel Energie GmbH;;In Betrieb;Normalladeeinrichtung;2;22;01.01.2020;Bahnhofstraße;9;;86399;Bobingen;Landkreis Augsburg;Bayern;48,27190;10,83470;;;;;AC Typ 2 Steckdose;11;;;;;;
+;;;

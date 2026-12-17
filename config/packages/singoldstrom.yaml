@@ -31,6 +31,8 @@ parameters:
 
     # Ladesäulen im Umkreis um die Stadtmitte
     app.charging.radius_km: 5.0
+    # Seite mit dem Link auf die aktuelle CSV des Ladesäulenregisters (Link wird ausgelesen, nicht fest verdrahtet)
+    app.charging.download_page: 'https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/start.html'
 
     # Monitoring: Cron gilt nach dieser Zeit als ausgefallen
     app.monitoring.max_cron_age_minutes: 60
