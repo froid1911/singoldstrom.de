@@ -1,0 +1,54 @@
+name: Import Ladesäulen
+
+# Wöchentlich: Ladesäulenregister laden, auf den Umkreis um Schwabmünchen filtern, an die Produktion senden.
+on:
+  schedule:
+    - cron: '0 3 * * 0' # Sonntag 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-ladesaeulen
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      APP_ENV: prod
+      APP_DEBUG: '0'
+      APP_SECRET: ci-only
+      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/ci?serverVersion=11.8.2-MariaDB&charset=utf8mb4
+      APP_URL: ${{ vars.APP_URL || 'https://singoldstrom.de' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: intl, mbstring
+          coverage: none
+          tools: composer:v2
+
+      - run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Register laden und filtern
+        run: php bin/console app:charging:extract ladesaeulenregister.csv --download --output charging-schwabmuenchen.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: charging-schwabmuenchen
+          path: charging-schwabmuenchen.json
+          retention-days: 30
+
+      - name: An die Produktion senden
+        run: |
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.IMPORT_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            --data-binary @charging-schwabmuenchen.json \
+            "${APP_URL}/api/internal/import/charging"
