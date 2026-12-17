@@ -214,10 +214,10 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
   - Document Root bei all-inkl auf `public/` stellen
 
 ### Phase 1 – MaStR
-- [ ] Entities `PvUnit`, `StorageUnit` und `ImportRun`, dazu Migrationen
-- [ ] `app:mastr:extract` (Streaming mit `XMLReader`, Filter, JSON-Ausgabe), getestet mit kleinen XML-Fixtures
-- [ ] Import-Endpoint mit Upsert, Plausibilitätscheck und `ImportRun`
-- [ ] `import-mastr.yml` in GitHub Actions
+- [x] Entities `PvUnit`, `StorageUnit` und `ImportRun`, dazu Migrationen
+- [x] `app:mastr:extract` (Streaming mit `XMLReader`, Filter, JSON-Ausgabe), getestet mit kleinen XML-Fixtures
+- [x] Import-Endpoint mit Upsert, Plausibilitätscheck und `ImportRun`
+- [x] `import-mastr.yml` in GitHub Actions
 - [ ] **Meilenstein:** erste echte Zahlen (Anlagen, kWp, Speicher) prüfen und mit eigenen Erwartungen bzw. Presseberichten abgleichen
 
 ### Phase 2 – Schätzung
@@ -261,7 +261,7 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 ## 10. Offene Entscheidungen
 
 - [ ] Recharts oder ECharts
-- [ ] Import-Übertragung: HTTP-POST oder FTP-Ablage
+- [x] Import-Übertragung: HTTP-POST oder FTP-Ablage → HTTP-POST (siehe `docs/DECISIONS.md`)
 - [ ] Kartenkacheln: OSM direkt mit Hinweis oder eigener Kachel-Proxy
 - [ ] Einwohnerzahlen je Ortsteil für „kWp pro Kopf“: Quelle?
 - [ ] Lizenzen MaStR und Ladesäulenregister final prüfen und den Footer-Text festlegen

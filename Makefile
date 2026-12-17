@@ -13,7 +13,8 @@ export UID := $(shell id -u)
 export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
-        npm-install npm-test npm-coverage typecheck check cron hooks fixtures
+        npm-install npm-test npm-coverage typecheck check cron hooks fixtures \
+        mastr-extract mastr-import
 
 help: ## Diese Hilfe anzeigen
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}'
@@ -43,6 +44,12 @@ db-reset: ## Dev-Datenbank neu aufsetzen und migrieren
 	$(PHP) bin/console doctrine:database:drop --force --if-exists
 	$(PHP) bin/console doctrine:database:create
 	$(PHP) bin/console doctrine:migrations:migrate -n
+
+mastr-extract: ## Echten MaStR-Export laden (mehrere GB, nach var/mastr) und auf Schwabmünchen filtern
+	$(PHP) php -d memory_limit=1G bin/console app:mastr:extract var/mastr --download --output var/mastr/mastr-schwabmuenchen.json
+
+mastr-import: ## Gefilterte MaStR-Daten (var/mastr/mastr-schwabmuenchen.json) in die Dev-DB importieren
+	$(PHP) bin/console app:mastr:import var/mastr/mastr-schwabmuenchen.json --force
 
 fixtures: ## Dev-Datenbank mit Fixture-Daten aus tests/Fixtures füllen
 	$(PHP) bin/console doctrine:fixtures:load -n

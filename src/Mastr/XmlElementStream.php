@@ -10,6 +10,7 @@ use Generator;
 use RuntimeException;
 use SimpleXMLElement;
 use XMLReader;
+use ZipArchive;
 
 /**
  * Streams elements of a (possibly multi-GB, UTF-16) MaStR XML file one by one
@@ -93,25 +94,57 @@ final class XmlElementStream
 
     /**
      * Files of one kind, e.g. EinheitenSolar_1.xml … EinheitenSolar_42.xml, in natural order.
+     * The source is either a directory with unpacked files or the export ZIP itself (read via zip://,
+     * so the multi-GB XML files never have to be unpacked).
      *
      * @return list<string>
      */
-    public static function files(string $directory, string $prefix): array
+    public static function files(string $source, string $prefix): array
     {
-        $files = glob(rtrim($directory, '/') . '/' . $prefix . '*.xml');
-        if (false === $files) {
-            return [];
-        }
-        // "EinheitenSolar" must not match "EinheitenSolarxyz"
+        $pattern = '/^' . preg_quote($prefix, '/') . '(_\d+)?\.xml$/';
+        $files = str_ends_with(strtolower($source), '.zip') && is_file($source)
+            ? self::zipEntries($source)
+            : self::directoryEntries($source);
+
         $files = array_values(array_filter(
             $files,
-            static fn(string $file): bool => 1 === preg_match(
-                '/^' . preg_quote($prefix, '/') . '(_\d+)?\.xml$/',
-                basename($file),
-            ),
+            static fn(string $file): bool => 1 === preg_match($pattern, basename(str_replace('#', '/', $file))),
         ));
         natsort($files);
 
         return array_values($files);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function directoryEntries(string $directory): array
+    {
+        $files = glob(rtrim($directory, '/') . '/*.xml');
+
+        return false === $files ? [] : $files;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function zipEntries(string $zipFile): array
+    {
+        $zip = new ZipArchive();
+        if (true !== $zip->open($zipFile, ZipArchive::RDONLY)) {
+            throw new RuntimeException(sprintf('Cannot open %s', $zipFile));
+        }
+
+        $path = (string) realpath($zipFile);
+        $entries = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (false !== $name && str_ends_with($name, '.xml')) {
+                $entries[] = 'zip://' . $path . '#' . $name;
+            }
+        }
+        $zip->close();
+
+        return $entries;
     }
 }

@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Streams the unpacked MaStR full export and keeps solar and storage units of one municipality.
+ * Streams the MaStR full export (ZIP or unpacked directory) and keeps solar and storage units of one municipality.
  *
  * Files used: Katalogwerte.xml, EinheitenSolar_*.xml, EinheitenStromSpeicher_*.xml, AnlagenStromSpeicher_*.xml.
  * Personal data (operator, unit names, streets) is never copied into the result.
@@ -40,15 +40,12 @@ final readonly class MastrExtractor
      */
     public function loadCatalog(string $directory): array
     {
-        $file = rtrim($directory, '/') . '/Katalogwerte.xml';
-        if (!is_file($file)) {
-            return [];
-        }
-
         $catalog = [];
-        foreach (XmlElementStream::read($file, 'Katalogwert') as $fields) {
-            if (array_key_exists('Id', $fields) && array_key_exists('Wert', $fields)) {
-                $catalog[$fields['Id']] = $fields['Wert'];
+        foreach (XmlElementStream::files($directory, 'Katalogwerte') as $file) {
+            foreach (XmlElementStream::read($file, 'Katalogwert') as $fields) {
+                if (array_key_exists('Id', $fields) && array_key_exists('Wert', $fields)) {
+                    $catalog[$fields['Id']] = $fields['Wert'];
+                }
             }
         }
 

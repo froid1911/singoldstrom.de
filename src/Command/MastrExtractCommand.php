@@ -27,41 +27,39 @@ final readonly class MastrExtractCommand
         private MunicipalityFilter $filter,
     ) {}
 
-    /**
-     * @param string $directory directory with the unpacked XML files (target directory with --download)
-     */
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument(description: 'Directory with the unpacked XML files')]
-        string $directory,
+        #[Argument(
+            description: 'Export ZIP or directory with the unpacked XML files (download directory with --download)',
+        )]
+        string $source,
         #[Option(description: 'Output file')]
         string $output = 'mastr-schwabmuenchen.json',
-        #[Option(description: 'Download and unpack the current full export into the directory first')]
+        #[Option(description: 'Download the current full export into the directory first (kept for reruns)')]
         bool $download = false,
     ): int {
-        $source = 'MaStR Gesamtdatenexport';
+        $label = basename($source);
         if ($download) {
             $url = $this->downloader->locateExportUrl();
-            $source = basename($url);
-            $zip = rtrim($directory, '/') . '/' . $source;
-            if (!is_dir($directory)) {
-                mkdir($directory, 0o775, true);
+            $label = basename($url);
+            if (!is_dir($source)) {
+                mkdir($source, 0o775, true);
             }
+            $zip = rtrim($source, '/') . '/' . $label;
             if (!is_file($zip)) {
                 $io->writeln(sprintf('Downloading %s …', $url));
                 $this->downloader->download($url, $zip);
             }
-            $files = $this->downloader->unpack($zip, $directory);
-            $io->writeln(sprintf('Unpacked %d files.', count($files)));
+            $source = $zip;
         }
 
-        if (!is_dir($directory)) {
-            $io->error(sprintf('Directory not found: %s', $directory));
+        if (!file_exists($source)) {
+            $io->error(sprintf('Source not found: %s', $source));
 
             return Command::FAILURE;
         }
 
-        $result = $this->extractor->extract($directory);
+        $result = $this->extractor->extract($source);
         if ([] === $result->pvUnits) {
             $io->error('No solar units found for the municipality. Check app.city.municipality_key.');
 
@@ -70,7 +68,7 @@ final readonly class MastrExtractCommand
 
         $payload = $result->toArray([
             'generatedAt' => $this->clock->now()->format(DATE_ATOM),
-            'source' => $source,
+            'source' => $label,
             'municipalityKey' => $this->filter->municipalityKey,
             'postalCodes' => $this->filter->postalCodes,
         ]);

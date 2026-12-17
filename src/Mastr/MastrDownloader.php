@@ -6,18 +6,14 @@ namespace App\Mastr;
 
 use RuntimeException;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
-use ZipArchive;
 
 /**
- * Finds, downloads and selectively unpacks the MaStR full export.
+ * Finds and downloads the MaStR full export (the extractor reads it straight from the ZIP).
  * The file name contains the export date, so the link is read from the download page.
  */
 final readonly class MastrDownloader
 {
     public const string DOWNLOAD_PAGE = 'https://www.marktstammdatenregister.de/MaStR/Datendownload';
-
-    /** Entries we need from the ZIP (several GB in total, we only unpack these) */
-    private const string ENTRY_PATTERN = '/^(Katalogwerte|EinheitenSolar(_\d+)?|EinheitenStromSpeicher(_\d+)?|AnlagenStromSpeicher(_\d+)?)\.xml$/';
 
     public function __construct(
         private HttpClientInterface $httpClient,
@@ -56,32 +52,5 @@ final readonly class MastrDownloader
         }
 
         rename($target . '.part', $target);
-    }
-
-    /**
-     * @return list<string> unpacked file names
-     */
-    public function unpack(string $zipFile, string $directory): array
-    {
-        $zip = new ZipArchive();
-        if (true !== $zip->open($zipFile)) {
-            throw new RuntimeException('Cannot open ' . $zipFile);
-        }
-
-        $entries = [];
-        for ($i = 0; $i < $zip->numFiles; $i++) {
-            $name = $zip->getNameIndex($i);
-            if (false !== $name && 1 === preg_match(self::ENTRY_PATTERN, basename($name))) {
-                $entries[] = $name;
-            }
-        }
-
-        if (!is_dir($directory) && !mkdir($directory, 0o775, true) && !is_dir($directory)) {
-            throw new RuntimeException('Cannot create ' . $directory);
-        }
-        $zip->extractTo($directory, $entries);
-        $zip->close();
-
-        return array_map(basename(...), $entries);
     }
 }

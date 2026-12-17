@@ -43,7 +43,7 @@ final class MastrExtractCommandTest extends KernelTestCase
     {
         $output = $this->dir . '/out.json';
         $tester = $this->tester();
-        $tester->execute(['directory' => self::FIXTURES, '--output' => $output]);
+        $tester->execute(['source' => self::FIXTURES, '--output' => $output]);
 
         $tester->assertCommandIsSuccessful();
         $data = json_decode((string) file_get_contents($output), true, flags: JSON_THROW_ON_ERROR);
@@ -76,20 +76,23 @@ final class MastrExtractCommandTest extends KernelTestCase
 
         $tester = new CommandTester(new Application($kernel)->find('app:mastr:extract'));
         $tester->execute([
-            'directory' => $this->dir . '/export',
+            'source' => $this->dir . '/export',
             '--output' => $this->dir . '/out.json',
             '--download' => true,
         ]);
 
-        $tester->assertCommandIsSuccessful();
+        static::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         $data = json_decode((string) file_get_contents($this->dir . '/out.json'), true, flags: JSON_THROW_ON_ERROR);
         static::assertSame('Gesamtdatenexport_20261214_25.2.zip', $data['meta']['source']);
+        static::assertCount(7, $data['pvUnits']);
+        static::assertCount(3, $data['storageUnits']);
+        static::assertFileExists($this->dir . '/export/Gesamtdatenexport_20261214_25.2.zip');
     }
 
     public function testFailsForMissingDirectory(): void
     {
         $tester = $this->tester();
-        $tester->execute(['directory' => $this->dir . '/missing']);
+        $tester->execute(['source' => $this->dir . '/missing']);
 
         static::assertSame(1, $tester->getStatusCode());
     }
@@ -97,7 +100,7 @@ final class MastrExtractCommandTest extends KernelTestCase
     public function testFailsWhenNothingMatches(): void
     {
         $tester = $this->tester();
-        $tester->execute(['directory' => $this->dir, '--output' => $this->dir . '/out.json']);
+        $tester->execute(['source' => $this->dir, '--output' => $this->dir . '/out.json']);
 
         static::assertSame(1, $tester->getStatusCode());
         static::assertStringContainsString('municipality_key', $tester->getDisplay());

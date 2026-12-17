@@ -11,7 +11,6 @@ use RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use ZipArchive;
 
 final class MastrDownloaderTest extends TestCase
 {
@@ -61,40 +60,13 @@ final class MastrDownloaderTest extends TestCase
         $downloader->locateExportUrl();
     }
 
-    public function testDownloadsAndUnpacksOnlyNeededFiles(): void
+    public function testDownloadsToFile(): void
     {
-        $zipFile = $this->dir . '/source.zip';
-        $zip = new ZipArchive();
-        $zip->open($zipFile, ZipArchive::CREATE);
-        $zip->addFromString('EinheitenSolar_1.xml', '<EinheitenSolar/>');
-        $zip->addFromString('EinheitenStromSpeicher_1.xml', '<EinheitenStromSpeicher/>');
-        $zip->addFromString('AnlagenStromSpeicher_1.xml', '<AnlagenStromSpeicher/>');
-        $zip->addFromString('Katalogwerte.xml', '<Katalogwerte/>');
-        $zip->addFromString('EinheitenWind.xml', '<EinheitenWind/>');
-        $zip->addFromString('Marktakteure_1.xml', '<Marktakteure/>');
-        $zip->close();
-
-        $downloader = new MastrDownloader(new MockHttpClient(new MockResponse((string) file_get_contents($zipFile))));
+        $downloader = new MastrDownloader(new MockHttpClient(new MockResponse('zip-bytes')));
         $target = $this->dir . '/export.zip';
         $downloader->download('https://example.org/export.zip', $target);
-        static::assertFileExists($target);
 
-        $files = $downloader->unpack($target, $this->dir . '/xml');
-        sort($files);
-
-        static::assertSame(
-            ['AnlagenStromSpeicher_1.xml', 'EinheitenSolar_1.xml', 'EinheitenStromSpeicher_1.xml', 'Katalogwerte.xml'],
-            $files,
-        );
-        static::assertFileDoesNotExist($this->dir . '/xml/Marktakteure_1.xml');
-    }
-
-    public function testUnpackFailsForInvalidZip(): void
-    {
-        file_put_contents($this->dir . '/broken.zip', 'nope');
-        $downloader = new MastrDownloader(new MockHttpClient());
-
-        $this->expectException(RuntimeException::class);
-        $downloader->unpack($this->dir . '/broken.zip', $this->dir . '/xml');
+        static::assertSame('zip-bytes', file_get_contents($target));
+        static::assertFileDoesNotExist($target . '.part');
     }
 }

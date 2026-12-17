@@ -16,6 +16,8 @@ use App\Mastr\PvUnitRecord;
 use App\Mastr\StorageExtractor;
 use App\Mastr\StorageUnitRecord;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use ZipArchive;
 
 final class MastrExtractorTest extends TestCase
 {
@@ -125,6 +127,47 @@ final class MastrExtractorTest extends TestCase
         static::assertStringNotContainsString('SEL9', $json);
         static::assertArrayHasKey('stats', $result->toArray([])['meta']);
         static::assertInstanceOf(StorageUnitRecord::class, $result->storageUnits[0]);
+    }
+
+    public function testReadsDirectlyFromZip(): void
+    {
+        $zipFile = sys_get_temp_dir() . '/mastr-' . uniqid() . '.zip';
+        $zip = new ZipArchive();
+        $zip->open($zipFile, ZipArchive::CREATE);
+        foreach ([
+            'Katalogwerte',
+            'EinheitenSolar_1',
+            'EinheitenSolar_2',
+            'EinheitenStromSpeicher_1',
+            'AnlagenStromSpeicher_1',
+        ] as $name) {
+            $zip->addFile(self::FIXTURES . '/' . $name . '.xml', 'Gesamtdatenexport/' . $name . '.xml');
+        }
+        // Entries at the root of the archive must work, too
+        $zip->addFromString('EinheitenWind.xml', '<EinheitenWind/>');
+        $zip->renameName('Gesamtdatenexport/Katalogwerte.xml', 'Katalogwerte.xml');
+        $zip->close();
+
+        try {
+            $fromZip = $this->extractor()->extract($zipFile)->toArray([]);
+            $fromDirectory = $this->extractor()->extract(self::FIXTURES)->toArray([]);
+            static::assertSame($fromDirectory, $fromZip);
+        } finally {
+            unlink($zipFile);
+        }
+    }
+
+    public function testBrokenZipFails(): void
+    {
+        $zipFile = sys_get_temp_dir() . '/broken-' . uniqid() . '.zip';
+        file_put_contents($zipFile, 'nope');
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->extractor()->extract($zipFile);
+        } finally {
+            unlink($zipFile);
+        }
     }
 
     public function testEmptyDirectory(): void
