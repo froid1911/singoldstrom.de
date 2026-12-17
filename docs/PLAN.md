@@ -204,8 +204,8 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 - [x] Mago und PHPUnit 13 konfigurieren, Coverage-Gate 80 %; Vitest mit Coverage-Gate 80 %
 - [x] Layout nach `docs/DESIGN.md` umsetzen: Design-Tokens als Tailwind-Theme mit CSS-Variablen für Hell und Dunkel, Theme-Umschalter, Fonts selbst gehostet
 - [x] GitHub Actions `ci.yml`: Mago, PHPUnit, `tsc --noEmit`, Vitest, Frontend-Build
-- [ ] Platzhalterseite „Singoldstrom – bald hier“ mit Impressum und Datenschutz, per FTP deployen
-- [ ] `deploy.yml` (Push auf `main`, nur nach grüner CI):
+- [ ] Platzhalterseite „Singoldstrom – bald hier“ mit Impressum und Datenschutz, per FTP deployen (Seite fertig; Deploy startet der Betreiber, siehe `docs/DEPLOYMENT.md`)
+- [x] `deploy.yml` (Push auf `main`, nur nach grüner CI):
   - Build in der Action: `composer install --no-dev --optimize-autoloader`, `npm ci && npm run build`, `cache:clear --env=prod` bzw. Warmup
   - FTP-Deploy auf all-inkl (z. B. `SamKirkland/FTP-Deploy-Action`, inkrementell per Sync-State-Datei); Zugangsdaten als GitHub Secrets (`FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`)
   - Ausschließen: `.env.local`, `var/`, `tests/`, `frontend/node_modules`, `.git*`
