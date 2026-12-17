@@ -1,0 +1,18 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { Footer } from './Footer';
+
+describe('Footer', () => {
+  it('shows the data status when given', () => {
+    render(<Footer dataStatus="MaStR-Stand: 14.12.2026" />);
+    expect(screen.getByTestId('data-status')).toHaveTextContent('MaStR-Stand: 14.12.2026');
+  });
+
+  it('lists all sources', () => {
+    render(<Footer />);
+    for (const source of ['Marktstammdatenregister', 'Ladesäulenregister', 'Open-Meteo.com']) {
+      expect(screen.getByRole('link', { name: source })).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId('data-status')).not.toBeInTheDocument();
+  });
+});

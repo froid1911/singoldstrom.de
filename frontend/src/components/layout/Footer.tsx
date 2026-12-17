@@ -1,0 +1,43 @@
+import type { ReactNode } from 'react';
+
+export interface FooterProps {
+  /** Datenstand, z. B. „MaStR: 14.12.2026“ – kommt aus /api/meta */
+  dataStatus?: ReactNode;
+}
+
+export function Footer({ dataStatus }: FooterProps) {
+  return (
+    <footer className="mt-16 bg-hero text-hero-muted">
+      <div className="container-page grid gap-8 py-10 text-sm md:grid-cols-[2fr_1fr]">
+        <div className="space-y-3">
+          <h2 className="font-display text-base font-semibold text-white">Quellen</h2>
+          <ul className="space-y-1.5">
+            <li>
+              Anlagen und Speicher: <a className="underline hover:text-white" href="https://www.marktstammdatenregister.de">Marktstammdatenregister</a>,
+              Bundesnetzagentur, Datenlizenz Deutschland – Namensnennung – Version 2.0
+            </li>
+            <li>
+              Ladepunkte: <a className="underline hover:text-white" href="https://www.bundesnetzagentur.de/ladesaeulenregister">Ladesäulenregister</a>,
+              Bundesnetzagentur, CC BY 4.0
+            </li>
+            <li>
+              Einstrahlung: <a className="underline hover:text-white" href="https://open-meteo.com">Open-Meteo.com</a>, CC BY 4.0
+            </li>
+            <li>
+              Karte: © <a className="underline hover:text-white" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende, ODbL
+            </li>
+          </ul>
+          {dataStatus ? <p data-testid="data-status">{dataStatus}</p> : null}
+          <p className="pt-2">Ein privates Projekt aus Schwabmünchen – kein offizielles Angebot der Stadt Schwabmünchen.</p>
+        </div>
+        <nav aria-label="Rechtliches" className="md:justify-self-end">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 md:flex-col">
+            <li><a className="inline-flex min-h-11 items-center underline hover:text-white" href="/ueber">Über &amp; Methodik</a></li>
+            <li><a className="inline-flex min-h-11 items-center underline hover:text-white" href="/impressum">Impressum</a></li>
+            <li><a className="inline-flex min-h-11 items-center underline hover:text-white" href="/datenschutz">Datenschutz</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+  );
+}

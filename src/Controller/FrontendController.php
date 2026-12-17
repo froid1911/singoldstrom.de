@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Renders the Twig shell for the React app. Routing inside the page is done by React.
+ */
+final class FrontendController extends AbstractController
+{
+    private const array PAGES = [
+        'home' => [
+            'title' => 'Singoldstrom – Sonnenstrom in Schwabmünchen',
+            'description' => 'Wie viel Sonnenstrom erzeugt Schwabmünchen gerade? Geschätzte PV-Leistung, Ausbau von Photovoltaik und Speichern sowie alle öffentlichen Ladesäulen.',
+        ],
+        'about' => [
+            'title' => 'Über & Methodik – Singoldstrom',
+            'description' => 'Wie Singoldstrom die PV-Erzeugung in Schwabmünchen schätzt: Datenquellen, Annahmen und Grenzen.',
+        ],
+        'imprint' => [
+            'title' => 'Impressum – Singoldstrom',
+            'description' => 'Impressum von Singoldstrom.',
+        ],
+        'privacy' => [
+            'title' => 'Datenschutz – Singoldstrom',
+            'description' => 'Datenschutzerklärung von Singoldstrom: keine Cookies, kein Tracking.',
+        ],
+    ];
+
+    #[Route('/', name: 'home', methods: ['GET'])]
+    #[Route('/ueber', name: 'about', methods: ['GET'])]
+    #[Route('/impressum', name: 'imprint', methods: ['GET'])]
+    #[Route('/datenschutz', name: 'privacy', methods: ['GET'])]
+    public function page(Request $request): Response
+    {
+        $name = (string) $request->attributes->get('_route');
+        $page = self::PAGES[$name] ?? self::PAGES['home'];
+
+        $response = $this->render('app.html.twig', [
+            'title' => $page['title'],
+            'description' => $page['description'],
+            'canonical' => $request->getSchemeAndHttpHost() . $request->getPathInfo(),
+        ]);
+        $response->setPublic();
+        $response->setMaxAge(300);
+
+        return $response;
+    }
+}

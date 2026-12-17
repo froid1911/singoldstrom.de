@@ -1,0 +1,223 @@
+@import 'tailwindcss';
+
+/* Selbst gehostete Schriften (nur latin), keine Requests an Google Fonts */
+@import '@fontsource/prompt/latin-500.css';
+@import '@fontsource/prompt/latin-600.css';
+@import '@fontsource/prompt/latin-700.css';
+@import '@fontsource/nunito-sans/latin-400.css';
+@import '@fontsource/nunito-sans/latin-600.css';
+@import '@fontsource/nunito-sans/latin-700.css';
+
+/* Dark-Variante folgt data-theme auf <html> (wird vor React per Inline-Script gesetzt) */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Design-Tokens aus docs/DESIGN.md – Hell */
+:root {
+  color-scheme: light;
+  --sg-page: #f4f6fa;
+  --sg-surface: #ffffff;
+  --sg-card-line: transparent;
+  --sg-line: #dce1ec;
+  --sg-track: #e9edf5;
+  --sg-text: #121a33;
+  --sg-muted: #4a5570;
+  --sg-hero: #1b2a5e;
+  --sg-hero-card: #26387a;
+  --sg-hero-chart: #22336f;
+  --sg-hero-line: #3a4d92;
+  --sg-hero-muted: #c2cbe6;
+  --sg-sun: #abc950;
+  --sg-bar: #273c82;
+  --sg-teal: #007976;
+  --sg-delta: #007976;
+  --sg-normal: #0a69ce;
+  --sg-normal-soft: #dceafb;
+  --sg-fast-soft: #e4efbf;
+  --sg-hint: #eef4d9;
+  --sg-hint-icon: #4f6b12;
+  --sg-hint-text: #3c4a2a;
+  --sg-btn: #273c82;
+  --sg-btn-text: #ffffff;
+  --sg-map-bg: #e6eaf2;
+  --sg-map-road: #ffffff;
+  --sg-map-river: #9fd0ce;
+  --sg-card-shadow: 0 1px 2px rgba(18, 26, 51, 0.06), 0 8px 24px rgba(18, 26, 51, 0.07);
+}
+
+/* Dunkel */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --sg-page: #0b1330;
+  --sg-surface: #131e45;
+  --sg-card-line: #22305e;
+  --sg-line: #2a3a70;
+  --sg-track: #1c2854;
+  --sg-text: #e8ecf7;
+  --sg-muted: #a9b3cf;
+  --sg-hero: #070e26;
+  --sg-hero-card: #131e45;
+  --sg-hero-chart: #101a3d;
+  --sg-hero-line: #24336a;
+  --sg-hero-muted: #a9b3cf;
+  --sg-sun: #abc950;
+  --sg-bar: #5b7bd8;
+  --sg-teal: #3fb3ae;
+  --sg-delta: #5cc7c2;
+  --sg-normal: #4c9bef;
+  --sg-normal-soft: #1b3263;
+  --sg-fast-soft: #2f3d1e;
+  --sg-hint: #1e2a1c;
+  --sg-hint-icon: #abc950;
+  --sg-hint-text: #cbd6b4;
+  --sg-btn: #abc950;
+  --sg-btn-text: #0b1330;
+  --sg-map-bg: #141f48;
+  --sg-map-road: #22326a;
+  --sg-map-river: #1c5560;
+  --sg-card-shadow: none;
+}
+
+@theme inline {
+  --color-page: var(--sg-page);
+  --color-surface: var(--sg-surface);
+  --color-card-line: var(--sg-card-line);
+  --color-line: var(--sg-line);
+  --color-track: var(--sg-track);
+  --color-text: var(--sg-text);
+  --color-muted: var(--sg-muted);
+  --color-hero: var(--sg-hero);
+  --color-hero-card: var(--sg-hero-card);
+  --color-hero-chart: var(--sg-hero-chart);
+  --color-hero-line: var(--sg-hero-line);
+  --color-hero-muted: var(--sg-hero-muted);
+  --color-sun: var(--sg-sun);
+  --color-bar: var(--sg-bar);
+  --color-teal: var(--sg-teal);
+  --color-delta: var(--sg-delta);
+  --color-normal: var(--sg-normal);
+  --color-normal-soft: var(--sg-normal-soft);
+  --color-fast-soft: var(--sg-fast-soft);
+  --color-hint: var(--sg-hint);
+  --color-hint-icon: var(--sg-hint-icon);
+  --color-hint-text: var(--sg-hint-text);
+  --color-btn: var(--sg-btn);
+  --color-btn-text: var(--sg-btn-text);
+  --color-map-bg: var(--sg-map-bg);
+  --color-map-road: var(--sg-map-road);
+  --color-map-river: var(--sg-map-river);
+  --shadow-card: var(--sg-card-shadow);
+}
+
+@theme {
+  /* Stadtfarben Schwabmünchen */
+  --color-koenigsblau: #273c82;
+  --color-blau-dunkel: #004d8a;
+  --color-blau: #0a69ce;
+  --color-petrol: #007976;
+  --color-hellgruen: #abc950;
+  --color-wave: #3fb3ae;
+
+  --font-display: 'Prompt', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --text-hero: 108px;
+  --text-hero-mobile: 72px;
+  --text-kpi: 32px;
+  --text-h2: 22px;
+  --text-axis: 12px;
+
+  --radius-card: 22px;
+  --radius-tile: 14px;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-page);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-normal);
+    outline-offset: 2px;
+  }
+
+  /* Zahlen immer tabellarisch */
+  .tabular-nums,
+  [data-number] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .container-page {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1280px;
+    padding-inline: 16px;
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      padding-inline: 32px;
+    }
+  }
+
+  .card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-card-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 28px;
+  }
+
+  .sr-only-table {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(171, 201, 80, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(171, 201, 80, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(171, 201, 80, 0);
+  }
+}
+
+.live-dot {
+  animation: live-pulse 2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# Theme vor dem ersten Paint setzen, damit nichts aufblitzt. Schlüssel wie in frontend/src/theme/theme.ts #}
+    <script>
+        (function () {
+            var theme;
+            try { theme = localStorage.getItem('singoldstrom-theme'); } catch (e) {}
+            if (theme !== 'light' && theme !== 'dark') {
+                theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="theme-color" content="#1B2A5E">
+    <link rel="canonical" href="{{ canonical }}">
+    {% block meta %}{% endblock %}
+    {{ vite_entry_link_tags('app') }}
+    {{ vite_entry_script_tags('app') }}
+</head>
+<body>
+    <div id="app"></div>
+    <noscript>
+        <p style="padding:1rem;font-family:sans-serif">Singoldstrom braucht JavaScript, um die Energiedaten für Schwabmünchen anzuzeigen.</p>
+    </noscript>
+</body>
+</html>
