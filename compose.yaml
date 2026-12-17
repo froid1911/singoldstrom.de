@@ -71,11 +71,18 @@ services:
       retries: 20
 
   node:
-    image: node:24-alpine
+    build:
+      context: docker/node
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
     working_dir: /app/frontend
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
       - ./:/app
+      # Eigene node_modules für Linux (musl). Sonst überschreiben sich die nativen Bindings
+      # (rolldown, Tailwind oxide, lightningcss) von macOS-Host und Container gegenseitig.
+      - node-modules:/app/frontend/node_modules
     ports:
       - "${VITE_PORT:-5173}:5173"
     environment:
@@ -112,3 +119,4 @@ services:
 volumes:
   db-data:
   composer-cache:
+  node-modules:
