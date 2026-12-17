@@ -34,3 +34,19 @@ Recharts statt ECharts:
   Neuzeichnen, und die Charts lassen sich in Vitest/jsdom testen.
 - Deutlich kleineres Bundle als ECharts (wichtig für Lighthouse ≥ 95).
 - Die benötigten Formen (Fläche, Linie, Balken plus Linie) deckt Recharts vollständig ab.
+
+## Nutzungsbereiche statt Ortsteile (Phase 1, Meilenstein)
+
+Im echten MaStR-Export (17.12.2026) steht bei allen 2.071 Solareinheiten im Feld `Ort` nur „Schwabmünchen“.
+Ortsteile lassen sich daraus nicht ableiten, Koordinaten gibt es nur für 84 größere Anlagen. Deshalb zeigt
+das Dashboard statt der Ortsteile die installierte Leistung nach **Nutzungsbereich** (Haushalt, Gewerbe,
+Landwirtschaft, Industrie, öffentliche Gebäude, Sonstige) und den Anteil der Balkonkraftwerke.
+Endpoint `GET /api/segments` statt `/api/districts`. Die Frage nach Einwohnerzahlen je Ortsteil entfällt damit.
+Kommt später eine andere Quelle für Ortsteile (z. B. Daten der Stadt), lässt sich die Sektion ergänzen.
+
+## Neigungsklassen aus dem echten Katalog (Phase 1, Meilenstein)
+
+Der Katalog `HauptausrichtungNeigungswinkel` hat andere Klassen als im Plan angenommen:
+unter 5° (horizontal), 5–20°, 21–40°, 41–60°, 61–89°, 90° (vertikal) und „Nachgeführt“. Fassadenanlagen
+stecken in „90° (vertikal)“. Die Lage steht im Feld `ArtDerSolaranlage` (Gebäude, Freifläche, Balkonkraftwerk),
+nicht in `Lage`.

@@ -218,7 +218,8 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 - [x] `app:mastr:extract` (Streaming mit `XMLReader`, Filter, JSON-Ausgabe), getestet mit kleinen XML-Fixtures
 - [x] Import-Endpoint mit Upsert, Plausibilitätscheck und `ImportRun`
 - [x] `import-mastr.yml` in GitHub Actions
-- [ ] **Meilenstein:** erste echte Zahlen (Anlagen, kWp, Speicher) prüfen und mit eigenen Erwartungen bzw. Presseberichten abgleichen
+- [x] **Meilenstein:** erste echte Zahlen (Anlagen, kWp, Speicher) prüfen und mit eigenen Erwartungen bzw. Presseberichten abgleichen
+  (Export 17.12.2026: 2.045 PV-Anlagen in Betrieb, 25,1 MWp; 898 Speicher, 26,0 MWh; Gemeindeschlüssel 09772200 bestätigt)
 
 ### Phase 2 – Schätzung
 - [ ] `OrientationMapper` und `OrientationBucket`, mit Tests für alle Enum-Werte
@@ -228,8 +229,8 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 - [ ] Plausibilisierung gegen die eigene PV-Anlage (Home Assistant bzw. SMA): Verlauf der Kurve vergleichen, Performance Ratio ggf. justieren
 
 ### Phase 3 – Dashboard
-- [ ] API-Endpoints `summary`, `generation`, `buildout` und `districts`, mit Funktionstests
-- [ ] `LiveTile`, `DayChart`, `BuildoutChart` und `DistrictTable`
+- [ ] API-Endpoints `summary`, `generation`, `buildout` und `segments` (statt `districts`, siehe `docs/DECISIONS.md`), mit Funktionstests
+- [ ] `LiveTile`, `DayChart`, `BuildoutChart` und `SegmentTable` (Nutzungsbereiche statt Ortsteile)
 - [ ] Seite `/ueber` mit der Methodik
 
 ### Phase 4 – Ladesäulen
@@ -263,5 +264,5 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 - [ ] Recharts oder ECharts
 - [x] Import-Übertragung: HTTP-POST oder FTP-Ablage → HTTP-POST (siehe `docs/DECISIONS.md`)
 - [ ] Kartenkacheln: OSM direkt mit Hinweis oder eigener Kachel-Proxy
-- [ ] Einwohnerzahlen je Ortsteil für „kWp pro Kopf“: Quelle?
+- [x] Einwohnerzahlen je Ortsteil für „kWp pro Kopf“: Quelle? → entfällt, das MaStR kennt keine Ortsteile; Nutzungsbereiche statt Ortsteilen (siehe `docs/DECISIONS.md`)
 - [ ] Lizenzen MaStR und Ladesäulenregister final prüfen und den Footer-Text festlegen
