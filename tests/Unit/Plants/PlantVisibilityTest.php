@@ -13,7 +13,11 @@ final class PlantVisibilityTest extends TestCase
 {
     private static function rule(bool $showOrganisations = true): PlantVisibility
     {
-        return new PlantVisibility(['pv-ground', 'hydro', 'storage'], $showOrganisations);
+        return new PlantVisibility(
+            ['pv-ground', 'hydro', 'storage'],
+            $showOrganisations,
+            ['Herr Bretthauer', 'MUSCHAK'],
+        );
     }
 
     /**
@@ -75,9 +79,25 @@ final class PlantVisibilityTest extends TestCase
 
     public function testUnknownKindsInTheConfigAreIgnored(): void
     {
-        $rule = new PlantVisibility(['wind', 'hydro'], true);
+        $rule = new PlantVisibility(['wind', 'hydro'], true, []);
 
         static::assertFalse($rule->decide(PlantKind::PvGround, false, true, 48.17, 10.76)->point);
         static::assertTrue($rule->decide(PlantKind::Hydro, false, true, 48.17, 10.76)->point);
+    }
+
+    public function testExcludedOperatorsOnlyCountInTheAggregate(): void
+    {
+        $rule = self::rule();
+
+        // Company names that contain names of persons (configured by the operator of this site), case-insensitive
+        foreach (['Schöffel Sportbekleidung GmbH Herr Bretthauer', 'Armin Dittrich und Andreas Muschak'] as $name) {
+            foreach ([PlantKind::PvRoof, PlantKind::Storage, PlantKind::Hydro] as $kind) {
+                $decision = $rule->decide($kind, true, true, 48.17, 10.76, $name);
+                static::assertFalse($decision->point, $name);
+                static::assertFalse($decision->showName, $name);
+                static::assertTrue($decision->aggregated, $name);
+            }
+        }
+        static::assertTrue($rule->decide(PlantKind::PvRoof, true, true, 48.17, 10.76, 'Dittrich+CO GmbH')->point);
     }
 }
