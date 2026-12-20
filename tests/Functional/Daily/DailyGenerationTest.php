@@ -139,6 +139,46 @@ final class DailyGenerationTest extends EstimationTestCase
         static::assertSame(60, $figures->greenMinutes);
     }
 
+    public function testPlaceWithoutConsumptionHasNoGreenPhaseInsteadOfTheDefaultPlacesLoad(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        \App\Tests\Support\ConsumptionFixture::mockKomet(static::getContainer());
+        // A state the population table does not know: no source can estimate its consumption
+        $place = new Place(
+            '99998',
+            'Atlantis',
+            50.0,
+            10.0,
+            new DateTimeImmutable(self::NOW),
+            kind: \App\Enum\PlaceKind::State,
+        );
+        self::em()->persist($place);
+        self::em()->flush();
+        $consumptionResolver = static::getContainer()->get(ConsumptionResolver::class);
+        static::assertInstanceOf(ConsumptionResolver::class, $consumptionResolver);
+        static::assertNull($consumptionResolver->resolve($place));
+        $estimator = static::getContainer()->get(ConsumptionEstimator::class);
+        static::assertInstanceOf(ConsumptionEstimator::class, $estimator);
+
+        // Above the default place's load all hour long: green there, but unknown for this place
+        $kw = $estimator->kw(new DateTimeImmutable('2026-12-16 03:15 UTC')) * 2;
+        $base = new DateTimeImmutable('2026-12-16 03:00 UTC');
+        for ($i = 0; $i < 4; ++$i) {
+            $timestamp = $base->modify(sprintf('+%d minutes', 15 + ($i * 15)));
+            self::em()->persist(
+                new GenerationEstimate($place, $timestamp, $kw, 100.0, 'open-meteo', new DateTimeImmutable(self::NOW)),
+            );
+        }
+        self::em()->flush();
+
+        $figures = self::builder()->rebuild($place, self::local('2026-12-16'));
+
+        static::assertInstanceOf(DailyFigures::class, $figures);
+        static::assertSame(0, $figures->greenMinutes);
+        static::assertEqualsWithDelta($kw, $figures->peakKw, 0.01);
+    }
+
     public function testDayWithoutEstimatesHasNoRow(): void
     {
         static::mockTime(self::NOW);

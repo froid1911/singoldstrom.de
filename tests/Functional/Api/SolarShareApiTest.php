@@ -71,6 +71,30 @@ final class SolarShareApiTest extends ApiTestCase
         static::assertSame('Energy-Charts / Fraunhofer ISE (CC BY 4.0), eigene Schätzung', $data['source']);
     }
 
+    public function testUsesThePlacesOwnConsumptionForTheCityShare(): void
+    {
+        $this->world(withEstimates: false);
+        $resolver = static::getContainer()->get(\App\Place\PlaceResolver::class);
+        static::assertInstanceOf(\App\Place\PlaceResolver::class, $resolver);
+        $berlin = $resolver->findOrCreate('10317');
+        static::assertInstanceOf(\App\Entity\Place::class, $berlin);
+        self::shareMix('2026-12-17 10:15 UTC', 12000.0, 50000.0);
+        $at = new DateTimeImmutable('2026-12-17 10:30 UTC');
+        self::em()->persist(new GenerationEstimate($berlin, $at, 38000.0, 0.0, 'test', $at));
+        self::em()->flush();
+
+        $data = $this->get('/api/solar-share?plz=10317');
+
+        $consumptionResolver = static::getContainer()->get(\App\Consumption\ConsumptionResolver::class);
+        static::assertInstanceOf(\App\Consumption\ConsumptionResolver::class, $consumptionResolver);
+        $consumption = $consumptionResolver->resolve($berlin);
+        static::assertNotNull($consumption);
+        $estimator = static::getContainer()->get(ConsumptionEstimator::class);
+        static::assertInstanceOf(ConsumptionEstimator::class, $estimator);
+        static::assertIsArray($data['city']);
+        static::assertEqualsWithDelta(38000.0 / $estimator->kwFor($consumption, $at), $data['city']['share'], 0.0006);
+    }
+
     public function testSolarShareAboveTheConsumptionIsNotCapped(): void
     {
         $this->world(withEstimates: false);

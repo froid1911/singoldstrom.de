@@ -6,6 +6,7 @@ namespace App\Hydro;
 
 use App\Api\Co2Factor;
 use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionResolver;
 use App\Entity\HydroUnit;
 use App\Entity\Place;
 use App\Place\PlaceResolver;
@@ -27,6 +28,7 @@ final readonly class HydroProvider
         private ConsumptionEstimator $consumption,
         private Co2Factor $co2,
         private ?PlaceResolver $places = null,
+        private ?ConsumptionResolver $consumptionResolver = null,
     ) {}
 
     /**
@@ -37,7 +39,11 @@ final readonly class HydroProvider
         $place ??= $this->places?->defaultPlace();
         $units = $this->hydroUnits->findOperating($place);
         $annualMwh = $this->annualMwh($units);
-        $consumption = $this->consumption->annualMwh();
+        // The place's own annual consumption; the configured default only without a place (unit tests)
+        $consumption =
+            null === $place || null === $this->consumptionResolver
+                ? $this->consumption->annualMwh()
+                : $this->consumptionResolver->resolve($place)?->annualMwh() ?? 0.0;
         $tonnes = $this->co2->tonnes($annualMwh * 1000);
 
         return [

@@ -33,6 +33,47 @@ final class HydroApiTest extends ApiTestCase
         );
     }
 
+    public function testConsumptionShareUsesThePlacesOwnConsumption(): void
+    {
+        $this->world(withEstimates: false);
+        $resolver = static::getContainer()->get(\App\Place\PlaceResolver::class);
+        static::assertInstanceOf(\App\Place\PlaceResolver::class, $resolver);
+        $berlin = $resolver->findOrCreate('10317');
+        static::assertInstanceOf(\App\Entity\Place::class, $berlin);
+        $em = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        static::assertInstanceOf(\Doctrine\ORM\EntityManagerInterface::class, $em);
+        $em->persist(\App\Entity\HydroUnit::fromRecord(
+            new \App\Mastr\HydroUnitRecord(
+                'SEE900000000299',
+                1000.0,
+                1000.0,
+                new \DateTimeImmutable('2000-01-01'),
+                null,
+                \App\Enum\UnitStatus::Operating,
+                '10317',
+                'Berlin',
+                52.5,
+                13.49,
+            ),
+            new \DateTimeImmutable('2026-12-17 UTC'),
+            $berlin,
+        ));
+        $em->flush();
+
+        $data = $this->get('/api/hydro?plz=10317');
+
+        $consumptionResolver = static::getContainer()->get(\App\Consumption\ConsumptionResolver::class);
+        static::assertInstanceOf(\App\Consumption\ConsumptionResolver::class, $consumptionResolver);
+        $consumption = $consumptionResolver->resolve($berlin);
+        static::assertNotNull($consumption);
+        static::assertIsFloat($data['annualMwh']);
+        static::assertEqualsWithDelta(
+            $data['annualMwh'] / $consumption->annualMwh(),
+            $data['consumptionShare'],
+            0.0001,
+        );
+    }
+
     public function testNoCurrentOutputAndNoDischarge(): void
     {
         $this->world(withEstimates: false);

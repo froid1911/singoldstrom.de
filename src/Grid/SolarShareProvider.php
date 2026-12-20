@@ -6,6 +6,7 @@ namespace App\Grid;
 
 use App\Api\LocalTime;
 use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionResolver;
 use App\Entity\Place;
 use App\Place\PlaceResolver;
 use App\Repository\GenerationEstimateRepository;
@@ -28,6 +29,7 @@ final readonly class SolarShareProvider
         private GridMixRepository $mixes,
         private GenerationEstimateRepository $estimates,
         private ConsumptionEstimator $consumption,
+        private ConsumptionResolver $consumptionResolver,
         private LocalTime $time,
         #[Autowire('%app.grid.mix_max_age_hours%')]
         private int $maxAgeHours,
@@ -64,8 +66,13 @@ final readonly class SolarShareProvider
         if (null === $estimate) {
             return $none;
         }
+        // The place's own consumption: dividing by the default place's load would mix two towns
+        $consumption = $this->consumptionResolver->resolve($place);
+        if (null === $consumption) {
+            return $none;
+        }
         try {
-            $consumptionKw = $this->consumption->kw($end);
+            $consumptionKw = $this->consumption->kwFor($consumption, $end);
         } catch (RuntimeException) {
             return $none;
         }

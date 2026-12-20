@@ -146,8 +146,10 @@ final readonly class DailyGenerationBuilder
         return [
             'timestamp' => $estimate->timestamp->getTimestamp(),
             'kw' => $estimate->estimatedKw,
+            // Without the place's own consumption no quarter hour counts as green; the default place's load would
+            // compare two different towns
             'consumptionKw' => null === $consumption
-                ? $this->consumption->kw($estimate->timestamp)
+                ? INF
                 : $this->consumption->kwFor($consumption, $estimate->timestamp),
             'satellite' => IrradianceUpdater::SOURCE_SATELLITE === $estimate->source,
         ];
