@@ -14,5 +14,7 @@ final readonly class SourceImportPolicy
         public SourceFreshness $freshness,
         public bool $failureIsRed = true,
         public bool $nationwideFallback = false,
+        /** The nationwide run decides the status even where a place has runs of its own (data read nationwide first) */
+        public bool $nationwideFirst = false,
     ) {}
 }

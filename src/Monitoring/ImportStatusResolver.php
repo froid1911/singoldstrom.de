@@ -58,10 +58,10 @@ final readonly class ImportStatusResolver
         };
         $nationwide = $policy->nationwideFallback;
         $latest = $nationwide && null !== $place
-            ? $this->importRuns->findLatestForPlace($type, $place)
+            ? $this->importRuns->findLatestForPlace($type, $place, $policy->nationwideFirst)
             : $this->importRuns->findLatest($type, $place);
         $success = $nationwide && null !== $place
-            ? $this->importRuns->findLatestSuccessfulForPlace($type, $place)
+            ? $this->importRuns->findLatestSuccessfulForPlace($type, $place, $policy->nationwideFirst)
             : $this->importRuns->findLatestSuccessful($type, $place);
         $successAt = self::at($success);
         $lastRunOk = null === $latest ? null : ImportStatus::Failed !== $latest->status;

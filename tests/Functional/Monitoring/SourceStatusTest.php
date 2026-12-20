@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Monitoring;
 
+use App\Api\MetaProvider;
 use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Enum\ImportType;
@@ -110,6 +111,40 @@ final class SourceStatusTest extends WebTestCase
         static::assertSame('green', $levels['mastr']);
         static::assertSame('green', $levels['charging']);
         static::assertSame('unknown', $levels['irradiance']);
+    }
+
+    public function testDefaultPlaceChargingFollowsTheNationwideImportButMastrKeepsItsOwnRun(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        // Runs from before the nationwide imports, migrated to the default place: both 27 days old
+        self::saveRun(ImportType::MASTR, '2026-11-20 02:00 UTC');
+        self::saveRun(ImportType::CHARGING, '2026-11-20 03:00 UTC');
+        // The weekly charging import is nationwide now; charging data is read from the nationwide table first,
+        // while MaStR data of a place with its own units still comes from its own import
+        $at = new DateTimeImmutable('2026-12-14 02:00 UTC');
+        foreach ([ImportType::MASTR, ImportType::CHARGING] as $type) {
+            $run = new ImportRun($type, $at->modify('-1 minute'));
+            $run->succeed(1, $at, 'nationwide');
+            self::em()->persist($run);
+        }
+        self::em()->flush();
+
+        $levels = self::levels();
+        static::assertSame('green', $levels['charging']);
+        static::assertSame('red', $levels['mastr']);
+
+        $health = static::getContainer()->get(DataHealth::class);
+        static::assertInstanceOf(DataHealth::class, $health);
+        $problems = implode("\n", $health->problems(self::defaultPlace()));
+        static::assertStringNotContainsString('Ladesäulendaten', $problems);
+        static::assertStringContainsString('Anlagendaten', $problems);
+
+        $meta = static::getContainer()->get(MetaProvider::class);
+        static::assertInstanceOf(MetaProvider::class, $meta);
+        $imports = $meta->meta(self::defaultPlace())->imports;
+        static::assertStringStartsWith('2026-12-14', (string) $imports['charging']['lastSuccessAt']);
+        static::assertStringStartsWith('2026-11-20', (string) $imports['mastr']['lastSuccessAt']);
     }
 
     public function testLevelsByAge(): void

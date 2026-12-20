@@ -61,6 +61,7 @@ final readonly class DataHealth
                         $now,
                         $policy->maxAgeDays ?? self::MAX_IMPORT_AGE_DAYS,
                         $policy->placeScoped ? $place : null,
+                        $source->nationwideFirst(),
                     ),
                     SourceHealthKind::EvShare => $this->importProblems(
                         $source->importType ?? throw new \LogicException('Health source without import type: '
@@ -121,11 +122,17 @@ final readonly class DataHealth
     /**
      * @return list<string>
      */
-    private function importProblems(string $type, string $label, int $now, int $maxAgeDays, ?Place $place = null): array
-    {
+    private function importProblems(
+        string $type,
+        string $label,
+        int $now,
+        int $maxAgeDays,
+        ?Place $place = null,
+        bool $nationwideFirst = false,
+    ): array {
         $latest = null === $place
             ? $this->importRuns->findLatest($type)
-            : $this->importRuns->findLatestForPlace($type, $place);
+            : $this->importRuns->findLatestForPlace($type, $place, $nationwideFirst);
         if (null === $latest) {
             return [];
         }
@@ -135,7 +142,7 @@ final readonly class DataHealth
 
         $success = null === $place
             ? $this->importRuns->findLatestSuccessful($type)
-            : $this->importRuns->findLatestSuccessfulForPlace($type, $place);
+            : $this->importRuns->findLatestSuccessfulForPlace($type, $place, $nationwideFirst);
         $at = $success->finishedAt ?? $success?->startedAt;
         if (null !== $at && ($now - $at->getTimestamp()) > ($maxAgeDays * 86_400)) {
             return ['Die ' . $label . ' sind älter als ' . $maxAgeDays . ' Tage.'];

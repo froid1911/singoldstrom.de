@@ -59,7 +59,11 @@ final readonly class MetaProvider
             }
             $imports[$source->key] = match (true) {
                 !$source->metaImportPlace => $this->runGlobal($source->importType),
-                $source->metaImportPlaceFallback => $this->runPlaceWithFallback($source->importType, $place),
+                $source->metaImportPlaceFallback => $this->runPlaceWithFallback(
+                    $source->importType,
+                    $place,
+                    $source->nationwideFirst(),
+                ),
                 default => $this->runPlace($source->importType, $place),
             };
         }
@@ -113,11 +117,11 @@ final readonly class MetaProvider
     /**
      * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
      */
-    private function runPlaceWithFallback(string $type, Place $place): array
+    private function runPlaceWithFallback(string $type, Place $place, bool $nationwideFirst): array
     {
         return $this->runResult(
-            $this->importRuns->findLatestForPlace($type, $place),
-            $this->importRuns->findLatestSuccessfulForPlace($type, $place),
+            $this->importRuns->findLatestForPlace($type, $place, $nationwideFirst),
+            $this->importRuns->findLatestSuccessfulForPlace($type, $place, $nationwideFirst),
         );
     }
 

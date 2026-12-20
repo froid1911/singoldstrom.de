@@ -34,6 +34,14 @@ final readonly class SourceDescriptor
         return $this->catalogKeyOverride ?? $this->key;
     }
 
+    /**
+     * True when the nationwide import run decides this source's status even for places with runs of their own.
+     */
+    public function nationwideFirst(): bool
+    {
+        return true === $this->importPolicy?->nationwideFirst;
+    }
+
     public function statusKey(): string
     {
         return $this->statusKeyOverride ?? $this->key;

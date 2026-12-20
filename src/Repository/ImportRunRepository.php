@@ -64,25 +64,30 @@ class ImportRunRepository extends ServiceEntityRepository
     }
 
     /**
-     * Latest run of the type for the place; falls back to the latest place-independent run (nationwide import).
+     * Latest run of the type for the place, with the latest place-independent run (nationwide import) as the
+     * fallback. With $nationwideFirst the nationwide run wins and the place's own run is the fallback: for sources
+     * whose data is read from the nationwide table first (charging stations).
      */
-    public function findLatestForPlace(string $type, Place $place): ?ImportRun
+    public function findLatestForPlace(string $type, Place $place, bool $nationwideFirst = false): ?ImportRun
     {
-        return $this->findLatest($type, $place) ?? $this->findLatestNationwide($type);
+        return $nationwideFirst
+            ? $this->findLatestNationwide($type) ?? $this->findLatest($type, $place)
+            : $this->findLatest($type, $place) ?? $this->findLatestNationwide($type);
     }
 
-    public function findLatestSuccessfulForPlace(string $type, Place $place): ?ImportRun
+    public function findLatestSuccessfulForPlace(string $type, Place $place, bool $nationwideFirst = false): ?ImportRun
     {
-        return (
-            $this->findLatestSuccessful($type, $place) ?? $this->findOneBy([
-                'type' => $type,
-                'status' => ImportStatus::Success,
-                'place' => null,
-            ], [
-                'startedAt' => 'DESC',
-                'id' => 'DESC',
-            ])
-        );
+        return $nationwideFirst
+            ? $this->findLatestSuccessfulNationwide($type) ?? $this->findLatestSuccessful($type, $place)
+            : $this->findLatestSuccessful($type, $place) ?? $this->findLatestSuccessfulNationwide($type);
+    }
+
+    private function findLatestSuccessfulNationwide(string $type): ?ImportRun
+    {
+        return $this->findOneBy(['type' => $type, 'status' => ImportStatus::Success, 'place' => null], [
+            'startedAt' => 'DESC',
+            'id' => 'DESC',
+        ]);
     }
 
     private function findLatestNationwide(string $type): ?ImportRun

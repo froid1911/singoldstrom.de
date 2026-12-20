@@ -42,6 +42,7 @@ final readonly class ChargingSource implements DataSource
                 SourceFreshness::ImportDays,
                 failureIsRed: true,
                 nationwideFallback: true,
+                nationwideFirst: true,
             ),
             metaImport: true,
             metaImportPlace: true,
