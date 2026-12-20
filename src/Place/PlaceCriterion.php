@@ -52,7 +52,7 @@ final readonly class PlaceCriterion
         if (!is_array($values)) {
             return false;
         }
-        $code = PlaceState::code($place->state);
+        $code = $place->stateCode ?? PlaceState::code($place->state);
 
         return null !== $code && in_array($code, $values, true);
     }

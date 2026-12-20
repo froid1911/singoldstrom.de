@@ -44,7 +44,7 @@ final readonly class PlaceResolver
     {
         $place = $this->places->findDefault();
         if (null !== $place) {
-            if (null === $place->state || '' === $place->state) {
+            if (null === $place->state || '' === $place->state || null === $place->stateCode) {
                 $place->rememberState($this->defaultState);
                 $this->entityManager->flush();
             }
@@ -59,6 +59,7 @@ final readonly class PlaceResolver
             $this->defaultLongitude,
             $this->clock->now(),
             state: $this->defaultState,
+            stateCode: PlaceState::code($this->defaultState),
             municipalityKey: $this->defaultMunicipalityKey,
             postalCodes: $this->defaultPostalCodes,
             isDefault: true,
@@ -81,6 +82,12 @@ final readonly class PlaceResolver
     {
         $existing = $this->places->findByKey($key);
         if (null !== $existing) {
+            if (null === $existing->regionKey || null === $existing->stateCode) {
+                $existing->rememberRegionKey($key);
+                $existing->rememberState($existing->state ?? '');
+                $this->entityManager->flush();
+            }
+
             return $existing;
         }
         $region = $this->regions->find($key);
@@ -97,6 +104,7 @@ final readonly class PlaceResolver
             $region->state,
             postalCodes: $region->postalCodes,
             kind: $region->kind,
+            regionKey: $region->key,
         );
         try {
             $this->entityManager->persist($place);

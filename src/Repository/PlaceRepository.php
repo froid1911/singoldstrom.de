@@ -31,7 +31,16 @@ class PlaceRepository extends ServiceEntityRepository
 
     public function findByKey(string $key): ?Place
     {
-        return $this->findOneBy(['plz' => $key]);
+        /** @var Place|null $place */
+        $place = $this
+            ->createQueryBuilder('p')
+            ->where('p.regionKey = :key OR p.plz = :key')
+            ->setParameter('key', $key)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $place;
     }
 
     /**

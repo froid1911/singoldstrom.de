@@ -19,7 +19,7 @@ final readonly class PlaceKey
 
     public static function fromPlace(Place $place): self
     {
-        return new self($place->plz, $place->kind);
+        return new self($place->regionKey ?? $place->plz, $place->kind);
     }
 
     public function isPostalCode(): bool

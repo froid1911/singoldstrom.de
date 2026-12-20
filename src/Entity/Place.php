@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\PlaceKind;
+use App\Place\PlaceState;
 use App\Repository\PlaceRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Types\Types;
@@ -42,6 +43,13 @@ class Place
     #[ORM\Column(length: 100, nullable: true)]
     public private(set) ?string $state = null;
 
+    #[ORM\Column(length: 2, nullable: true)]
+    public private(set) ?string $stateCode = null;
+
+    /** Region key for areas (e.g. stadt-berlin); null for postal-code places */
+    #[ORM\Column(length: 64, nullable: true, unique: true)]
+    public private(set) ?string $regionKey = null;
+
     /** City centre, used for Open-Meteo and the charging station radius */
     #[ORM\Column]
     public private(set) float $latitude;
@@ -78,6 +86,8 @@ class Place
         array $postalCodes = [],
         bool $isDefault = false,
         PlaceKind $kind = PlaceKind::Plz,
+        ?string $regionKey = null,
+        ?string $stateCode = null,
     ) {
         $this->plz = $plz;
         $this->kind = $kind;
@@ -87,6 +97,8 @@ class Place
         $this->createdAt = $createdAt;
         $this->district = $district;
         $this->state = $state;
+        $this->stateCode = $stateCode ?? PlaceState::code($state);
+        $this->regionKey = $regionKey;
         $this->municipalityKey = $municipalityKey;
         $this->postalCodes = [] === $postalCodes ? [$plz] : array_values(array_unique($postalCodes));
         $this->isDefault = $isDefault;
@@ -110,6 +122,14 @@ class Place
     {
         if (null === $this->state || '' === $this->state) {
             $this->state = $state;
+        }
+        $this->stateCode ??= PlaceState::code($this->state);
+    }
+
+    public function rememberRegionKey(string $regionKey): void
+    {
+        if (null === $this->regionKey || '' === $this->regionKey) {
+            $this->regionKey = $regionKey;
         }
     }
 
