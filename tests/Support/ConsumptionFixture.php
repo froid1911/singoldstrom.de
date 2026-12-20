@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use App\Consumption\BerlinWfsClient;
+use App\Consumption\FrankfurtConsumptionClient;
 use App\Consumption\KometClient;
+use App\Consumption\RlpConsumptionClient;
 use Symfony\Bundle\FrameworkBundle\Test\TestContainer;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpClient\MockHttpClient;

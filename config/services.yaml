@@ -56,6 +56,10 @@ when@test:
             public: true
         App\Consumption\KometClient:
             public: true
+        App\Consumption\RlpConsumptionClient:
+            public: true
+        App\Consumption\FrankfurtConsumptionClient:
+            public: true
         App\Consumption\ConsumptionResolver:
             public: true
         App\Place\PlaceMunicipalityResolver:

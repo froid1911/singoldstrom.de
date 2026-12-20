@@ -1,0 +1,10 @@
+Energieatlas Rheinland-Pfalz
+Datenauszug für Kreisfreie Stadt Mainz
+Stromverbrauch nach Sektor
+Menge (absolut) [kWh]
+
+
+"Gemeindeschlüssel";"Typ";"Name";"Jahr";"Status Datengrundlage";"Haushalte Menge [kWh]";"Gewerbe / Handel / Dienstleistungen Menge [kWh]";"Wirtschaft Menge [kWh]";"Kommunen Menge [kWh]"
+"0731500000";"Kreisfreie Stadt";"Mainz";2021;berechnet;430413851;733039726;341892767;0
+"0731500000";"Kreisfreie Stadt";"Mainz";2022;real;273174789;1053116309;0;50548516
+"0731500000";"Kreisfreie Stadt";"Mainz";2023;real;251012987;1017215139;0;52063485

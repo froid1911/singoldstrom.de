@@ -170,6 +170,12 @@ parameters:
     app.consumption.berlin.max_age_days: 30
     app.consumption.komet.endpoint: 'https://daten.uba.de/release/rest/data/UBA,DF_CLIMATE_EMISSIONS_MUNICIPALITIES,1.0/all'
     app.consumption.komet.max_age_days: 7
+    # Energieatlas Rheinland-Pfalz: CSV-Export je Gebietsschlüssel (10-stellig, z. B. 0731500000 für Mainz)
+    app.consumption.rlp.endpoint: 'https://www.energieatlas.rlp.de/earp/daten/strom/stromverbrauch/suche/2024/{code}/absolut/alle/download'
+    app.consumption.rlp.max_age_days: 30
+    # Frankfurt am Main Open Data: Stromverbrauch je Jahr (MWh)
+    app.consumption.frankfurt.endpoint: 'https://offenedaten.frankfurt.de/dcat/dataset/de-he-frankfurtam-stromverbrauch/content.csv'
+    app.consumption.frankfurt.max_age_days: 30
     # Bundesweiter Fallback für Orte ohne lokale/amtliche Verbrauchsquelle: Einwohnerzahl (Destatis GV-ISys) ×
     # dokumentierter Stromverbrauch je Einwohner. Immer als Schätzung gekennzeichnet.
     app.consumption.estimate.kwh_per_capita: 5000
@@ -191,6 +197,8 @@ when@test:
         app.consumption.cache_directory: '%kernel.cache_dir%/consumption'
         app.consumption.berlin.endpoint: 'http://127.0.0.1:9/berlin-wfs'
         app.consumption.komet.endpoint: 'http://127.0.0.1:9/komet'
+        app.consumption.rlp.endpoint: 'http://127.0.0.1:9/rlp/{code}'
+        app.consumption.frankfurt.endpoint: 'http://127.0.0.1:9/frankfurt'
         app.mastr.municipal_operators: ['ABR900000000777', 'ABR900000000888']
         app.scenario.reference_file: '%kernel.project_dir%/tests/Fixtures/scenario/missing.json'
         app.scenario.generated_directory: '%kernel.cache_dir%/scenario'
