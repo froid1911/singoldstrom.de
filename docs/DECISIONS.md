@@ -189,8 +189,12 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Marktwert und Tageswerte von Open-Meteo/Energy-Charts (maximal alle 10 Minuten je Ort, Fehler-Karenz
   2 Minuten, Lock-Datei gegen parallele Requests). Der 15-Minuten-Cron aktualisiert weiterhin nur den
   Standardort und Orte mit eigenen Einheiten, damit die Cron-Laufzeit auf Shared Hosting begrenzt bleibt.
-- **Daten ohne Ortsbezug:** Verbrauchsannahmen, Jahresrückblick und KBA-Werte sind
-  Schwabmünchen-spezifisch bzw. brauchen einen AGS; für andere Orte werden sie ausgeblendet.
+- **Daten ohne Ortsbezug:** Verbrauchsannahmen und Jahresrückblick sind Schwabmünchen-spezifisch;
+  für andere Orte werden sie ausgeblendet. Der E-Auto-Anteil wird für PLZ, Städte und Berliner Bezirke
+  dynamisch gelöst: `KbaEvShareClient::resolve()` fragt die KBA-Gemeindepolygone mit dem Ortsmittelpunkt
+  ab, speichert die AGS am Ort und lädt die KBA-Reihen lazy (maximal alle `app.ev_share.max_age_days`
+  Tage) in `ev_share`; die konfigurierten Gemeinden bleiben für den Standardort und den monatlichen Cron
+  erhalten. Bundesländer und Deutschland werden nicht aggregiert dargestellt.
   Das Gedankenspiel ist ortsbezogen verfügbar: Für weitere Orte baut `PlaceReferenceYear` das
   Referenzjahr (PV-Profil aus den Ausrichtungs-Buckets und Open-Meteo-Archiv, Verbrauchsform auf
   1.000 MWh normiert) beim ersten Aufruf und cached es in `var/scenario/`. Echte Jahresverbräuche
