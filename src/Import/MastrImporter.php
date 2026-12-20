@@ -50,7 +50,7 @@ final readonly class MastrImporter
      */
     public function import(array $payload, Place $place, bool $skipPlausibilityCheck = false): ImportRun
     {
-        $run = new ImportRun(ImportType::Mastr, $this->clock->now(), $place);
+        $run = new ImportRun(ImportType::MASTR, $this->clock->now(), $place);
         $this->importRuns->save($run);
 
         try {
@@ -60,10 +60,11 @@ final readonly class MastrImporter
             $newKwp = array_sum(array_map(static fn(PvUnitRecord $record): float => $record->status->counts()
                 ? $record->grossKwp
                 : 0.0, $pvRecords));
-            $previous = $this->importRuns->findLatestSuccessful(ImportType::Mastr, $place);
-            if (!$skipPlausibilityCheck) {
-                $this->checkPlausibility($previous, $newKwp, $place);
-            }
+            $previous = $this->importRuns->findLatestSuccessful(ImportType::MASTR, $place);
+            match ($skipPlausibilityCheck) {
+                false => $this->checkPlausibility($previous, $newKwp, $place),
+                true => null,
+            };
 
             $changes = $this->store($pvRecords, $storageRecords, $previous, $place);
             $this->storeHydro($hydroRecords, $place);

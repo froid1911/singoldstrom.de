@@ -75,7 +75,11 @@ final class HolidayCalendar
         if (array_key_exists($state, self::CORPUS_CHRISTI)) {
             $days[] = $easter->modify('+60 days')->format('Y-m-d');
         }
-        if (array_key_exists($state, self::ASSUMPTION) || 'Bayern' === $state && $bavarianAssumption) {
+        $assumptionStates = match ($bavarianAssumption) {
+            true => self::ASSUMPTION + ['Bayern' => true],
+            false => self::ASSUMPTION,
+        };
+        if (array_key_exists($state, $assumptionStates)) {
             $days[] = sprintf('%04d-08-15', $year);
         }
         if (array_key_exists($state, self::REFORMATION)) {

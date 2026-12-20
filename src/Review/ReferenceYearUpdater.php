@@ -52,7 +52,7 @@ final readonly class ReferenceYearUpdater
             return null;
         }
 
-        $run = new ImportRun(ImportType::ReferenceYear, $this->clock->now(), $this->places->defaultPlace());
+        $run = new ImportRun(ImportType::REFERENCE_YEAR, $this->clock->now(), $this->places->defaultPlace());
         $this->importRuns->save($run);
         try {
             $path = $this->files->generatedPath($year);
@@ -73,7 +73,7 @@ final readonly class ReferenceYearUpdater
 
     private function triedRecently(): bool
     {
-        $last = $this->importRuns->findLatest(ImportType::ReferenceYear);
+        $last = $this->importRuns->findLatest(ImportType::REFERENCE_YEAR);
 
         return (
             null !== $last

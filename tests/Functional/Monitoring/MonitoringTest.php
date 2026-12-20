@@ -29,23 +29,34 @@ final class MonitoringTest extends EstimationTestCase
         static::ensureKernelShutdown();
     }
 
-    private static function save(string $type, string $startedAt, bool $success): ImportRun
+    private static function saveSuccessful(string $type, string $startedAt): void
     {
-        $run = new ImportRun(
+        $run = self::newRun($type, $startedAt);
+        $run->succeed(1, new DateTimeImmutable($startedAt));
+        self::persistRun($run);
+    }
+
+    private static function saveFailed(string $type, string $startedAt): void
+    {
+        $run = self::newRun($type, $startedAt);
+        $run->fail('kaputt', new DateTimeImmutable($startedAt));
+        self::persistRun($run);
+    }
+
+    private static function newRun(string $type, string $startedAt): ImportRun
+    {
+        return new ImportRun(
             $type,
             new DateTimeImmutable($startedAt),
-            ImportType::EvShare === $type ? null : self::defaultPlace(),
+            ImportType::EV_SHARE === $type ? null : self::defaultPlace(),
         );
-        if ($success) {
-            $run->succeed(1, new DateTimeImmutable($startedAt));
-        } else {
-            $run->fail('kaputt', new DateTimeImmutable($startedAt));
-        }
+    }
+
+    private static function persistRun(ImportRun $run): void
+    {
         $repository = static::getContainer()->get(ImportRunRepository::class);
         static::assertInstanceOf(ImportRunRepository::class, $repository);
         $repository->save($run);
-
-        return $run;
     }
 
     /**
@@ -63,8 +74,8 @@ final class MonitoringTest extends EstimationTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        self::save(ImportType::Irradiance, '2026-12-17 10:45 UTC', true);
-        self::save(ImportType::Mastr, '2026-12-13 03:00 UTC', true);
+        self::saveSuccessful(ImportType::IRRADIANCE, '2026-12-17 10:45 UTC');
+        self::saveSuccessful(ImportType::MASTR, '2026-12-13 03:00 UTC');
 
         static::assertSame([], self::problems());
     }
@@ -73,7 +84,7 @@ final class MonitoringTest extends EstimationTestCase
     {
         static::mockTime('2026-12-17 14:30:00 UTC'); // 15:30 local
         static::bootKernel();
-        self::save(ImportType::Irradiance, '2026-12-17 14:15 UTC', true);
+        self::saveSuccessful(ImportType::IRRADIANCE, '2026-12-17 14:15 UTC');
 
         static::assertSame(['Die Strompreise für morgen fehlen.'], self::problems());
     }
@@ -82,7 +93,7 @@ final class MonitoringTest extends EstimationTestCase
     {
         static::mockTime('2026-12-17 13:30:00 UTC'); // 14:30 local
         static::bootKernel();
-        self::save(ImportType::Irradiance, '2026-12-17 13:15 UTC', true);
+        self::saveSuccessful(ImportType::IRRADIANCE, '2026-12-17 13:15 UTC');
 
         static::assertSame([], self::problems());
     }
@@ -91,10 +102,10 @@ final class MonitoringTest extends EstimationTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        self::save(ImportType::Irradiance, '2026-12-17 09:30 UTC', true);
-        self::save(ImportType::Mastr, '2026-12-13 03:00 UTC', true);
-        self::save(ImportType::Mastr, '2026-12-14 03:00 UTC', false);
-        self::save(ImportType::Charging, '2026-11-01 03:00 UTC', true);
+        self::saveSuccessful(ImportType::IRRADIANCE, '2026-12-17 09:30 UTC');
+        self::saveSuccessful(ImportType::MASTR, '2026-12-13 03:00 UTC');
+        self::saveFailed(ImportType::MASTR, '2026-12-14 03:00 UTC');
+        self::saveSuccessful(ImportType::CHARGING, '2026-11-01 03:00 UTC');
 
         static::assertSame(
             [
@@ -110,8 +121,8 @@ final class MonitoringTest extends EstimationTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        self::save(ImportType::Irradiance, '2026-12-17 10:45 UTC', true);
-        self::save(ImportType::EvShare, '2026-09-01 03:00 UTC', true);
+        self::saveSuccessful(ImportType::IRRADIANCE, '2026-12-17 10:45 UTC');
+        self::saveSuccessful(ImportType::EV_SHARE, '2026-09-01 03:00 UTC');
 
         static::assertSame([], self::problems());
     }
@@ -120,8 +131,8 @@ final class MonitoringTest extends EstimationTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        self::save(ImportType::Irradiance, '2026-12-17 10:45 UTC', true);
-        self::save(ImportType::EvShare, '2026-08-01 03:00 UTC', true);
+        self::saveSuccessful(ImportType::IRRADIANCE, '2026-12-17 10:45 UTC');
+        self::saveSuccessful(ImportType::EV_SHARE, '2026-08-01 03:00 UTC');
 
         static::assertSame(['Die E-Auto-Daten sind älter als 120 Tage.'], self::problems());
     }
@@ -156,7 +167,7 @@ final class MonitoringTest extends EstimationTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        $run = new ImportRun(ImportType::Charging, new DateTimeImmutable(self::NOW), self::defaultPlace());
+        $run = new ImportRun(ImportType::CHARGING, new DateTimeImmutable(self::NOW), self::defaultPlace());
         $run->fail('CSV kaputt', new DateTimeImmutable(self::NOW));
 
         $dispatcher = static::getContainer()->get(EventDispatcherInterface::class);
@@ -170,7 +181,7 @@ final class MonitoringTest extends EstimationTestCase
         static::assertEmailTextBodyContains($email, 'CSV kaputt');
 
         // Successful runs and empty problem lists do not mail
-        $ok = new ImportRun(ImportType::Charging, new DateTimeImmutable(self::NOW), self::defaultPlace());
+        $ok = new ImportRun(ImportType::CHARGING, new DateTimeImmutable(self::NOW), self::defaultPlace());
         $ok->succeed(1, new DateTimeImmutable(self::NOW));
         $dispatcher->dispatch(new ImportFinishedEvent($ok));
         $notifier = static::getContainer()->get(AdminNotifier::class);

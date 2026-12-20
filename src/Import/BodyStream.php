@@ -20,9 +20,10 @@ final class BodyStream
         }
         fwrite($handle, $body);
         rewind($handle);
-        if ($gzip) {
-            stream_filter_append($handle, 'zlib.inflate', STREAM_FILTER_READ, ['window' => 31]);
-        }
+        match ($gzip) {
+            true => stream_filter_append($handle, 'zlib.inflate', STREAM_FILTER_READ, ['window' => 31]),
+            false => null,
+        };
 
         return $handle;
     }

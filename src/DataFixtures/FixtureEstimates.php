@@ -74,7 +74,7 @@ final readonly class FixtureEstimates
                 );
             }
 
-            $run = new ImportRun(ImportType::Irradiance, $now, $place);
+            $run = new ImportRun(ImportType::IRRADIANCE, $now, $place);
             $run->succeed(count($inputs), $now, 'Synthetic clear-sky fixture');
             $manager->persist($run);
         }

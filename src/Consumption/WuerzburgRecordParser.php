@@ -22,7 +22,7 @@ final class WuerzburgRecordParser
         if (null === $year || '' === $sector || null === $energy) {
             return null;
         }
-        $bucket = self::bucket($sector, WuerzburgFieldParser::municipal($record['kommunal'] ?? null));
+        $bucket = WuerzburgFieldParser::municipal($record['kommunal'] ?? null) ? 'municipal' : self::bucket($sector);
         if (null === $bucket) {
             return null;
         }
@@ -36,12 +36,8 @@ final class WuerzburgRecordParser
         ];
     }
 
-    private static function bucket(string $sector, bool $municipal): ?string
+    private static function bucket(string $sector): ?string
     {
-        if ($municipal) {
-            return 'municipal';
-        }
-
         return match ($sector) {
             'Haushalt', 'Heizstrom' => 'households',
             'Gewerbe', 'Industrie', 'Landwirtschaft', 'Straßenbeleuchtung' => 'commercial',

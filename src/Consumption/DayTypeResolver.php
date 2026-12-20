@@ -25,7 +25,7 @@ final class DayTypeResolver
         bool $bavarianAssumption = true,
     ): DayType {
         $day = $localDate->format('Y-m-d');
-        $key = ($state ?? '') . '/' . $localDate->format('Y') . '/' . ($bavarianAssumption ? '1' : '0');
+        $key = ($state ?? '') . '/' . $localDate->format('Y') . '/' . (int) $bavarianAssumption;
         $this->holidays[$key] ??= $this->calendar->holidaysForYear(
             (int) $localDate->format('Y'),
             $state,

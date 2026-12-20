@@ -42,15 +42,25 @@ final class StuttgartCsv
             $cell = trim(str_replace("\u{FEFF}", '', $cell));
             if ('Jahr' === $cell) {
                 $map['year'] = $index;
-            } elseif ('Merkmal' === $cell) {
+                continue;
+            }
+            if ('Merkmal' === $cell) {
                 $map['feature'] = $index;
-            } elseif ('Kategorie' === $cell) {
+                continue;
+            }
+            if ('Kategorie' === $cell) {
                 $map['category'] = $index;
-            } elseif ('Ausprägung' === $cell) {
+                continue;
+            }
+            if ('Ausprägung' === $cell) {
                 $map['scope'] = $index;
-            } elseif ('Einheit' === $cell) {
+                continue;
+            }
+            if ('Einheit' === $cell) {
                 $map['unit'] = $index;
-            } elseif ('Anzahl' === $cell) {
+                continue;
+            }
+            if ('Anzahl' === $cell) {
                 $map['value'] = $index;
             }
         }

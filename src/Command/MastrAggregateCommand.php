@@ -13,11 +13,21 @@ use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:mastr:aggregate',
     description: 'Aggregates the MaStR full export for all German postal codes and writes mastr-germany.ndjson',
+    options: [
+        new InputOption(
+            'download',
+            null,
+            InputOption::VALUE_NONE,
+            'Download the current full export into the directory first (kept for reruns)',
+        ),
+    ],
 )]
 final readonly class MastrAggregateCommand
 {
@@ -30,6 +40,7 @@ final readonly class MastrAggregateCommand
     ) {}
 
     public function __invoke(
+        InputInterface $input,
         SymfonyStyle $io,
         #[Argument(
             description: 'Export ZIP or directory with the unpacked XML files (download directory with --download)',
@@ -37,9 +48,8 @@ final readonly class MastrAggregateCommand
         string $source,
         #[Option(description: 'Output file (NDJSON: meta line, then one line per postal code)')]
         string $output = 'mastr-germany.ndjson',
-        #[Option(description: 'Download the current full export into the directory first (kept for reruns)')]
-        bool $download = false,
     ): int {
+        $download = true === $input->getOption('download');
         if ($download) {
             $url = $this->downloader->locateExportUrl();
             if (!is_dir($source)) {

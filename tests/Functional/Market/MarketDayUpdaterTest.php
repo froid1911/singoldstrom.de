@@ -192,7 +192,7 @@ final class MarketDayUpdaterTest extends EstimationTestCase
 
         $run = self::em()
             ->getRepository(ImportRun::class)
-            ->findOneBy(['type' => ImportType::Irradiance], ['id' => 'DESC']);
+            ->findOneBy(['type' => ImportType::IRRADIANCE], ['id' => 'DESC']);
         static::assertInstanceOf(ImportRun::class, $run);
         static::assertSame(ImportStatus::Success, $run->status);
         static::assertStringContainsString(', market days failed: ', (string) $run->message);

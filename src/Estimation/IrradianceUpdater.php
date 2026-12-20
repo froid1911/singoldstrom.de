@@ -4,20 +4,13 @@ declare(strict_types=1);
 
 namespace App\Estimation;
 
-use App\Daily\DailyGenerationBuilder;
-use App\Entity\GenerationEstimate;
 use App\Entity\ImportRun;
 use App\Entity\OrientationBucket;
 use App\Entity\Place;
 use App\Enum\ImportType;
-use App\Grid\GridSignalUpdater;
 use App\Import\ImportFinishedEvent;
-use App\Market\MarketDayUpdater;
-use App\Repository\GenerationEstimateRepository;
 use App\Repository\ImportRunRepository;
 use App\Repository\OrientationBucketRepository;
-use DateTimeImmutable;
-use Doctrine\ORM\EntityManagerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use RuntimeException;
 use Symfony\Component\Clock\ClockInterface;
@@ -32,20 +25,17 @@ use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExcep
  */
 final readonly class IrradianceUpdater
 {
-    public const string SOURCE = 'open-meteo';
-    public const string SOURCE_SATELLITE = 'satellite';
+    public const string SOURCE = GenerationEstimateStore::SOURCE;
+    public const string SOURCE_SATELLITE = GenerationEstimateStore::SOURCE_SATELLITE;
 
     public function __construct(
         private OrientationBucketRepository $buckets,
-        private GenerationEstimateRepository $estimates,
+        private GenerationEstimateStore $store,
         private ImportRunRepository $importRuns,
         private OpenMeteoClient $client,
         private SatelliteIrradianceClient $satellite,
-        private EntityManagerInterface $entityManager,
         private EventDispatcherInterface $dispatcher,
-        private GridSignalUpdater $grid,
-        private MarketDayUpdater $market,
-        private DailyGenerationBuilder $daily,
+        private IrradianceAuxiliaryUpdater $auxiliary,
         private ClockInterface $clock,
         #[Autowire('%app.estimation.performance_ratio%')]
         private float $performanceRatio,
@@ -55,7 +45,7 @@ final readonly class IrradianceUpdater
 
     public function update(Place $place, bool $withAuxiliary = true): ImportRun
     {
-        $run = new ImportRun(ImportType::Irradiance, $this->clock->now(), $place);
+        $run = new ImportRun(ImportType::IRRADIANCE, $this->clock->now(), $place);
         $this->importRuns->save($run);
 
         $count = 0;
@@ -63,63 +53,40 @@ final readonly class IrradianceUpdater
         $error = null;
         try {
             $buckets = $this->buckets($place);
-            [$series, $retried] = $this->fetchForecast($place, $this->planes($buckets));
-            $count = $this->store($place, $this->estimate($buckets, $series), self::SOURCE);
+            [$series, $retried] = ForecastRetry::fetch(
+                $this->client,
+                $this->clock,
+                $this->retrySeconds,
+                $place,
+                $this->planes($buckets),
+            );
+            $count = $this->store->store($place, $this->estimate($buckets, $series), self::SOURCE);
             $message = sprintf(
                 '%d estimates%s%s',
                 $count,
                 null === $retried ? '' : ', retried after HTTP ' . $retried,
-                $withAuxiliary ? $this->correct($place, $buckets) : '',
+                match ($withAuxiliary) {
+                    true => $this->correct($place, $buckets),
+                    false => '',
+                },
             );
         } catch (HttpClientException|RuntimeException $exception) {
             $error = $exception->getMessage();
         }
 
-        $suffix = '';
-        if ($withAuxiliary) {
-            // Grid signals do not depend on the irradiance: fetched even if Open-Meteo failed, and never fail the run
-            $grid = $this->grid->updateIfDue($place);
-            $suffix = '' === $grid ? '' : ', ' . $grid;
-            // Market value after the grid signals, so new prices count at once; it never fails the run either
-            $suffix .= ', ' . $this->market->update($place);
-            // Daily figures last: they read the estimates just stored; never fail the run either
-            $suffix .= ', ' . $this->daily->updateRecent($place);
-        } else {
-            $suffix = ', auxiliary updates deferred';
-        }
-        if (null === $error) {
-            $run->succeed($count, $this->clock->now(), $message . $suffix);
-        } else {
-            $run->fail($error . $suffix, $this->clock->now());
-        }
+        $suffix = match ($withAuxiliary) {
+            true => $this->auxiliary->update($place),
+            false => ', auxiliary updates deferred',
+        };
+        match (true) {
+            null === $error => $run->succeed($count, $this->clock->now(), $message . $suffix),
+            default => $run->fail($error . $suffix, $this->clock->now()),
+        };
 
         $this->importRuns->save($run);
         $this->dispatcher->dispatch(new ImportFinishedEvent($run));
 
         return $run;
-    }
-
-    /**
-     * One retry after a rate limit (429) or an overloaded service (503): the cron starts on the full quarter hour
-     * together with many others, so the minute limit of the shared IP or the service itself is often exhausted.
-     * The wait reaches into the next minute.
-     *
-     * @param array<string, PlaneOfArray> $planes
-     *
-     * @return array{array<string, array<int, float|null>>, ?int} series and the HTTP status that caused a retry
-     */
-    private function fetchForecast(Place $place, array $planes): array
-    {
-        try {
-            return [$this->client->fetch($planes, $place->latitude, $place->longitude), null];
-        } catch (RetryableException $exception) {
-            if ($this->retrySeconds <= 0) {
-                throw $exception;
-            }
-            $this->clock->sleep($this->retrySeconds);
-
-            return [$this->client->fetch($planes, $place->latitude, $place->longitude), $exception->getCode()];
-        }
     }
 
     /**
@@ -187,53 +154,12 @@ final readonly class IrradianceUpdater
                 $this->satellite->fetch($this->planes($buckets), $place->latitude, $place->longitude),
                 $now->getTimestamp(),
             );
-            $count = $this->store($place, $this->estimate($buckets, $series), self::SOURCE_SATELLITE);
+            $count = $this->store->store($place, $this->estimate($buckets, $series), self::SOURCE_SATELLITE);
         } catch (HttpClientException|RuntimeException $exception) {
             return ', satellite correction failed: ' . $exception->getMessage();
         }
 
         return sprintf(', %d corrected by satellite', $count);
-    }
-
-    /**
-     * @param array<int, array{kw: float, irradiance: float}> $values
-     */
-    private function store(Place $place, array $values, string $source): int
-    {
-        if ([] === $values) {
-            return 0;
-        }
-
-        $timestamps = array_keys($values);
-        $from = new DateTimeImmutable('@' . min($timestamps));
-        $to = new DateTimeImmutable('@' . (max($timestamps) + 1));
-        $existing = $this->estimates->findIndexedBetween($place, $from, $to);
-        $now = $this->clock->now();
-
-        foreach ($values as $timestamp => $value) {
-            $estimate = $existing[$timestamp] ?? null;
-            if (null !== $estimate) {
-                // Measured beats modelled: the forecast never overwrites a satellite correction
-                if (self::SOURCE === $source && self::SOURCE_SATELLITE === $estimate->source) {
-                    continue;
-                }
-                $estimate->update($value['kw'], $value['irradiance'], $source, $now);
-                continue;
-            }
-            $this->entityManager->persist(
-                new GenerationEstimate(
-                    $place,
-                    new DateTimeImmutable('@' . $timestamp),
-                    $value['kw'],
-                    $value['irradiance'],
-                    $source,
-                    $now,
-                ),
-            );
-        }
-        $this->entityManager->flush();
-
-        return count($values);
     }
 
     /** Irradiance only depends on the angles, not on the yield factor */

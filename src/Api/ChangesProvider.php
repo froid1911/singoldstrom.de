@@ -32,7 +32,7 @@ final readonly class ChangesProvider
      */
     public function latest(Place $place): ?array
     {
-        $run = $this->importRuns->findLatestSuccessful(ImportType::Mastr, $place);
+        $run = $this->importRuns->findLatestSuccessful(ImportType::MASTR, $place);
         $changes = $run?->changes();
         if (null === $run || null === $changes) {
             return null;

@@ -57,10 +57,11 @@ final class RlpHeader
             $field = $exact[$cell] ?? null;
             if (null === $field) {
                 foreach ($prefixes as $prefix => $candidate) {
-                    if (str_starts_with($cell, $prefix)) {
-                        $field = $candidate;
-                        break;
+                    if (!str_starts_with($cell, $prefix)) {
+                        continue;
                     }
+                    $field = $candidate;
+                    break;
                 }
             }
             if (null !== $field) {

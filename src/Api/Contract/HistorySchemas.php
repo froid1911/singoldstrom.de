@@ -26,7 +26,7 @@ final class HistorySchemas
                 'renewableShare' => Schema::nullable(Schema::number()),
                 'priceEurMwh' => Schema::nullable(Schema::number()),
                 'pvKw' => Schema::number(),
-                'trafficLight' => Schema::ref('TrafficLightValue', true),
+                'trafficLight' => Schema::nullableRef('TrafficLightValue'),
             ], ['start', 'score', 'renewableShare', 'priceEurMwh', 'pvKw', 'trafficLight']),
             'BestTimeDay' => Schema::object([
                 'date' => Schema::string(),
@@ -64,7 +64,7 @@ final class HistorySchemas
                 'days' => Schema::integer(),
             ], ['month', 'energyKwh', 'valueEur', 'negativeHours', 'negativeEnergyKwh', 'days']),
             'Market' => Schema::object([
-                'today' => Schema::ref('MarketDay', true),
+                'today' => Schema::nullableRef('MarketDay'),
                 'days' => Schema::array(Schema::ref('MarketDay')),
                 'months' => Schema::array(Schema::ref('MarketMonth')),
                 'updatedAt' => Schema::nullable(Schema::string()),
@@ -76,7 +76,7 @@ final class HistorySchemas
                 'corrected' => Schema::boolean(),
             ], ['day', 'energyKwh', 'corrected']),
             'Records' => Schema::object([
-                'bestDay' => Schema::ref('RecordDay', true),
+                'bestDay' => Schema::nullableRef('RecordDay'),
                 'peak' => Schema::nullable(Schema::object([
                     'day' => Schema::string(),
                     'kw' => Schema::number(),
@@ -197,8 +197,8 @@ final class HistorySchemas
                 'degreeDays' => Schema::number(),
             ], ['date', 'meanC', 'minC', 'maxC', 'copFloor', 'copRadiator', 'degreeDays']),
             'HeatPump' => Schema::object([
-                'today' => Schema::ref('HeatPumpDay', true),
-                'tomorrow' => Schema::ref('HeatPumpDay', true),
+                'today' => Schema::nullableRef('HeatPumpDay'),
+                'tomorrow' => Schema::nullableRef('HeatPumpDay'),
                 'monthToDate' => Schema::nullable(Schema::object([
                     'from' => Schema::string(),
                     'to' => Schema::string(),

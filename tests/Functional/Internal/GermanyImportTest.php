@@ -33,12 +33,14 @@ final class GermanyImportTest extends WebTestCase
         bool $auth = true,
     ): void {
         $server = ['CONTENT_TYPE' => str_contains($path, 'charging') ? 'application/json' : 'application/x-ndjson'];
-        if ($auth) {
-            $server['HTTP_AUTHORIZATION'] = 'Bearer test-import-token';
-        }
-        if ($gzip) {
-            $server['HTTP_CONTENT_ENCODING'] = 'gzip';
-        }
+        $server += match ($auth) {
+            true => ['HTTP_AUTHORIZATION' => 'Bearer test-import-token'],
+            false => [],
+        };
+        $server += match ($gzip) {
+            true => ['HTTP_CONTENT_ENCODING' => 'gzip'],
+            false => [],
+        };
         $url = match ($path) {
             'mastr-germany' => '/api/internal/source/mastr/sync?mode=aggregate'
                 . ('' === $query ? '' : '&' . ltrim($query, '?')),
@@ -148,7 +150,7 @@ final class GermanyImportTest extends WebTestCase
 
         $runs = static::getContainer()->get(ImportRunRepository::class);
         static::assertInstanceOf(ImportRunRepository::class, $runs);
-        $run = $runs->findLatest(ImportType::Mastr);
+        $run = $runs->findLatest(ImportType::MASTR);
         static::assertInstanceOf(ImportRun::class, $run);
         static::assertSame(ImportStatus::Success, $run->status);
         static::assertSame(3, $run->rowCount);
@@ -220,7 +222,7 @@ final class GermanyImportTest extends WebTestCase
 
         $runs = static::getContainer()->get(ImportRunRepository::class);
         static::assertInstanceOf(ImportRunRepository::class, $runs);
-        $run = $runs->findLatest(ImportType::Mastr);
+        $run = $runs->findLatest(ImportType::MASTR);
         static::assertInstanceOf(ImportRun::class, $run);
         static::assertSame(ImportStatus::Failed, $run->status);
     }
@@ -255,7 +257,7 @@ final class GermanyImportTest extends WebTestCase
 
         $runs = static::getContainer()->get(ImportRunRepository::class);
         static::assertInstanceOf(ImportRunRepository::class, $runs);
-        $run = $runs->findLatest(ImportType::Charging);
+        $run = $runs->findLatest(ImportType::CHARGING);
         static::assertInstanceOf(ImportRun::class, $run);
         static::assertSame(ImportStatus::Success, $run->status);
         static::assertSame(3, $run->rowCount);
@@ -311,7 +313,7 @@ final class GermanyImportTest extends WebTestCase
 
             $em = self::em();
             static::assertSame(2, $em->getRepository(\App\Entity\NationalChargingStation::class)->count([]));
-            $run = $em->getRepository(ImportRun::class)->findOneBy(['type' => ImportType::Charging]);
+            $run = $em->getRepository(ImportRun::class)->findOneBy(['type' => ImportType::CHARGING]);
             static::assertInstanceOf(ImportRun::class, $run);
             static::assertSame(ImportStatus::Success, $run->status);
             static::assertSame(2, $run->rowCount);

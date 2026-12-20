@@ -30,7 +30,7 @@ final readonly class SatelliteSource implements DataSource
                 license: 'CC BY 4.0 (Open-Meteo)',
             ),
             priority: 60,
-            catalog: new SourceCatalogMeta(importKey: ImportType::Irradiance),
+            catalog: new SourceCatalogMeta(importKey: ImportType::IRRADIANCE),
             capabilities: new SourceCapabilities(delivery: SourceDelivery::Cron, cadence: SourceCadence::Minutes15),
         );
     }

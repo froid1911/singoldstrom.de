@@ -125,7 +125,7 @@ final class ContextApiTest extends ApiTestCase
             $row->update('x', $share, $fetchedAt);
             $em->persist($row);
         }
-        $run = new ImportRun(ImportType::EvShare, $fetchedAt);
+        $run = new ImportRun(ImportType::EV_SHARE, $fetchedAt);
         $run->succeed(3, $fetchedAt);
         $em->persist($run);
         $em->flush();

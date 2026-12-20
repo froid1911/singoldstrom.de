@@ -43,12 +43,12 @@ final readonly class WeatherUpdater
     public function updateIfDue(Place $place, bool $withArchive = true): ?ImportRun
     {
         $now = $this->clock->now();
-        $lastAt = $this->importRuns->findLatestSuccessful(ImportType::Weather, $place)?->finishedAt;
+        $lastAt = $this->importRuns->findLatestSuccessful(ImportType::WEATHER, $place)?->finishedAt;
         if (null !== $lastAt && ($now->getTimestamp() - $lastAt->getTimestamp()) < ($this->intervalMinutes * 60)) {
             return null;
         }
 
-        $run = new ImportRun(ImportType::Weather, $now, $place);
+        $run = new ImportRun(ImportType::WEATHER, $now, $place);
         $this->importRuns->save($run);
         try {
             $forecast = $this->rows->upsert(
@@ -57,16 +57,17 @@ final readonly class WeatherUpdater
                 WeatherHourRepository::FORECAST,
                 $now,
             );
-            $archive = $withArchive ? $this->backfill($place, $now) : 0;
+            $archive = match ($withArchive) {
+                true => $this->backfill($place, $now),
+                false => 0,
+            };
             $run->succeed(
                 $forecast + $archive,
                 $this->clock->now(),
-                sprintf(
-                    '%d forecast hours, %d archive hours%s',
-                    $forecast,
-                    $archive,
-                    $withArchive ? '' : ', archive deferred',
-                ),
+                sprintf('%d forecast hours, %d archive hours%s', $forecast, $archive, match ($withArchive) {
+                    true => '',
+                    false => ', archive deferred',
+                }),
             );
         } catch (Throwable $exception) {
             // Database errors too: the run must never stay "running"

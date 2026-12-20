@@ -37,7 +37,7 @@ final readonly class MastrSource implements DataSource
             ),
             priority: 100,
             statusLabelOverride: 'Anlagen (Marktstammdatenregister)',
-            importType: ImportType::Mastr,
+            importType: ImportType::MASTR,
             statusKind: SourceStatusKind::Import,
             importPolicy: new SourceImportPolicy(
                 SourceFreshness::ImportDays,
@@ -48,7 +48,7 @@ final readonly class MastrSource implements DataSource
             metaImportPlace: true,
             metaImportPlaceFallback: true,
             catalog: new SourceCatalogMeta(
-                importKey: ImportType::Mastr,
+                importKey: ImportType::MASTR,
                 modified: true,
                 dataStatusLabel: 'Anlagen',
                 dataStatusFormat: SourceDataStatusFormat::Date,

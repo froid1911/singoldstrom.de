@@ -35,7 +35,7 @@ final readonly class ChargingImporter
      */
     public function import(array $payload, Place $place): ImportRun
     {
-        $run = new ImportRun(ImportType::Charging, $this->clock->now(), $place);
+        $run = new ImportRun(ImportType::CHARGING, $this->clock->now(), $place);
         $this->importRuns->save($run);
 
         try {

@@ -10,10 +10,10 @@ namespace App\Enum;
  */
 final class ImportType
 {
-    public const string Mastr = 'mastr';
-    public const string Charging = 'charging';
-    public const string Irradiance = 'irradiance';
-    public const string EvShare = 'ev-share';
-    public const string Weather = 'weather';
-    public const string ReferenceYear = 'reference-year';
+    public const string MASTR = 'mastr';
+    public const string CHARGING = 'charging';
+    public const string IRRADIANCE = 'irradiance';
+    public const string EV_SHARE = 'ev-share';
+    public const string WEATHER = 'weather';
+    public const string REFERENCE_YEAR = 'reference-year';
 }

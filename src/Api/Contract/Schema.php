@@ -58,14 +58,17 @@ final class Schema
     /**
      * @return array<string, mixed>
      */
-    public static function ref(string $name, bool $nullable = false): array
+    public static function ref(string $name): array
     {
-        $schema = ['$ref' => '#/components/schemas/' . $name];
-        if (!$nullable) {
-            return $schema;
-        }
+        return ['$ref' => '#/components/schemas/' . $name];
+    }
 
-        return ['allOf' => [$schema], 'nullable' => true];
+    /**
+     * @return array<string, mixed>
+     */
+    public static function nullableRef(string $name): array
+    {
+        return ['allOf' => [self::ref($name)], 'nullable' => true];
     }
 
     /**

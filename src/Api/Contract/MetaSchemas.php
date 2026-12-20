@@ -16,7 +16,7 @@ final class MetaSchemas
     {
         return [
             'Meta' => Schema::object([
-                'co2' => Schema::ref('Co2Meta', true),
+                'co2' => Schema::nullableRef('Co2Meta'),
                 'place' => Schema::ref('PlaceInfo'),
                 'sources' => Schema::array(Schema::ref('SourceEntry')),
                 'equivalents' => Schema::array(Schema::ref('Equivalent')),
@@ -35,7 +35,7 @@ final class MetaSchemas
                     'greenThreshold' => Schema::number(),
                     'fallbackShare' => Schema::number(),
                     'location' => Schema::ref('MapCenter'),
-                    'consumption' => Schema::ref('ConsumptionAssumptions', true),
+                    'consumption' => Schema::nullableRef('ConsumptionAssumptions'),
                     'bestTimes' => Schema::object([
                         'weightRenewable' => Schema::number(),
                         'weightPrice' => Schema::number(),
@@ -86,7 +86,7 @@ final class MetaSchemas
                 'consumptionKw' => Schema::array(Schema::number()),
                 'consumptionMwh' => Schema::number(),
                 'consumptionSource' => Schema::ref('ScenarioConsumptionSource'),
-                'consumptionInfo' => Schema::ref('ScenarioConsumptionInfo', true),
+                'consumptionInfo' => Schema::nullableRef('ScenarioConsumptionInfo'),
                 'current' => Schema::object([
                     'pvKwp' => Schema::number(),
                     'pvUnits' => Schema::integer(),

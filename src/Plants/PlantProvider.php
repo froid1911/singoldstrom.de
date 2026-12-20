@@ -97,7 +97,8 @@ final readonly class PlantProvider
         foreach ($this->units($place) as [$unit, $kind, $kw, $kwh, $municipal]) {
             $decision = $this->decide($unit, $kind);
             if ($decision->point) {
-                $points[] = $this->plant($unit, $kind, $kw, $kwh, $municipal, $decision->showName);
+                $name = $decision->showName ? $unit->operatorName : null;
+                $points[] = $this->plant($unit, $kind, $kw, $kwh, $municipal, $name);
                 continue;
             }
             if (!$decision->aggregated) {
@@ -250,7 +251,7 @@ final readonly class PlantProvider
         float $kw,
         ?float $kwh,
         bool $municipal,
-        bool $showName,
+        ?string $name,
     ): array {
         return [
             'id' => $unit->mastrNumber,
@@ -260,7 +261,7 @@ final readonly class PlantProvider
             'kw' => round($kw, 1),
             'kwh' => null === $kwh ? null : round($kwh, 1),
             'commissioned' => self::month($unit->commissionedAt),
-            'name' => $showName ? $unit->operatorName : null,
+            'name' => $name,
             'municipal' => $municipal,
         ];
     }

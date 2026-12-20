@@ -128,7 +128,7 @@ final class CronTest extends EstimationTestCase
 
         $run = self::em()
             ->getRepository(ImportRun::class)
-            ->findOneBy(['type' => ImportType::Irradiance], ['id' => 'DESC']);
+            ->findOneBy(['type' => ImportType::IRRADIANCE], ['id' => 'DESC']);
         static::assertInstanceOf(ImportRun::class, $run);
         static::assertSame(ImportStatus::Failed, $run->status);
     }
@@ -326,7 +326,7 @@ final class CronTest extends EstimationTestCase
     {
         $run = self::em()
             ->getRepository(ImportRun::class)
-            ->findOneBy(['type' => ImportType::Irradiance], ['id' => 'DESC']);
+            ->findOneBy(['type' => ImportType::IRRADIANCE], ['id' => 'DESC']);
         static::assertInstanceOf(ImportRun::class, $run);
 
         return $run;
@@ -388,7 +388,7 @@ final class CronTest extends EstimationTestCase
         $em->persist(new OrientationBucket($deferred, 0, 30, 1.0, 100.0, 1));
         $em->persist(new OrientationBucket($unchanged, 0, 30, 1.0, 100.0, 1));
         $deferredRun = new ImportRun(
-            ImportType::Irradiance,
+            ImportType::IRRADIANCE,
             new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
             $deferred,
         );
@@ -399,7 +399,7 @@ final class CronTest extends EstimationTestCase
         );
         $em->persist($deferredRun);
         $unchangedRun = new ImportRun(
-            ImportType::Irradiance,
+            ImportType::IRRADIANCE,
             new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
             $unchanged,
         );
@@ -415,11 +415,11 @@ final class CronTest extends EstimationTestCase
         static::assertResponseIsSuccessful();
 
         $runs = self::em()->getRepository(ImportRun::class);
-        $latestDeferred = $runs->findOneBy(['type' => ImportType::Irradiance, 'place' => $deferred], ['id' => 'DESC']);
+        $latestDeferred = $runs->findOneBy(['type' => ImportType::IRRADIANCE, 'place' => $deferred], ['id' => 'DESC']);
         static::assertInstanceOf(ImportRun::class, $latestDeferred);
         static::assertStringNotContainsString('auxiliary updates deferred', (string) $latestDeferred->message);
         static::assertStringContainsString('daily figures updated', (string) $latestDeferred->message);
-        $latestUnchanged = $runs->findOneBy(['type' => ImportType::Irradiance, 'place' => $unchanged], [
+        $latestUnchanged = $runs->findOneBy(['type' => ImportType::IRRADIANCE, 'place' => $unchanged], [
             'id' => 'DESC',
         ]);
         static::assertInstanceOf(ImportRun::class, $latestUnchanged);
@@ -440,7 +440,7 @@ final class CronTest extends EstimationTestCase
         $data = json_decode((string) $client->getResponse()->getContent(), true);
         static::assertIsArray($data);
         static::assertSame('success', $data['status']);
-        $weather = self::em()->getRepository(ImportRun::class)->findOneBy(['type' => ImportType::Weather]);
+        $weather = self::em()->getRepository(ImportRun::class)->findOneBy(['type' => ImportType::WEATHER]);
         static::assertInstanceOf(ImportRun::class, $weather);
         static::assertSame(ImportStatus::Failed, $weather->status);
     }

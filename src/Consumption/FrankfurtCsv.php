@@ -35,11 +35,17 @@ final class FrankfurtCsv
             $cell = trim(str_replace("\u{FEFF}", '', $cell));
             if ('Jahr' === $cell) {
                 $map['year'] = $index;
-            } elseif ('Haushalte' === $cell) {
+                continue;
+            }
+            if ('Haushalte' === $cell) {
                 $map['households'] = $index;
-            } elseif ('insgesamt' === $cell) {
+                continue;
+            }
+            if ('insgesamt' === $cell) {
                 $map['total'] = $index;
-            } elseif ('Gewerbe' === $cell) {
+                continue;
+            }
+            if ('Gewerbe' === $cell) {
                 $map['commercial'] = $index;
             }
         }

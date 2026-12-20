@@ -16,7 +16,7 @@ final class ImportRunTest extends TestCase
 {
     public function testLifecycle(): void
     {
-        $run = new ImportRun(ImportType::Mastr, new DateTimeImmutable('2026-12-13 03:00'));
+        $run = new ImportRun(ImportType::MASTR, new DateTimeImmutable('2026-12-13 03:00'));
         static::assertSame(ImportStatus::Running, $run->status);
 
         $run->succeed(42, new DateTimeImmutable('2026-12-13 03:01'), 'ok');
@@ -47,7 +47,7 @@ final class ImportRunTest extends TestCase
 
     public function testChangesAreStoredOnSuccess(): void
     {
-        $run = new ImportRun(ImportType::Mastr, new DateTimeImmutable('2026-12-17 03:00'));
+        $run = new ImportRun(ImportType::MASTR, new DateTimeImmutable('2026-12-17 03:00'));
         static::assertNull($run->changes());
 
         $run->succeed(10, new DateTimeImmutable('2026-12-17 03:01'), 'ok', self::changes());
@@ -57,7 +57,7 @@ final class ImportRunTest extends TestCase
 
     public function testSucceedWithoutChangesKeepsNull(): void
     {
-        $run = new ImportRun(ImportType::Mastr, new DateTimeImmutable('2026-12-17 03:00'));
+        $run = new ImportRun(ImportType::MASTR, new DateTimeImmutable('2026-12-17 03:00'));
         $run->succeed(10, new DateTimeImmutable('2026-12-17 03:01'));
 
         static::assertNull($run->changes());
@@ -78,7 +78,7 @@ final class ImportRunTest extends TestCase
 
     public function testBrokenStoredChangesReadAsNull(): void
     {
-        $run = new ImportRun(ImportType::Mastr, new DateTimeImmutable('2026-12-17 03:00'));
+        $run = new ImportRun(ImportType::MASTR, new DateTimeImmutable('2026-12-17 03:00'));
         new ReflectionProperty(ImportRun::class, 'changes')->setValue($run, ['pvAdded' => 'kaputt']);
 
         static::assertNull($run->changes());

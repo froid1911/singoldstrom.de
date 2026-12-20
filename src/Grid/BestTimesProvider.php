@@ -63,8 +63,8 @@ final readonly class BestTimesProvider
 
         return BestTimesDto::fromArray([
             'days' => [
-                $this->day($today, $todayHours, $lights, $pvPeak, $this->time->now(), false),
-                $this->day($tomorrow, $tomorrowHours, [], $pvPeak, null, true),
+                $this->day($today, $todayHours, $lights, $pvPeak, $this->time->now()),
+                $this->day($tomorrow, $tomorrowHours, [], $pvPeak, null),
             ],
             'updatedAt' => null === $latest ? null : $this->time->format($latest),
             'attribution' => self::ATTRIBUTION,
@@ -100,10 +100,9 @@ final readonly class BestTimesProvider
         array $lights,
         float $pvPeak,
         ?DateTimeImmutable $notBefore,
-        bool $mayBePending,
     ): array {
         $hasPrice = [] !== array_filter($hours, static fn(array $hour): bool => null !== $hour['price']);
-        if ($mayBePending && !$hasPrice) {
+        if (null === $notBefore && !$hasPrice) {
             return [
                 'date' => $day->format('Y-m-d'),
                 'pending' => true,

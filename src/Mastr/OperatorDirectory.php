@@ -72,11 +72,13 @@ final readonly class OperatorDirectory
             $operator = $found[$number] ?? null;
             if (null === $operator) {
                 $result->increment('municipalOperatorUnknown');
-            } elseif ($operator['naturalPerson']) {
-                $result->increment('municipalOperatorIsPerson');
-            } else {
-                $confirmed[$number] = true;
+                continue;
             }
+            if ($operator['naturalPerson']) {
+                $result->increment('municipalOperatorIsPerson');
+                continue;
+            }
+            $confirmed[$number] = true;
         }
 
         return $confirmed;

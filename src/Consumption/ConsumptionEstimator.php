@@ -166,7 +166,7 @@ final class ConsumptionEstimator
     /** 1 / (sum of all raw quarter hour values of the year); computed once per profile and year */
     private function normalisation(string $profile, int $year, ?string $state, bool $bavarianAssumption): float
     {
-        $key = $profile . '/' . $year . '/' . ($state ?? '') . '/' . ($bavarianAssumption ? '1' : '0');
+        $key = $profile . '/' . $year . '/' . ($state ?? '') . '/' . (int) $bavarianAssumption;
         $cached = $this->normalisation[$key] ?? null;
         if (null !== $cached) {
             return $cached;

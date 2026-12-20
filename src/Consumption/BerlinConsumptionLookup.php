@@ -25,7 +25,10 @@ final class BerlinConsumptionLookup
             return null === $row ? null : self::summary([$row]);
         }
         if (PlaceKind::District === $place->kind) {
-            $row = BerlinConsumptionRows::row($cached['bezirke'] ?? null, $place->district ?? $place->name, true);
+            $row = BerlinConsumptionRows::rowCaseInsensitive(
+                $cached['bezirke'] ?? null,
+                $place->district ?? $place->name,
+            );
 
             return null === $row ? null : self::summary([$row]);
         }

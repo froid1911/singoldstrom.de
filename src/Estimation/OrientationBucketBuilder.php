@@ -29,7 +29,7 @@ final readonly class OrientationBucketBuilder
     public function onImportFinished(ImportFinishedEvent $event): void
     {
         if (
-            ImportType::Mastr === $event->run->type
+            ImportType::MASTR === $event->run->type
             && ImportStatus::Success === $event->run->status
             && null !== $event->run->place
         ) {

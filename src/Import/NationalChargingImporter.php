@@ -42,14 +42,14 @@ final readonly class NationalChargingImporter
             }
             $this->store->insert($records, $this->clock->now()->format('Y-m-d H:i:s'));
         } catch (ImportRejectedException $exception) {
-            $this->recordRun(false, 0, $exception->getMessage());
+            $this->recordFailure($exception->getMessage());
 
             return ['status' => 'failed', 'rowCount' => 0, 'message' => $exception->getMessage()];
         }
 
         $message = sprintf('chunk %d/%d: %d stations', $chunk + 1, $chunks, count($records));
         if (($chunk + 1) >= $chunks) {
-            $this->recordRun(true, $total, sprintf('%d charging stations', $total));
+            $this->recordSuccess($total, sprintf('%d charging stations', $total));
         }
 
         return ['status' => 'success', 'rowCount' => count($records), 'message' => $message];
@@ -108,14 +108,22 @@ final readonly class NationalChargingImporter
         }
     }
 
-    private function recordRun(bool $success, int $total, string $message): void
+    private function recordFailure(string $message): void
     {
-        $run = new ImportRun(ImportType::Charging, $this->clock->now());
-        if ($success) {
-            $run->succeed($total, $this->clock->now(), $message);
-        } else {
-            $run->fail($message, $this->clock->now());
-        }
+        $run = new ImportRun(ImportType::CHARGING, $this->clock->now());
+        $run->fail($message, $this->clock->now());
+        $this->saveRun($run);
+    }
+
+    private function recordSuccess(int $total, string $message): void
+    {
+        $run = new ImportRun(ImportType::CHARGING, $this->clock->now());
+        $run->succeed($total, $this->clock->now(), $message);
+        $this->saveRun($run);
+    }
+
+    private function saveRun(ImportRun $run): void
+    {
         $this->importRuns->save($run);
         $this->dispatcher->dispatch(new ImportFinishedEvent($run));
     }

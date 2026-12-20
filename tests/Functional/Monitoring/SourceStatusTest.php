@@ -43,9 +43,12 @@ final class SourceStatusTest extends WebTestCase
         $run = new ImportRun(
             $type,
             $at->modify('-1 minute'),
-            ImportType::EvShare === $type ? null : self::defaultPlace(),
+            ImportType::EV_SHARE === $type ? null : self::defaultPlace(),
         );
-        $ok ? $run->succeed(1, $at, $message) : $run->fail($message, $at);
+        match ($ok) {
+            true => $run->succeed(1, $at, $message),
+            false => $run->fail($message, $at),
+        };
         self::em()->persist($run);
         self::em()->flush();
     }
@@ -90,7 +93,7 @@ final class SourceStatusTest extends WebTestCase
         static::assertInstanceOf(Place::class, $berlin);
 
         $at = new DateTimeImmutable('2026-12-14 02:00 UTC');
-        foreach ([ImportType::Mastr, ImportType::Charging] as $type) {
+        foreach ([ImportType::MASTR, ImportType::CHARGING] as $type) {
             $run = new ImportRun($type, $at->modify('-1 minute'));
             $run->succeed(1, $at, 'nationwide');
             self::em()->persist($run);
@@ -109,11 +112,11 @@ final class SourceStatusTest extends WebTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        self::saveRun(ImportType::Mastr, '2026-12-14 02:00 UTC'); // 3 days → green
-        self::saveRun(ImportType::Charging, '2026-12-07 03:00 UTC'); // 10 days → yellow
-        self::saveRun(ImportType::Irradiance, '2026-12-17 10:20 UTC'); // 40 min → yellow
-        self::saveRun(ImportType::EvShare, '2026-06-01 04:00 UTC'); // > 120 days → red
-        self::saveRun(ImportType::Weather, '2026-12-17 08:30 UTC'); // 2.5 h → yellow
+        self::saveRun(ImportType::MASTR, '2026-12-14 02:00 UTC'); // 3 days → green
+        self::saveRun(ImportType::CHARGING, '2026-12-07 03:00 UTC'); // 10 days → yellow
+        self::saveRun(ImportType::IRRADIANCE, '2026-12-17 10:20 UTC'); // 40 min → yellow
+        self::saveRun(ImportType::EV_SHARE, '2026-06-01 04:00 UTC'); // > 120 days → red
+        self::saveRun(ImportType::WEATHER, '2026-12-17 08:30 UTC'); // 2.5 h → yellow
 
         static::assertSame(
             [
@@ -133,10 +136,10 @@ final class SourceStatusTest extends WebTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        self::saveRun(ImportType::Mastr, '2026-12-14 02:00 UTC');
-        self::saveRun(ImportType::Mastr, '2026-12-16 02:00 UTC', ok: false);
-        self::saveRun(ImportType::Irradiance, '2026-12-17 10:45 UTC');
-        self::saveRun(ImportType::Irradiance, '2026-12-17 11:00 UTC', ok: false);
+        self::saveRun(ImportType::MASTR, '2026-12-14 02:00 UTC');
+        self::saveRun(ImportType::MASTR, '2026-12-16 02:00 UTC', ok: false);
+        self::saveRun(ImportType::IRRADIANCE, '2026-12-17 10:45 UTC');
+        self::saveRun(ImportType::IRRADIANCE, '2026-12-17 11:00 UTC', ok: false);
 
         $levels = self::levels();
         static::assertSame('red', $levels['mastr']);
@@ -150,7 +153,7 @@ final class SourceStatusTest extends WebTestCase
         $client = static::createClient();
         $client->disableReboot();
         self::saveRun(
-            ImportType::Mastr,
+            ImportType::MASTR,
             '2026-12-16 02:00 UTC',
             ok: false,
             message: 'PDOException in /var/www/html/src/X.php token=secret https://internal.example',
@@ -173,8 +176,8 @@ final class SourceStatusTest extends WebTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        self::saveRun(ImportType::Mastr, '2026-11-01 02:00 UTC'); // red
-        self::saveRun(ImportType::Irradiance, '2026-12-17 10:50 UTC'); // green
+        self::saveRun(ImportType::MASTR, '2026-11-01 02:00 UTC'); // red
+        self::saveRun(ImportType::IRRADIANCE, '2026-12-17 10:50 UTC'); // green
 
         $health = static::getContainer()->get(DataHealth::class);
         static::assertInstanceOf(DataHealth::class, $health);

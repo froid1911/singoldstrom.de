@@ -35,10 +35,10 @@ final readonly class EvShareSource implements DataSource
             priority: 40,
             catalogKeyOverride: 'kba',
             statusLabelOverride: 'E-Auto-Anteil (Kraftfahrt-Bundesamt)',
-            importType: ImportType::EvShare,
+            importType: ImportType::EV_SHARE,
             statusKind: SourceStatusKind::EvShare,
             metaImport: true,
-            catalog: new SourceCatalogMeta(importKey: ImportType::EvShare),
+            catalog: new SourceCatalogMeta(importKey: ImportType::EV_SHARE),
             capabilities: new SourceCapabilities(delivery: SourceDelivery::Cron, cadence: SourceCadence::Quarterly),
             healthPolicy: new SourceHealthPolicy('E-Auto-Daten', SourceHealthKind::EvShare, priority: 60),
         );

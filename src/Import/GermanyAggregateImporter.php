@@ -64,7 +64,7 @@ final readonly class GermanyAggregateImporter
     private function importHandle($handle, int $chunk, int $chunks, ?int $total): ImportRun
     {
         $isLast = ($chunk + 1) >= $chunks;
-        $run = new ImportRun(ImportType::Mastr, $this->clock->now());
+        $run = new ImportRun(ImportType::MASTR, $this->clock->now());
         if ($isLast) {
             $this->importRuns->save($run);
         }

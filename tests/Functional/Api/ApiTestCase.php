@@ -24,12 +24,18 @@ abstract class ApiTestCase extends EstimationTestCase
         $this->client = static::createClient();
         $this->client->disableReboot();
         self::importMastrFixture();
-        if ($withEstimates) {
-            self::mockOpenMeteo();
-            $updater = static::getContainer()->get(IrradianceUpdater::class);
-            static::assertInstanceOf(IrradianceUpdater::class, $updater);
-            $updater->update(self::defaultPlace());
-        }
+        match ($withEstimates) {
+            true => $this->updateEstimates(),
+            false => null,
+        };
+    }
+
+    private function updateEstimates(): void
+    {
+        self::mockOpenMeteo();
+        $updater = static::getContainer()->get(IrradianceUpdater::class);
+        static::assertInstanceOf(IrradianceUpdater::class, $updater);
+        $updater->update(self::defaultPlace());
     }
 
     /**

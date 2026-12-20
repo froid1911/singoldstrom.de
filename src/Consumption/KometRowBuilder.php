@@ -41,7 +41,8 @@ final class KometRowBuilder
             $commercial = $total * 0.65;
             $municipal = $total * 0.05;
             $sectorSum = $total;
-        } elseif ($total > 0) {
+        }
+        if ($total > 0 && $sectorSum > 0 && $sectorSum !== $total) {
             $factor = $total / $sectorSum;
             $households *= $factor;
             $commercial *= $factor;

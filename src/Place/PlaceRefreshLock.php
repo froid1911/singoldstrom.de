@@ -69,7 +69,7 @@ final readonly class PlaceRefreshLock
      */
     public function isFresh(Place $place): bool
     {
-        $state = $this->importRuns->latestState(ImportType::Irradiance, $place);
+        $state = $this->importRuns->latestState(ImportType::IRRADIANCE, $place);
         if (null === $state || ImportStatus::Success->value !== $state['status'] || $state['rowCount'] <= 0) {
             return false;
         }
@@ -80,7 +80,7 @@ final readonly class PlaceRefreshLock
 
     public function recentlyFailed(Place $place): bool
     {
-        $state = $this->importRuns->latestState(ImportType::Irradiance, $place);
+        $state = $this->importRuns->latestState(ImportType::IRRADIANCE, $place);
         if (null === $state || ImportStatus::Failed->value !== $state['status']) {
             return false;
         }

@@ -51,7 +51,7 @@ final readonly class EvShareUpdater
     public function update(): ImportRun
     {
         $now = $this->clock->now();
-        $run = new ImportRun(ImportType::EvShare, $now);
+        $run = new ImportRun(ImportType::EV_SHARE, $now);
         $this->importRuns->save($run);
 
         try {
@@ -141,7 +141,9 @@ final readonly class EvShareUpdater
             $name = $names[$municipality['ags']] ?? null;
             if (null === $name) {
                 $warnings[] = sprintf('no rows for %s', $municipality['ags']);
-            } elseif ($name !== $municipality['name']) {
+                continue;
+            }
+            if ($name !== $municipality['name']) {
                 $warnings[] = sprintf('%s is "%s", expected "%s"', $municipality['ags'], $name, $municipality['name']);
             }
         }

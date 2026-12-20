@@ -72,13 +72,10 @@ final class PhpDtoGenerator
             if (!is_string($property)) {
                 continue;
             }
-            $lines[] = self::property(
-                $property,
-                Schema::asSchema($propertySchema),
-                in_array($property, $required, true),
-                $schemas,
-                $dtoSchemas,
-            );
+            $schema = Schema::asSchema($propertySchema);
+            $lines[] = in_array($property, $required, true)
+                ? self::requiredProperty($property, $schema, $schemas, $dtoSchemas)
+                : self::optionalProperty($property, $schema, $schemas, $dtoSchemas);
         }
         $lines[] = '';
         $lines[] = '    /**';
@@ -104,23 +101,24 @@ final class PhpDtoGenerator
      * @param array<string, array<string, mixed>> $schemas
      * @param array<string, true> $dtoSchemas
      */
-    private static function property(
-        string $property,
-        array $schema,
-        bool $required,
-        array $schemas,
-        array $dtoSchemas,
-    ): string {
+    private static function requiredProperty(string $property, array $schema, array $schemas, array $dtoSchemas): string
+    {
         $type = PhpDtoTypeResolver::propertyType($schema, $schemas, $dtoSchemas);
-        $nullable = !$required || true === ($schema['nullable'] ?? false);
-        if ('mixed' === $type) {
-            $default = $required ? '' : ' = null';
-            $declaration = 'mixed';
-        } else {
-            $declaration = ($nullable ? '?' : '') . $type;
-            $default = $required ? '' : ' = null';
-        }
+        $declaration = 'mixed' === $type || true !== ($schema['nullable'] ?? false) ? $type : '?' . $type;
 
-        return '    public ' . $declaration . ' $' . $property . $default . ';';
+        return '    public ' . $declaration . ' $' . $property . ';';
+    }
+
+    /**
+     * @param array<string, mixed> $schema
+     * @param array<string, array<string, mixed>> $schemas
+     * @param array<string, true> $dtoSchemas
+     */
+    private static function optionalProperty(string $property, array $schema, array $schemas, array $dtoSchemas): string
+    {
+        $type = PhpDtoTypeResolver::propertyType($schema, $schemas, $dtoSchemas);
+        $declaration = 'mixed' === $type ? 'mixed' : '?' . $type;
+
+        return '    public ' . $declaration . ' $' . $property . ' = null;';
     }
 }

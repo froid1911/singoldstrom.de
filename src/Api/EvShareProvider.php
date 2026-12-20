@@ -37,7 +37,7 @@ final readonly class EvShareProvider
             $points[$row->ags][] = ['period' => $row->period->format('Y-m'), 'share' => $row->sharePercent];
             $names[$row->ags] = $row->municipality;
         }
-        $run = $this->importRuns->findLatestSuccessful(ImportType::EvShare);
+        $run = $this->importRuns->findLatestSuccessful(ImportType::EV_SHARE);
         $fetchedAt = $run->finishedAt ?? $run->startedAt ?? $this->rows->latestFetchedAt();
 
         [$series, $primaryAgs] = match (true) {

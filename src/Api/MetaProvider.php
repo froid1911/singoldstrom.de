@@ -55,11 +55,11 @@ final readonly class MetaProvider
             if (null === $source->importType) {
                 continue;
             }
-            $imports[$source->key] = $this->run(
-                $source->importType,
-                $source->metaImportPlace ? $place : null,
-                $source->metaImportPlaceFallback,
-            );
+            $imports[$source->key] = match (true) {
+                !$source->metaImportPlace => $this->runGlobal($source->importType),
+                $source->metaImportPlaceFallback => $this->runPlaceWithFallback($source->importType, $place),
+                default => $this->runPlace($source->importType, $place),
+            };
         }
 
         return MetaDto::fromArray([
@@ -91,16 +91,38 @@ final readonly class MetaProvider
     /**
      * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
      */
-    private function run(string $type, ?Place $place = null, bool $fallbackGlobal = false): array
+    private function runGlobal(string $type): array
     {
-        if (null !== $place && $fallbackGlobal) {
-            $latest = $this->importRuns->findLatestForPlace($type, $place);
-            $success = $this->importRuns->findLatestSuccessfulForPlace($type, $place);
-        } else {
-            $latest = $this->importRuns->findLatest($type, $place);
-            $success = $this->importRuns->findLatestSuccessful($type, $place);
-        }
+        return $this->runResult($this->importRuns->findLatest($type), $this->importRuns->findLatestSuccessful($type));
+    }
 
+    /**
+     * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
+     */
+    private function runPlace(string $type, Place $place): array
+    {
+        return $this->runResult(
+            $this->importRuns->findLatest($type, $place),
+            $this->importRuns->findLatestSuccessful($type, $place),
+        );
+    }
+
+    /**
+     * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
+     */
+    private function runPlaceWithFallback(string $type, Place $place): array
+    {
+        return $this->runResult(
+            $this->importRuns->findLatestForPlace($type, $place),
+            $this->importRuns->findLatestSuccessfulForPlace($type, $place),
+        );
+    }
+
+    /**
+     * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
+     */
+    private function runResult(?ImportRun $latest, ?ImportRun $success): array
+    {
         return [
             'lastSuccessAt' => $this->date($success),
             'lastRunAt' => $this->date($latest),

@@ -49,10 +49,10 @@ final class GermanyApiTest extends ApiTestCase
         $now = new DateTimeImmutable(self::NOW);
         $place = self::resolver()->findOrCreate('10317');
         static::assertInstanceOf(Place::class, $place);
-        $mastrRun = new ImportRun(ImportType::Mastr, $now);
+        $mastrRun = new ImportRun(ImportType::MASTR, $now);
         $mastrRun->succeed(8165, $now, '8165 postal code aggregates');
         $em->persist($mastrRun);
-        $chargingRun = new ImportRun(ImportType::Charging, $now);
+        $chargingRun = new ImportRun(ImportType::CHARGING, $now);
         $chargingRun->succeed(120042, $now, '120042 charging stations');
         $em->persist($chargingRun);
         $em->persist(new PlaceAggregate('10317', self::aggregate(), $now));
@@ -285,7 +285,7 @@ final class GermanyApiTest extends ApiTestCase
         static::assertInstanceOf(GenerationEstimateRepository::class, $estimates);
         $runs = static::getContainer()->get(ImportRunRepository::class);
         static::assertInstanceOf(ImportRunRepository::class, $runs);
-        $irradiance = $runs->findLatestSuccessful(ImportType::Irradiance, $place);
+        $irradiance = $runs->findLatestSuccessful(ImportType::IRRADIANCE, $place);
         static::assertNotNull($irradiance);
         static::assertGreaterThan(0, $irradiance->rowCount);
     }
@@ -299,12 +299,12 @@ final class GermanyApiTest extends ApiTestCase
         $runs = static::getContainer()->get(ImportRunRepository::class);
         static::assertInstanceOf(ImportRunRepository::class, $runs);
 
-        $state = $runs->latestState(ImportType::Irradiance, $place);
+        $state = $runs->latestState(ImportType::IRRADIANCE, $place);
         static::assertNotNull($state);
         static::assertSame('success', $state['status']);
         static::assertGreaterThan(0, $state['rowCount']);
         static::assertNotNull($state['finishedAt']);
-        static::assertNull($runs->latestState(ImportType::EvShare, $place));
+        static::assertNull($runs->latestState(ImportType::EV_SHARE, $place));
     }
 
     public function testSecondVisitDoesNotRefreshAgain(): void

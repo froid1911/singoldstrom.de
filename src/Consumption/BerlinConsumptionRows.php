@@ -37,16 +37,35 @@ final class BerlinConsumptionRows
      *
      * @return array<string, mixed>|null
      */
-    public static function row(mixed $rows, string $key, bool $caseInsensitive = false): ?array
+    public static function row(mixed $rows, string $key): ?array
     {
-        $wanted = $caseInsensitive ? mb_strtolower($key) : $key;
+        return self::findRow($rows, $key, static fn(string $value): string => $value);
+    }
+
+    /**
+     * @param mixed $rows
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function rowCaseInsensitive(mixed $rows, string $key): ?array
+    {
+        return self::findRow($rows, $key, mb_strtolower(...));
+    }
+
+    /**
+     * @param mixed $rows
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function findRow(mixed $rows, string $key, callable $normalize): ?array
+    {
+        $wanted = $normalize($key);
         foreach (self::rows($rows) as $row) {
             $candidate = is_string($row['key'] ?? null) ? $row['key'] : null;
             if (null === $candidate) {
                 continue;
             }
-            $candidate = $caseInsensitive ? mb_strtolower($candidate) : $candidate;
-            if ($candidate === $wanted) {
+            if ($normalize($candidate) === $wanted) {
                 return $row;
             }
         }

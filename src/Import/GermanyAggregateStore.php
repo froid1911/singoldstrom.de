@@ -27,22 +27,10 @@ final readonly class GermanyAggregateStore
         $this->entityManager
             ->getConnection()
             ->transactional(static function (Connection $connection) use ($handle, $replace, $now, &$count): void {
-                if ($replace) {
-                    $connection->executeStatement('DELETE FROM place_aggregate');
-                    $connection->executeStatement('DELETE FROM region_aggregate');
-                    // Aggregate places materialise buckets from place_aggregate on demand. Drop those buckets and
-                    // derived PV rows so the next visit rebuilds them from the new snapshot; keep the default place
-                    // and places with their own imported PV units untouched.
-                    foreach (['orientation_bucket', 'generation_estimate', 'daily_generation'] as $table) {
-                        $connection->executeStatement(sprintf(
-                            'DELETE t FROM %s t '
-                            . 'INNER JOIN place p ON p.id = t.place_id '
-                            . 'LEFT JOIN pv_unit u ON u.place_id = p.id '
-                            . 'WHERE p.is_default = 0 AND u.id IS NULL',
-                            $table,
-                        ));
-                    }
-                }
+                match ($replace) {
+                    true => self::clearAggregates($connection),
+                    false => null,
+                };
                 $rows = [];
                 while (false !== ($line = fgets($handle))) {
                     $row = self::parseLine($line);
@@ -62,6 +50,24 @@ final readonly class GermanyAggregateStore
             });
 
         return $count;
+    }
+
+    private static function clearAggregates(Connection $connection): void
+    {
+        $connection->executeStatement('DELETE FROM place_aggregate');
+        $connection->executeStatement('DELETE FROM region_aggregate');
+        // Aggregate places materialise buckets from place_aggregate on demand. Drop those buckets and derived PV
+        // rows so the next visit rebuilds them from the new snapshot; keep the default place and places with their
+        // own imported PV units untouched.
+        foreach (['orientation_bucket', 'generation_estimate', 'daily_generation'] as $table) {
+            $connection->executeStatement(sprintf(
+                'DELETE t FROM %s t '
+                . 'INNER JOIN place p ON p.id = t.place_id '
+                . 'LEFT JOIN pv_unit u ON u.place_id = p.id '
+                . 'WHERE p.is_default = 0 AND u.id IS NULL',
+                $table,
+            ));
+        }
     }
 
     /**

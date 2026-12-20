@@ -36,7 +36,7 @@ final readonly class ChargingSource implements DataSource
             ),
             priority: 90,
             statusLabelOverride: 'Ladesäulen (Ladesäulenregister)',
-            importType: ImportType::Charging,
+            importType: ImportType::CHARGING,
             statusKind: SourceStatusKind::Import,
             importPolicy: new SourceImportPolicy(
                 SourceFreshness::ImportDays,
@@ -46,7 +46,7 @@ final readonly class ChargingSource implements DataSource
             metaImport: true,
             metaImportPlace: true,
             metaImportPlaceFallback: true,
-            catalog: new SourceCatalogMeta(importKey: ImportType::Charging, modified: true),
+            catalog: new SourceCatalogMeta(importKey: ImportType::CHARGING, modified: true),
             capabilities: new SourceCapabilities(
                 delivery: SourceDelivery::ExternalAction,
                 cadence: SourceCadence::Weekly,

@@ -60,7 +60,7 @@ final class BuildoutSchemas
             ], ['importedAt', 'comparedTo', 'minGroup', 'pv', 'balcony', 'storage']),
             'Buildout' => Schema::object([
                 'years' => Schema::array(Schema::ref('BuildoutYear')),
-                'latestChanges' => Schema::ref('LatestChanges', true),
+                'latestChanges' => Schema::nullableRef('LatestChanges'),
             ], ['years', 'latestChanges']),
             'SegmentRow' => Schema::object([
                 'key' => Schema::string(),

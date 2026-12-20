@@ -34,7 +34,7 @@ final readonly class WeatherSource implements DataSource
             ),
             priority: 70,
             showInCatalog: false,
-            importType: ImportType::Weather,
+            importType: ImportType::WEATHER,
             statusKind: SourceStatusKind::Import,
             importPolicy: new SourceImportPolicy(SourceFreshness::WeatherMinutes, failureIsRed: false),
             capabilities: new SourceCapabilities(
