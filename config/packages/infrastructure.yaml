@@ -1,0 +1,29 @@
+# Ladesäulen, Kartenkacheln, Wetter und Monitoring.
+parameters:
+    # Ladesäulen im Umkreis um die Stadtmitte
+    app.charging.radius_km: 5.0
+    # Seite mit dem Link auf die aktuelle CSV des Ladesäulenregisters (Link wird ausgelesen, nicht fest verdrahtet)
+    app.charging.download_page: 'https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/start.html'
+
+    # Kartenkacheln über den eigenen Server (Datenschutz), Cache in var/tiles
+    app.map.tile_url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+    app.map.user_agent: 'Singoldstrom/1.0 (+https://singoldstrom.de)'
+    app.map.radius_km: 8.0
+
+    # Monitoring: Cron gilt nach dieser Zeit als ausgefallen
+    app.monitoring.max_cron_age_minutes: 60
+    # Statusseite: ab diesem Alter steht eine Quelle auf Gelb (Rot = Grenzen des Monitorings oben bzw. 14 Tage)
+    app.status.cron_warn_minutes: 30
+    app.status.import_warn_days: 8
+    # Statusseite, Wetter: Gelb bzw. Rot ab diesem Alter des letzten erfolgreichen Abrufs
+    app.status.weather_warn_minutes: 120
+    app.status.weather_error_minutes: 360
+    # Wärmepumpen-Wetter: Temperatur höchstens so oft abrufen (läuft im 15-Minuten-Cron der Einstrahlung mit)
+    app.weather.interval_minutes: 60
+    # Wärmepumpen-Wetter (Richtwert): COP nach Carnot mit Gütegrad, gedeckelt; Gradtagzahl G20/15 (VDI 4710/3807)
+    app.heat_pump.carnot_efficiency: 0.45
+    app.heat_pump.flow_temp_floor: 35.0
+    app.heat_pump.flow_temp_radiator: 55.0
+    app.heat_pump.max_cop: 7.0
+    app.heat_pump.indoor_temp: 20.0
+    app.heat_pump.heating_limit: 15.0

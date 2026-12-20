@@ -1,0 +1,90 @@
+# Stromverbrauchsquellen und bundesweite Schätzung.
+parameters:
+    # Eigenversorgungsquote: Jahresstromverbrauch der Stadt (MWh, Datenstand 2022) aus dem Energienutzungsplan,
+    # verteilt über die BDEW-Standardlastprofile 2025 (Haushalte H25 mit Dynamisierung, Gewerbe und Kommune G25)
+    app.consumption.households_mwh: 17300
+    app.consumption.commercial_mwh: 56800
+    app.consumption.municipal_mwh: 2400
+    # Anteil von Gewerbe/Industrie, der als Bandlast (rund um die Uhr konstant) statt nach G25 verteilt wird
+    app.consumption.commercial_band_share: 0.5
+    # Ortsbezogene Verbrauchsquellen: Berlin WFS (Bezirke/PLZ) und UBA KomET werden lazy geladen und hier gecacht;
+    # var/ wird beim FTP-Deploy nicht überschrieben.
+    app.consumption.cache_directory: '%kernel.project_dir%/var/consumption'
+    # Deklarative Ortszuordnung der Verbrauchsquellen: Platz für neue Quellen, ohne Resolver/Cron anzufassen.
+    app.consumption.scopes.berlin:
+        - { state_codes: ['11'] }
+        - { names: [Berlin] }
+        - { keys: [stadt-berlin] }
+        - { key_prefixes: ['bezirk-berlin-'] }
+    app.consumption.scopes.frankfurt:
+        - { state_codes: ['06'], name_prefixes: [Frankfurt] }
+    app.consumption.scopes.hamburg:
+        - { kinds: [city, state], names: [Hamburg], state_codes: ['02'] }
+    app.consumption.scopes.stuttgart:
+        - { kinds: [city], names: [Stuttgart], state_codes: ['08'] }
+    app.consumption.scopes.rlp:
+        - { state_codes: ['07'] }
+        - { names: [Rheinland-Pfalz] }
+        - { keys: [land-rheinland-pfalz] }
+    app.consumption.scopes.wuerzburg:
+        - kinds: [city, plz]
+          state_codes: ['09']
+          names:
+              - Eibelstadt
+              - Eisingen
+              - Estenfeld
+              - Gerbrunn
+              - Geroldshausen
+              - Güntersleben
+              - Hettstadt
+              - Höchberg
+              - Kist
+              - Kleinrinderfeld
+              - Leinach
+              - Margetshöchheim
+              - Randersacker
+              - Reichenberg
+              - Rimpar
+              - Rottendorf
+              - Sommerhausen
+              - Teilheim
+              - Theilheim
+              - Waldbrunn
+              - Winterhausen
+              - Würzburg
+              - Zell a. Main
+              - Zell am Main
+    app.consumption.berlin.endpoint: 'https://gdi.berlin.de/services/wfs/ua_stromverbrauch'
+    app.consumption.berlin.max_age_days: 30
+    app.consumption.komet.endpoint: 'https://daten.uba.de/release/rest/data/UBA,DF_CLIMATE_EMISSIONS_MUNICIPALITIES,1.0/all'
+    app.consumption.komet.max_age_days: 7
+    # Energieatlas Rheinland-Pfalz: CSV-Export je Gebietsschlüssel (10-stellig, z. B. 0731500000 für Mainz)
+    app.consumption.rlp.endpoint: 'https://www.energieatlas.rlp.de/earp/daten/strom/stromverbrauch/suche/2024/{code}/absolut/alle/download'
+    app.consumption.rlp.max_age_days: 30
+    # Frankfurt am Main Open Data: Stromverbrauch je Jahr (MWh)
+    app.consumption.frankfurt.endpoint: 'https://offenedaten.frankfurt.de/dcat/dataset/de-he-frankfurtam-stromverbrauch/content.csv'
+    app.consumption.frankfurt.max_age_days: 30
+    # Open Data Würzburg / Mainfranken Netze: aggregierte Stromverbrauchsdaten je Ort und Sektor
+    app.consumption.wuerzburg.endpoint: 'https://opendata.wuerzburg.de/api/explore/v2.1/catalog/datasets/wvv_mfn_energiedaten_verbrauch/records'
+    app.consumption.wuerzburg.max_age_days: 30
+    # Open Data Stuttgart: Stromabgabe an Endverbraucher in Stuttgart (GWh)
+    app.consumption.stuttgart.endpoint: 'https://opendata.stuttgart.de/dataset/1ec2bdaf-e4f0-4f94-8d9d-120f2da6e851/resource/03259f36-b1cc-4743-9ba1-c6ad9d445bbc/download/Energie_und_Wasserverbrauch_Stuttgart.csv'
+    app.consumption.stuttgart.max_age_days: 30
+    # Statistikamt Nord: Energiebilanz Hamburg (XLSX, Mio. kWh Strom)
+    app.consumption.hamburg.endpoint: 'https://www.statistik-nord.de/fileadmin/Dokumente/EB_CO2_HH_2024.xlsx'
+    app.consumption.hamburg.max_age_days: 30
+    # Bundesweiter Fallback für Orte ohne lokale/amtliche Verbrauchsquelle: Einwohnerzahl (Destatis GV-ISys) ×
+    # dokumentierter Stromverbrauch je Einwohner. Immer als Schätzung gekennzeichnet.
+    app.consumption.estimate.kwh_per_capita: 5000
+    app.consumption.estimate.data_year: 2025
+    app.consumption.estimate.household_share: 0.30
+    app.consumption.estimate.commercial_share: 0.65
+    app.consumption.estimate.municipal_share: 0.05
+    app.consumption.estimate.source_title: 'Eigene Schätzung: 5.000 kWh Stromverbrauch je Einwohner und Jahr (gerundet, angelehnt an den Bruttostromverbrauch 2025 laut Umweltbundesamt)'
+    app.consumption.estimate.source_url: 'https://www.umweltbundesamt.de/daten/umweltzustand-trends/energie/stromverbrauch'
+    app.consumption.source_title: 'Interkommunaler Energienutzungsplan und kommunale Wärmeplanung LAG Begegnungsland Lech-Wertach / ILE Zwischen Lech und Wertach, bifa Umweltinstitut, 2025'
+    app.consumption.source_url: 'https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf'
+    app.consumption.data_year: 2022
+    # Einordnung auf /ueber: Anteil erneuerbarer Erzeugung (alle Quellen, nicht nur PV) am Verbrauch laut Bericht
+    app.consumption.report_renewable_share: 0.44
+    app.consumption.profile_file: '%kernel.project_dir%/config/load-profiles/bdew-2025.json'

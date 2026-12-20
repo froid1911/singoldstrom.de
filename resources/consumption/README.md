@@ -38,5 +38,5 @@ Verbrauchsquelle (Schwabmünchen, Berlin WFS, UBA KomET) vorliegt.
 3. Summen je Kreis (erste fünf Ziffern des AGS), je Bundesland (erste zwei Ziffern) und für Deutschland
    bilden und `population.json` neu schreiben.
 4. `tests/Unit/Consumption/PopulationRepositoryTest.php` und `tests/Functional/Consumption/ConsumptionSourceTest.php`
-   prüfen; das Datenjahr in `config/packages/singoldstrom.yaml` (`app.consumption.estimate.data_year`)
+  prüfen; das Datenjahr in `config/packages/consumption.yaml` (`app.consumption.estimate.data_year`)
    bei Bedarf anpassen.
