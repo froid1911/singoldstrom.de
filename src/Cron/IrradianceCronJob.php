@@ -9,6 +9,7 @@ use App\Entity\Place;
 use App\Enum\ImportStatus;
 use App\Estimation\IrradianceUpdater;
 use App\Monitoring\StaleDataMonitor;
+use App\Place\PlaceRefreshLock;
 use App\Place\PlaceResolver;
 use App\Repository\ImportRunRepository;
 use App\Repository\OrientationBucketRepository;
@@ -33,6 +34,7 @@ final readonly class IrradianceCronJob
         private OrientationBucketRepository $buckets,
         private PlaceFleet $fleet,
         private ImportRunRepository $runs,
+        private PlaceRefreshLock $lock,
         private StaleDataMonitor $staleMonitor,
         private LoggerInterface $logger,
     ) {}
@@ -46,6 +48,13 @@ final readonly class IrradianceCronJob
         $deferredPlaceIds = $this->runs->deferredPlaceIds();
         foreach ($this->places->all() as $place) {
             if (!$this->shouldRun($place, $deferredPlaceIds)) {
+                continue;
+            }
+            // A visitor's refresh writes the same estimates right now: leave the place to it until the next run,
+            // two writers would collide on the estimate's unique key and close the EntityManager
+            $handle = $this->lock->acquire($place);
+            if (null === $handle) {
+                $messages[] = sprintf('[%s] %s: refresh in progress, skipped', $place->plz, $place->displayName());
                 continue;
             }
             try {
@@ -62,6 +71,8 @@ final readonly class IrradianceCronJob
                     'plz' => $place->plz,
                     'message' => $exception->getMessage(),
                 ]);
+            } finally {
+                $this->lock->release($handle);
             }
             $this->updateWeather($place);
             $this->updateWind($place);
