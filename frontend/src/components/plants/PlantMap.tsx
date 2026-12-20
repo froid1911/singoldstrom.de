@@ -90,7 +90,7 @@ function PlantMarkers({ plants, stations }: { plants: PlantFeature[]; stations: 
             return (
               <CircleMarker
                 key={cluster.key}
-                center={[point.latitude, point.longitude]}
+                center={[cluster.latitude, cluster.longitude]}
                 radius={plantRadius(point.plant)}
                 pathOptions={{
                   color: colors.surface,
@@ -108,7 +108,7 @@ function PlantMarkers({ plants, stations }: { plants: PlantFeature[]; stations: 
           return (
             <CircleMarker
               key={cluster.key}
-              center={[point.latitude, point.longitude]}
+              center={[cluster.latitude, cluster.longitude]}
               radius={5}
               pathOptions={{
                 color: colors.surface,

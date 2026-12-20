@@ -123,7 +123,8 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
   Datenbasis. Die Ladesäulenseite zeigt bei Gebieten bis 8.000 Standorten (alle Städte inkl. Berlin)
   Karte und Liste: Die Marker zeichnet Leaflet auf einem Canvas (`preferCanvas`), räumlich nahe Marker
   werden auf niedrigen Zoomstufen als Kreise mit Anzahl gebündelt (Cluster, 60-px-Raster) und lösen
-  sich beim Hineinzoomen auf; ab Zoomstufe 18 stehen alle Punkte einzeln. Ein Klick auf einen Cluster
+  sich beim Hineinzoomen auf; ab Zoomstufe 18 stehen alle Punkte einzeln, Punkte mit identischen
+  Koordinaten werden dabei um ihre Position herum aufgefächert. Ein Klick auf einen Cluster
   zoomt auf seine Ausdehnung, die Liste paginiert 50 Stationen pro Seite („Zurück“/„Weiter“,
   „Seite X von Y“), und ein Klick auf einen Marker springt zur passenden Listenseite. Oberhalb von
   8.000 Standorten (große Bundesländer, Deutschland) ersetzt ein Hinweis auf

@@ -40,9 +40,28 @@ function single<T extends GeoPoint>(point: T): MapCluster<T> {
   return { key: `p:${point.id}`, latitude: point.latitude, longitude: point.longitude, points: [point] };
 }
 
+/** Spreads markers at identical coordinates around their true position so all remain clickable. */
+function fanOut<T extends GeoPoint>(group: readonly T[], zoom: number): MapCluster<T>[] {
+  const first = group[0];
+  if (first === undefined) {
+    return [];
+  }
+  if (group.length === 1) {
+    return [single(first)];
+  }
+  const { x, y } = project(first, zoom);
+  const radius = Math.min(36, 12 + Math.sqrt(group.length) * 5);
+  return group.map((point, index) => {
+    const angle = (2 * Math.PI * index) / group.length - Math.PI / 2;
+    const center = unproject(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, zoom);
+    return { key: `p:${point.id}`, latitude: center.latitude, longitude: center.longitude, points: [point] };
+  });
+}
+
 /**
  * Groups nearby points into clusters using a Web-Mercator pixel grid at the given zoom.
- * At SINGLE_MARKER_ZOOM every point is returned individually so clusters dissolve on maximum zoom.
+ * At SINGLE_MARKER_ZOOM every point is returned individually so clusters dissolve on maximum zoom;
+ * points sharing exact coordinates are fanned out around their location.
  */
 export function clusterPoints<T extends GeoPoint>(
   points: readonly T[],
@@ -53,7 +72,21 @@ export function clusterPoints<T extends GeoPoint>(
     return [];
   }
   if (zoom >= SINGLE_MARKER_ZOOM) {
-    return points.map(single);
+    const groups = new Map<string, T[]>();
+    for (const point of points) {
+      const key = `${point.latitude.toFixed(6)}:${point.longitude.toFixed(6)}`;
+      let group = groups.get(key);
+      if (group === undefined) {
+        group = [];
+        groups.set(key, group);
+      }
+      group.push(point);
+    }
+    const result: MapCluster<T>[] = [];
+    for (const group of groups.values()) {
+      result.push(...fanOut(group, zoom));
+    }
+    return result;
   }
 
   const cells = new Map<string, { cellX: number; cellY: number; points: T[] }>();

@@ -42,8 +42,16 @@ vi.mock('react-leaflet', () => ({
     </div>
   ),
   TileLayer: ({ url }: { url: string }) => <div data-testid="tiles" data-url={url} />,
-  CircleMarker: ({ children, eventHandlers }: { children: ReactNode; eventHandlers: { click: () => void } }) => (
-    <button type="button" data-testid="marker" onClick={eventHandlers.click}>
+  CircleMarker: ({
+    children,
+    center,
+    eventHandlers,
+  }: {
+    children: ReactNode;
+    center: [number, number];
+    eventHandlers: { click: () => void };
+  }) => (
+    <button type="button" data-testid="marker" data-center={center.join(',')} onClick={eventHandlers.click}>
       {children}
     </button>
   ),
@@ -178,6 +186,19 @@ describe('ChargingSection', () => {
     expect(call?.[0][0]).toBeCloseTo(48.1895, 5);
     expect(call?.[0][1]).toBeCloseTo(10.7651, 5);
     expect(call?.[1]).toBe(12);
+  });
+
+  it('fans out stations sharing a coordinate at maximum zoom', async () => {
+    const first = chargingStations.features[0];
+    if (first === undefined) {
+      throw new Error('fixture missing');
+    }
+    render(<ChargingSection stations={{ ...chargingStations, features: [first, { ...first, id: '900099' }] }} />);
+
+    await screen.findByTestId('map');
+    const centers = screen.getAllByTestId('marker').map((marker) => marker.getAttribute('data-center'));
+    expect(centers).toHaveLength(2);
+    expect(new Set(centers).size).toBe(2);
   });
 
   it('selects a station from the list or the map', async () => {

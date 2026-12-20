@@ -86,7 +86,7 @@ function StationMarkers({
           return (
             <CircleMarker
               key={cluster.key}
-              center={[point.latitude, point.longitude]}
+              center={[cluster.latitude, cluster.longitude]}
               radius={fast ? 11 : 8}
               pathOptions={{
                 color: colors.surface,

@@ -51,7 +51,25 @@ describe('mapClusters', () => {
     const individual = clusterPoints(points, SINGLE_MARKER_ZOOM);
     expect(individual).toHaveLength(2);
     expect(individual.map((entry) => entry.key)).toEqual(['p:a', 'p:b']);
+    expect(new Set(individual.map((entry) => `${entry.latitude},${entry.longitude}`)).size).toBe(2);
+    for (const entry of individual) {
+      expect(entry.latitude).toBeCloseTo(52.52, 2);
+      expect(entry.longitude).toBeCloseTo(13.405, 2);
+    }
     expect(CLUSTER_CELL_PX).toBe(60);
+  });
+
+  it('fans out coincident points at maximum zoom without moving unique points', () => {
+    const points = [point('a', 52.52, 13.405), point('b', 52.52, 13.405), point('c', 48.1789, 10.7578)];
+
+    const result = clusterPoints(points, SINGLE_MARKER_ZOOM);
+    expect(result).toHaveLength(3);
+    const unique = result.find((entry) => entry.points[0]?.id === 'c');
+    expect(unique?.latitude).toBe(48.1789);
+    expect(unique?.longitude).toBe(10.7578);
+    const fans = result.filter((entry) => entry.points[0]?.id !== 'c');
+    expect(fans).toHaveLength(2);
+    expect(fans[0]?.latitude).not.toBe(fans[1]?.latitude);
   });
 
   it('grows the cluster radius with the count and caps it', () => {

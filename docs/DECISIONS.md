@@ -177,8 +177,10 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
    bleiben. Ladesäulen werden für Gebiete über `postal_code` gefiltert (SQL-Aggregat für Kennzahlen;
    Karte/Liste bis 8.000 Stationen – deckt alle Städte inkl. Berlin ab; darüber Hinweis auf
    Bundesland/Stadt/Kreis/PLZ; Karte per Leaflet-`preferCanvas`, räumliche Clusterung im 60-px-Raster,
-   die beim Hineinzoomen aufgeht und ab Zoomstufe 18 alle Punkte einzeln zeigt; Klick auf einen Cluster
-   zoomt auf dessen Ausdehnung; Liste mit 50 Stationen pro Seite und Seitensprung per Marker-Klick),
+   die beim Hineinzoomen aufgeht und ab Zoomstufe 18 alle Punkte einzeln zeigt (Punkte mit identischen
+   Koordinaten werden beim Maximalzoom um ihre Position aufgefächert, damit alle anklickbar bleiben);
+   Klick auf einen Cluster zoomt auf dessen Ausdehnung; Liste mit 50 Stationen pro Seite und
+   Seitensprung per Marker-Klick),
    Live-Schätzung/Wetter nutzen den
    Gebietsmittelpunkt (für Deutschland eine Näherung; Kennzahlen sind exakt aus den PLZ-Aggregaten).
    Die Berliner Bezirksdaten stehen mit CC BY 3.0 DE in `/api/meta`, Footer und Datenschutzerklärung.
