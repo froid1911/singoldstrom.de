@@ -4,46 +4,36 @@ declare(strict_types=1);
 
 namespace App\Api;
 
-use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionData;
+use App\Consumption\PopulationFile;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Sources and assumptions of the consumption estimate (part of /api/meta).
+ * Sources and assumptions of the consumption estimate (part of /api/meta). Works for the local Schwabmünchen
+ * configuration as well as for Berlin, KomET and the nationwide population-based estimate.
  */
 final readonly class ConsumptionMeta
 {
     public function __construct(
-        private ConsumptionEstimator $consumption,
-        #[Autowire('%app.consumption.households_mwh%')]
-        private float $householdsMwh,
-        #[Autowire('%app.consumption.commercial_mwh%')]
-        private float $commercialMwh,
-        #[Autowire('%app.consumption.municipal_mwh%')]
-        private float $municipalMwh,
+        private PopulationFile $population,
         #[Autowire('%app.consumption.commercial_band_share%')]
-        private float $commercialBandShare,
-        #[Autowire('%app.consumption.data_year%')]
-        private int $dataYear,
-        #[Autowire('%app.consumption.report_renewable_share%')]
-        private float $reportRenewableShare,
-        #[Autowire('%app.consumption.source_title%')]
-        private string $sourceTitle,
-        #[Autowire('%app.consumption.source_url%')]
-        private string $sourceUrl,
+        private float $defaultBandShare,
     ) {}
 
     /**
      * @return list<array{key: string, name: string, publisher: string, url: string, license: string}>
      */
-    public function sources(): array
+    public function sources(ConsumptionData $data): array
     {
-        return [
+        $sources = [
             [
                 'key' => 'consumption',
-                'name' => 'Stromverbrauch (Datenstand ' . $this->dataYear . ')',
-                'publisher' => $this->sourceTitle,
-                'url' => $this->sourceUrl,
-                'license' => 'Veröffentlichung der Stadt Schwabmünchen',
+                'name' => null === $data->dataYear
+                    ? 'Stromverbrauch (' . $data->qualityLabel() . ')'
+                    : 'Stromverbrauch (Datenstand ' . $data->dataYear . ')',
+                'publisher' => $data->publisher,
+                'url' => $data->sourceUrl ?? '',
+                'license' => $data->license,
             ],
             [
                 'key' => 'load-profiles',
@@ -53,21 +43,44 @@ final readonly class ConsumptionMeta
                 'license' => 'Nutzung freigegeben',
             ],
         ];
+        if (null !== $data->population) {
+            $population = $this->population->source();
+            if (null !== $population) {
+                $sources[] = [
+                    'key' => 'population',
+                    'name' => $population['name'],
+                    'publisher' => $population['publisher'],
+                    'url' => $population['url'],
+                    'license' => $population['license'],
+                ];
+            }
+        }
+
+        return $sources;
     }
 
     /**
-     * @return array<string, float|int>
+     * @return array<string, float|int|string|null>
      */
-    public function assumptions(): array
+    public function assumptions(ConsumptionData $data): array
     {
         return [
-            'householdsMwh' => $this->householdsMwh,
-            'commercialMwh' => $this->commercialMwh,
-            'municipalMwh' => $this->municipalMwh,
-            'annualMwh' => $this->consumption->annualMwh(),
-            'commercialBandShare' => $this->commercialBandShare,
-            'dataYear' => $this->dataYear,
-            'reportRenewableShare' => $this->reportRenewableShare,
+            'householdsMwh' => round($data->householdsMwh, 1),
+            'commercialMwh' => round($data->commercialMwh, 1),
+            'municipalMwh' => round($data->municipalMwh, 1),
+            'annualMwh' => round($data->annualMwh(), 1),
+            'commercialBandShare' => $data->commercialBandShare ?? $this->defaultBandShare,
+            'dataYear' => $data->dataYear,
+            'reportRenewableShare' => $data->reportRenewableShare,
+            'source' => $data->sourceKey,
+            'quality' => $data->quality,
+            'qualityLabel' => $data->qualityLabel(),
+            'sourceName' => $data->sourceName,
+            'publisher' => $data->publisher,
+            'sourceUrl' => $data->sourceUrl,
+            'license' => $data->license,
+            'method' => $data->method,
+            'population' => $data->population,
         ];
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Consumption\ConsumptionData;
+use App\Consumption\ConsumptionResolver;
 use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Entity\StorageUnit;
@@ -16,24 +18,19 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Input of the scenario sliders: reference year series, today's fleet and the assumptions of the simulation
- * (which runs in the browser). The default place uses the checked-in reference year and its local consumption;
- * other places get a cached place reference year and either a configured annual consumption or a baseline that the
- * user can adjust in the frontend.
+ * (which runs in the browser). The default place uses the checked-in reference year; other places get a cached
+ * place reference year and the resolved local/official/estimated annual consumption (or the baseline if none).
  */
 final readonly class ScenarioProvider
 {
-    /**
-     * @param array<string, mixed> $consumptionByPlace annual MWh keyed by postal code or area key
-     */
     public function __construct(
         private ReferenceYear $reference,
         private PlaceReferenceYear $placeReferences,
         private PvUnitRepository $pvUnits,
         private StorageUnitRepository $storageUnits,
         private PlaceFleet $fleet,
+        private ConsumptionResolver $consumption,
         private ClockInterface $clock,
-        #[Autowire('%app.scenario.consumption_mwh%')]
-        private array $consumptionByPlace,
         #[Autowire('%app.scenario.round_trip_efficiency%')]
         private float $roundTripEfficiency,
     ) {}
@@ -47,9 +44,10 @@ final readonly class ScenarioProvider
             return $this->defaultScenario($place);
         }
 
+        $consumption = $this->consumption->resolve($place);
         $defaultReference = $this->reference->load();
         $year = $defaultReference['year'] ?? ((int) $this->clock->now()->format('Y') - 1);
-        $reference = $this->placeReferences->load($place, $year);
+        $reference = $this->placeReferences->load($place, $year, $consumption);
         if (null === $reference) {
             return null;
         }
@@ -64,15 +62,14 @@ final readonly class ScenarioProvider
         }
         $consumptionSource = 'missing';
         $consumptionMwh = $baselineMwh;
-        $configured = $this->consumptionByPlace[$place->plz] ?? null;
-        if (is_numeric($configured) && (float) $configured > 0) {
-            $consumptionMwh = round((float) $configured, 3);
+        if (null !== $consumption && $consumption->annualMwh() > 0) {
+            $consumptionMwh = round($consumption->annualMwh(), 3);
             $scale = $consumptionMwh / $baselineMwh;
             $reference['consumptionKw'] = array_map(static fn(float $value): float => round(
                 $value * $scale,
                 1,
             ), $reference['consumptionKw']);
-            $consumptionSource = 'configured';
+            $consumptionSource = $consumption->scenarioSource();
         }
 
         return [
@@ -81,6 +78,7 @@ final readonly class ScenarioProvider
             'consumptionKw' => $reference['consumptionKw'],
             'consumptionMwh' => $consumptionMwh,
             'consumptionSource' => $consumptionSource,
+            'consumptionInfo' => self::consumptionInfo($consumption),
             'current' => [
                 'pvKwp' => $fleet['pv']['installedKwp'],
                 'pvUnits' => $fleet['pv']['unitCount'],
@@ -102,6 +100,7 @@ final readonly class ScenarioProvider
         }
         $pv = $this->pvUnits->findOperating($place);
         $storage = $this->storageUnits->findOperating($place);
+        $consumption = $this->consumption->resolve($place);
 
         return [
             'year' => $reference['year'],
@@ -109,6 +108,7 @@ final readonly class ScenarioProvider
             'consumptionKw' => $reference['consumptionKw'],
             'consumptionMwh' => round(array_sum($reference['consumptionKw']) / 1000, 3),
             'consumptionSource' => 'local',
+            'consumptionInfo' => self::consumptionInfo($consumption),
             'current' => [
                 'pvKwp' => round(array_sum(array_map(static fn(PvUnit $unit): float => $unit->grossKwp, $pv)), 1),
                 'pvUnits' => count($pv),
@@ -119,6 +119,26 @@ final readonly class ScenarioProvider
                 'storageUnits' => count($storage),
             ],
             'assumptions' => $this->assumptions(),
+        ];
+    }
+
+    /**
+     * @return array{source: string, quality: string, qualityLabel: string, sourceName: string, sourceUrl: ?string, dataYear: ?int, method: ?string}|null
+     */
+    private static function consumptionInfo(?ConsumptionData $data): ?array
+    {
+        if (null === $data) {
+            return null;
+        }
+
+        return [
+            'source' => $data->sourceKey,
+            'quality' => $data->quality,
+            'qualityLabel' => $data->qualityLabel(),
+            'sourceName' => $data->sourceName,
+            'sourceUrl' => $data->sourceUrl,
+            'dataYear' => $data->dataYear,
+            'method' => $data->method,
         ];
     }
 

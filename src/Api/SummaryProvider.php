@@ -93,14 +93,14 @@ final readonly class SummaryProvider
     /**
      * A broken or missing load profile file must not take the summary (and with it the cron watchdog) down.
      *
-     * @return array{nowKw: ?float, shareNow: ?float, shareToday: ?float}
+     * @return array{nowKw: ?float, shareNow: ?float, shareToday: ?float, source: ?string, quality: ?string, qualityLabel: ?string, sourceName: ?string, dataYear: ?int}
      */
     private function consumption(Place $place): array
     {
         try {
             return $this->consumption->block($place);
         } catch (RuntimeException) {
-            return ['nowKw' => null, 'shareNow' => null, 'shareToday' => null];
+            return ConsumptionProvider::empty();
         }
     }
 

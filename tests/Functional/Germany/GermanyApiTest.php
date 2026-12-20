@@ -456,7 +456,10 @@ final class GermanyApiTest extends ApiTestCase
         /** @var array<string, mixed> $location */
         $location = $assumptions['location'];
         static::assertSame(52.4979, $location['latitude']);
-        static::assertNull($assumptions['consumption']);
+        /** @var array<string, mixed> $configuredConsumption */
+        $configuredConsumption = $assumptions['consumption'];
+        static::assertSame('configured', $configuredConsumption['quality']);
+        static::assertEqualsWithDelta(5000.0, $configuredConsumption['annualMwh'], 0.01);
         /** @var array<string, mixed> $imports */
         $imports = $meta['imports'];
         /** @var array<string, mixed> $mastr */

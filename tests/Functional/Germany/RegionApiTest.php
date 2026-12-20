@@ -435,21 +435,42 @@ final class RegionApiTest extends ApiTestCase
         static::assertSame(1209, $summary['charging']['chargePointCount']);
     }
 
-    public function testScenarioUsesBaselineConsumptionUntilCitySetsIt(): void
+    public function testScenarioUsesBerlinOpenDataConsumptionForTheCity(): void
     {
         $this->regionWorld();
+        ConsumptionFixture::mockBerlin(static::getContainer());
         ReferenceYearBuilderTest::mockArchive(500.0);
 
         $scenario = $this->json('/api/scenario?area=stadt-berlin');
         static::assertSame(2025, $scenario['year']);
-        static::assertSame('missing', $scenario['consumptionSource']);
-        static::assertEqualsWithDelta(1000.0, $scenario['consumptionMwh'], 0.01);
+        static::assertSame('official', $scenario['consumptionSource']);
+        static::assertEqualsWithDelta(2_914_340.0, $scenario['consumptionMwh'], 1.0);
+        static::assertSame('berlin-open-data', $scenario['consumptionInfo']['source']);
+        static::assertSame('Amtliche Daten', $scenario['consumptionInfo']['qualityLabel']);
         static::assertCount(8760, $scenario['pvPerKwp']);
         static::assertCount(8760, $scenario['consumptionKw']);
         static::assertSame(
             ['pvKwp' => 150.0, 'pvUnits' => 15, 'storageKwh' => 100.0, 'storageUnits' => 10],
             $scenario['current'],
         );
+    }
+
+    public function testMetaAndSummaryExposeBerlinConsumptionSource(): void
+    {
+        $this->regionWorld();
+        ConsumptionFixture::mockBerlin(static::getContainer());
+
+        $meta = $this->json('/api/meta?area=bezirk-berlin-lichtenberg');
+        static::assertSame('berlin-open-data', $meta['assumptions']['consumption']['source']);
+        static::assertSame('official', $meta['assumptions']['consumption']['quality']);
+        static::assertEqualsWithDelta(620_240.0, $meta['assumptions']['consumption']['annualMwh'], 1.0);
+        static::assertContains('consumption', array_column($meta['sources'], 'key'));
+        static::assertContains('load-profiles', array_column($meta['sources'], 'key'));
+
+        $summary = $this->json('/api/summary?area=bezirk-berlin-lichtenberg');
+        static::assertGreaterThan(0.0, $summary['consumption']['nowKw']);
+        static::assertSame('official', $summary['consumption']['quality']);
+        static::assertSame('Amtliche Daten', $summary['consumption']['qualityLabel']);
     }
 
     public function testExtremelyLargeRegionOmitsStationFeaturesButKeepsSummaryFigures(): void

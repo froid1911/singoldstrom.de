@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"plz":"10317","verbr_gewerbe":30.0,"verbr_haushalt":30.0,"verbr_nachtspeicher":2.0,"verbr_waermepumpe":1.0,"verbr_lastgangkunde":39.96}},{"type":"Feature","properties":{"plz":"10115","verbr_gewerbe":19.1,"verbr_haushalt":27.79,"verbr_nachtspeicher":null,"verbr_waermepumpe":0.36,"verbr_lastgangkunde":69.8}}]}

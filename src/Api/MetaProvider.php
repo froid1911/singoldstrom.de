@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Consumption\ConsumptionResolver;
 use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Enum\ImportType;
@@ -23,6 +24,7 @@ final readonly class MetaProvider
         private OrientationMapper $mapper,
         private LocalTime $time,
         private ConsumptionMeta $consumption,
+        private ConsumptionResolver $consumptionResolver,
         private PlaceFleet $fleet,
         #[Autowire('%app.estimation.performance_ratio%')]
         private float $performanceRatio,
@@ -53,6 +55,7 @@ final readonly class MetaProvider
      */
     public function meta(Place $place): array
     {
+        $consumption = $this->consumptionResolver->resolve($place);
         $fallbackShare = $this->fleet->fallbackShare($place);
         if (null === $fallbackShare) {
             $operating = $this->pvUnits->findOperating($place);
@@ -126,7 +129,7 @@ final readonly class MetaProvider
                     'url' => 'https://daten.berlin.de',
                     'license' => 'CC BY 3.0 DE',
                 ],
-                ...($place->isDefault ? $this->consumption->sources() : []),
+                ...(null === $consumption ? [] : $this->consumption->sources($consumption)),
             ],
             'imports' => [
                 'mastr' => $this->run(ImportType::Mastr, $place, true),
@@ -143,7 +146,7 @@ final readonly class MetaProvider
                 'greenThreshold' => $this->greenThreshold,
                 'fallbackShare' => $fallbackShare,
                 'location' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
-                'consumption' => $place->isDefault ? $this->consumption->assumptions() : null,
+                'consumption' => null === $consumption ? null : $this->consumption->assumptions($consumption),
                 'bestTimes' => [
                     'weightRenewable' => $this->bestTimesWeightRenewable,
                     'weightPrice' => $this->bestTimesWeightPrice,

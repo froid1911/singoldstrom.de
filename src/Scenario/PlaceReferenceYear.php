@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scenario;
 
+use App\Consumption\ConsumptionData;
 use App\Entity\Place;
 use App\Repository\OrientationBucketRepository;
 use Psr\Log\LoggerInterface;
@@ -30,7 +31,7 @@ final readonly class PlaceReferenceYear
     /**
      * @return array{year: int, pvPerKwp: list<float>, consumptionKw: list<float>}|null
      */
-    public function load(Place $place, int $year): ?array
+    public function load(Place $place, int $year, ?ConsumptionData $consumption = null): ?array
     {
         if ($place->isDefault) {
             return null;
@@ -62,7 +63,7 @@ final readonly class PlaceReferenceYear
             if (null !== $cached) {
                 return $cached;
             }
-            $data = $this->builder->build($year, $place, self::BASELINE_MWH);
+            $data = $this->builder->build($year, $place, self::BASELINE_MWH, $consumption);
             $temporary = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
             file_put_contents($temporary, json_encode($data, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION) . "\n");
             rename($temporary, $path);

@@ -8,8 +8,8 @@ use App\Entity\EvShare;
 use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Enum\ImportType;
-use App\Enum\PlaceKind;
 use App\Import\ImportFinishedEvent;
+use App\Place\PlaceMunicipalityResolver;
 use App\Repository\EvShareRepository;
 use App\Repository\ImportRunRepository;
 use DateTimeImmutable;
@@ -39,6 +39,7 @@ final readonly class EvShareUpdater
         private ImportRunRepository $importRuns,
         private EntityManagerInterface $entityManager,
         private EventDispatcherInterface $dispatcher,
+        private PlaceMunicipalityResolver $municipalityResolver,
         private ClockInterface $clock,
         private LoggerInterface $logger,
         #[Autowire('%app.ev_share.municipalities%')]
@@ -81,28 +82,9 @@ final readonly class EvShareUpdater
         if ($place->isDefault) {
             return;
         }
-        $ags = $place->municipalityKey;
-        if (null === $ags || '' === $ags) {
-            if (!in_array($place->kind, [PlaceKind::Plz, PlaceKind::City, PlaceKind::District], true)) {
-                return;
-            }
-            try {
-                $resolved = $this->client->resolve($place->latitude, $place->longitude);
-            } catch (RuntimeException|InvalidArgumentException $exception) {
-                $this->logger->warning('KBA resolution for {place} failed: {message}', [
-                    'place' => $place->plz,
-                    'message' => $exception->getMessage(),
-                ]);
-
-                return;
-            }
-            if (null === $resolved) {
-                return;
-            }
-            $ags = $resolved['ags'];
-            $place->rememberMunicipalityKey($ags);
-            $this->entityManager->persist($place);
-            $this->entityManager->flush();
+        $ags = $this->municipalityResolver->resolve($place);
+        if (null === $ags) {
+            return;
         }
         $latest = $this->rows->latestFetchedAtFor($ags);
         if (

@@ -52,6 +52,14 @@ when@test:
             public: true
         App\EvShare\EvShareUpdater:
             public: true
+        App\Consumption\BerlinWfsClient:
+            public: true
+        App\Consumption\KometClient:
+            public: true
+        App\Consumption\ConsumptionResolver:
+            public: true
+        App\Place\PlaceMunicipalityResolver:
+            public: true
         App\Monitoring\AdminNotifier:
             public: true
         App\Monitoring\DataHealth:

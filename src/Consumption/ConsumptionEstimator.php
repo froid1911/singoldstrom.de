@@ -54,15 +54,45 @@ final class ConsumptionEstimator
      */
     public function kw(DateTimeImmutable $timestamp): float
     {
+        return $this->calculate(
+            $this->householdsMwh,
+            $this->commercialMwh,
+            $this->municipalMwh,
+            $this->commercialBandShare,
+            $timestamp,
+        );
+    }
+
+    /**
+     * @param DateTimeImmutable $timestamp end of the quarter hour (the value covers the 15 minutes before)
+     */
+    public function kwFor(ConsumptionData $data, DateTimeImmutable $timestamp): float
+    {
+        return $this->calculate(
+            $data->householdsMwh,
+            $data->commercialMwh,
+            $data->municipalMwh,
+            $data->commercialBandShare ?? $this->commercialBandShare,
+            $timestamp,
+        );
+    }
+
+    private function calculate(
+        float $householdsMwh,
+        float $commercialMwh,
+        float $municipalMwh,
+        float $commercialBandShare,
+        DateTimeImmutable $timestamp,
+    ): float {
         $local = $timestamp->modify('-15 minutes')->setTimezone($this->zone);
         $year = (int) $local->format('Y');
         $slot = ((int) $local->format('G') * 4) + intdiv((int) $local->format('i'), 15);
 
-        $households = $this->share('H25', $local, $slot) * $this->householdsMwh;
-        $g25Mwh = $this->municipalMwh + ($this->commercialMwh * (1 - $this->commercialBandShare));
+        $households = $this->share('H25', $local, $slot) * $householdsMwh;
+        $g25Mwh = $municipalMwh + ($commercialMwh * (1 - $commercialBandShare));
         $commercial = $this->share('G25', $local, $slot) * $g25Mwh;
         $days = (int) new DateTimeImmutable(sprintf('%d-12-31', $year))->format('z') + 1;
-        $band = ($this->commercialMwh * $this->commercialBandShare) / ($days * 96);
+        $band = ($commercialMwh * $commercialBandShare) / ($days * 96);
 
         // MWh per quarter hour → kW
         return ($households + $commercial + $band) * 1000 * 4;

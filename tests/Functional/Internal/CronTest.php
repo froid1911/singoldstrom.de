@@ -12,6 +12,7 @@ use App\Enum\ImportStatus;
 use App\Enum\ImportType;
 use App\Tests\Functional\EstimationTestCase;
 use App\Tests\Functional\EvShare\EvShareUpdaterTest;
+use App\Tests\Support\ConsumptionFixture;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Clock;
@@ -47,6 +48,23 @@ final class CronTest extends EstimationTestCase
         static::assertEqualsWithDelta(0.8, $byPlane['45/90/1'], 0.001);
         static::assertEqualsWithDelta(6.2, $byPlane['-90/3/1'], 0.001);
         static::assertCount(5, $buckets);
+    }
+
+    public function testConsumptionCronWarmsBothSources(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        ConsumptionFixture::mockBerlin(static::getContainer());
+        ConsumptionFixture::mockKomet(static::getContainer());
+
+        $client->request('GET', '/api/internal/cron/consumption?token=wrong');
+        static::assertResponseStatusCodeSame(401);
+
+        $client->request('GET', '/api/internal/cron/consumption?token=test-cron-token');
+        static::assertResponseIsSuccessful();
+        $data = json_decode((string) $client->getResponse()->getContent(), true);
+        static::assertSame('success', $data['status']);
+        static::assertSame(['berlin' => 'ok', 'komet' => 'ok'], $data['sources']);
     }
 
     public function testCronRequiresToken(): void

@@ -10,6 +10,7 @@ use App\Enum\ImportStatus;
 use App\Enum\PlaceKind;
 use App\EvShare\EvShareUpdater;
 use App\EvShare\KbaEvShareClient;
+use App\Place\PlaceMunicipalityResolver;
 use App\Repository\EvShareRepository;
 use App\Repository\ImportRunRepository;
 use DateTimeImmutable;
@@ -201,6 +202,7 @@ final class EvShareUpdaterTest extends KernelTestCase
                 self::service(ImportRunRepository::class),
                 self::service(EntityManagerInterface::class),
                 self::service(EventDispatcherInterface::class),
+                self::service(PlaceMunicipalityResolver::class),
                 self::service(ClockInterface::class),
                 new NullLogger(),
                 [['ags' => '9772200', 'name' => 'Schwabmünchen']],

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Internal;
 
 use App\Api\PlaceFleet;
+use App\Consumption\BerlinConsumptionProvider;
+use App\Consumption\KometConsumptionProvider;
 use App\Entity\ImportRun;
 use App\Enum\ImportStatus;
 use App\Estimation\IrradianceUpdater;
@@ -32,6 +34,8 @@ final readonly class CronController
         private PlaceResolver $places,
         private OrientationBucketRepository $buckets,
         private PlaceFleet $fleet,
+        private BerlinConsumptionProvider $berlinConsumption,
+        private KometConsumptionProvider $kometConsumption,
         private LoggerInterface $logger,
     ) {}
 
@@ -103,6 +107,25 @@ final readonly class CronController
     public function evShare(): JsonResponse
     {
         return self::response($this->evShare->update());
+    }
+
+    #[Route('/api/internal/cron/consumption', name: 'internal_cron_consumption', methods: ['GET', 'POST'])]
+    public function consumption(): JsonResponse
+    {
+        $berlin = $this->berlinConsumption->refresh();
+        $komet = $this->kometConsumption->refresh();
+        $ok = $berlin && $komet;
+
+        return new JsonResponse(
+            [
+                'status' => $ok ? 'success' : ($berlin || $komet ? 'partial' : 'failed'),
+                'sources' => [
+                    'berlin' => $berlin ? 'ok' : 'failed',
+                    'komet' => $komet ? 'ok' : 'failed',
+                ],
+            ],
+            $ok ? 200 : 502,
+        );
     }
 
     private static function response(ImportRun $run): JsonResponse

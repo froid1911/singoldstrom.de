@@ -14,6 +14,7 @@ use App\Place\PlzGeocoder;
 use App\Repository\PlaceRepository;
 use App\Tests\Functional\Api\ApiTestCase;
 use App\Tests\Functional\EvShare\EvShareUpdaterTest;
+use App\Tests\Support\ConsumptionFixture;
 use App\Tests\Support\FakePlzGeocoder;
 use Override;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -167,7 +168,7 @@ final class PlaceApiTest extends ApiTestCase
         static::assertStringContainsString('nicht erreichbar', (string) $response['error']);
     }
 
-    public function testUnknownPlaceShowsEmptyOwnDataWithoutConsumptionEstimate(): void
+    public function testUnknownPlaceShowsConfiguredConsumptionData(): void
     {
         $this->berlinWorld();
         EvShareUpdaterTest::mockKba([new JsonMockResponse(['features' => []])]);
@@ -175,7 +176,8 @@ final class PlaceApiTest extends ApiTestCase
         $summary = $this->json('/api/summary?plz=10317');
         static::assertSame(0.0, $summary['pv']['installedKwp']);
         static::assertSame(0, $summary['pv']['unitCount']);
-        static::assertNull($summary['consumption']['nowKw']);
+        static::assertGreaterThan(0.0, $summary['consumption']['nowKw']);
+        static::assertSame('configured', $summary['consumption']['quality']);
         static::assertNull($summary['consumption']['shareNow']);
         static::assertFalse($summary['dataStatus']['stale']);
 
@@ -183,10 +185,11 @@ final class PlaceApiTest extends ApiTestCase
         static::assertSame('10317', $meta['place']['plz']);
         static::assertSame('Berlin', $meta['place']['name']);
         static::assertSame('Berlin', $meta['place']['displayName']);
-        static::assertNull($meta['assumptions']['consumption']);
+        static::assertSame('configured', $meta['assumptions']['consumption']['quality']);
+        static::assertEqualsWithDelta(5000.0, $meta['assumptions']['consumption']['annualMwh'], 0.01);
         static::assertSame(52.4979, $meta['assumptions']['location']['latitude']);
         $sourceKeys = array_column($meta['sources'], 'key');
-        static::assertNotContains('consumption', $sourceKeys);
+        static::assertContains('consumption', $sourceKeys);
         static::assertContains('mastr', $sourceKeys);
         static::assertContains('geonames', $sourceKeys);
 
@@ -197,6 +200,29 @@ final class PlaceApiTest extends ApiTestCase
         $evShare = $this->json('/api/ev-share?plz=10317');
         static::assertSame([], $evShare['series']);
         static::assertNull($evShare['primaryAgs']);
+    }
+
+    public function testEstimateFallbackForUnconfiguredPlace(): void
+    {
+        $this->berlinWorld();
+        EvShareUpdaterTest::mockKba([
+            new JsonMockResponse(['features' => [['attributes' => ['AGS' => '09162000', 'Gemeinde' => 'München']]]]),
+        ]);
+        ConsumptionFixture::clearCache(static::getContainer());
+
+        $summary = $this->json('/api/summary?plz=80331');
+        static::assertGreaterThan(0.0, $summary['consumption']['nowKw']);
+        static::assertSame('estimate', $summary['consumption']['source']);
+        static::assertSame('estimated', $summary['consumption']['quality']);
+        static::assertSame('Schätzung', $summary['consumption']['qualityLabel']);
+
+        $meta = $this->json('/api/meta?plz=80331');
+        static::assertSame('estimate', $meta['assumptions']['consumption']['source']);
+        static::assertSame(1_505_036, $meta['assumptions']['consumption']['population']);
+        static::assertEqualsWithDelta(7_525_180.0, $meta['assumptions']['consumption']['annualMwh'], 1.0);
+        $keys = array_column($meta['sources'], 'key');
+        static::assertContains('consumption', $keys);
+        static::assertContains('population', $keys);
     }
 
     public function testBerlinImportKeepsSchwabmuenchenUntouched(): void
@@ -214,7 +240,7 @@ final class PlaceApiTest extends ApiTestCase
         $summary = $this->json('/api/summary?plz=10317');
         static::assertGreaterThan(0, $summary['pv']['unitCount']);
         static::assertGreaterThan(0.0, $summary['pv']['installedKwp']);
-        static::assertNull($summary['consumption']['nowKw']);
+        static::assertGreaterThan(0.0, $summary['consumption']['nowKw']);
         static::assertFalse($summary['dataStatus']['stale']);
 
         $segments = $this->json('/api/segments?plz=10317');

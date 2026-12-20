@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scenario;
 
+use App\Consumption\ConsumptionData;
 use App\Consumption\ConsumptionEstimator;
 use App\Entity\OrientationBucket;
 use App\Entity\Place;
@@ -67,7 +68,7 @@ final readonly class ReferenceYearBuilder
             $end = $start + (($hour + 1) * 3600);
             // Hourly radiation is stamped with the end of the hour it averages
             $pv[] = round(($estimate[$end]['kw'] ?? 0.0) / $totalKwp, 5);
-            $rawLoad[] = $this->hourlyConsumption($end);
+            $rawLoad[] = $this->hourlyConsumption($end, $consumption);
         }
         $rawSum = array_sum($rawLoad);
         $factor = null !== $annualConsumptionMwh && $rawSum > 0 ? ($annualConsumptionMwh * 1000) / $rawSum : 1.0;
@@ -84,11 +85,14 @@ final readonly class ReferenceYearBuilder
     }
 
     /** Mean of the four quarter hours of the hour ending at $end (each value is stamped with its end) */
-    private function hourlyConsumption(int $end): float
+    private function hourlyConsumption(int $end, ?ConsumptionData $consumption = null): float
     {
         $sum = 0.0;
         for ($quarter = 0; $quarter < 4; ++$quarter) {
-            $sum += $this->consumption->kw(new DateTimeImmutable('@' . ($end - ($quarter * 900))));
+            $timestamp = new DateTimeImmutable('@' . ($end - ($quarter * 900)));
+            $sum += null === $consumption
+                ? $this->consumption->kw($timestamp)
+                : $this->consumption->kwFor($consumption, $timestamp);
         }
 
         return $sum / 4;
