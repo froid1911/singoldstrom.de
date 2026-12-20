@@ -92,7 +92,14 @@ genaue Ertragsmodellierung mit Verschattung und Temperatur.
 
 ## 4. Domänenmodell (Doctrine)
 
+Alle Datentabellen unterhalb von `Place` sind über `place_id` einem Ort zugeordnet. Der Standardort ist
+Schwabmünchen (aus `app.city.*`), weitere Orte entstehen über ihre Postleitzahl (siehe §5.4).
+
 ```
+Place
+  plz (5-stellig, unique)  name  district?  state?  latitude  longitude
+  municipalityKey?  postalCodes (json)  isDefault  createdAt
+
 PvUnit
   mastrNumber (unique, SEE…)  grossKwp  netKw  commissionedAt  decommissionedAt?
   status  location (BUILDING|GROUND|OTHER)  orientation (enum)  tilt (enum)
@@ -131,28 +138,79 @@ Enum-Mapping MaStR → Winkel (in `src/Estimation/OrientationMapper.php`, mit Te
 
 ### 5.1 MaStR-Import (wöchentlich, GitHub Actions)
 1. Der Workflow `import-mastr.yml` läuft per Cron (Sonntag nachts) und manuell (`workflow_dispatch`).
-2. Er lädt den Gesamtdatenexport, entpackt nur die nötigen XML-Dateien (Solar, Speicher).
-3. Das PHP-CLI-Command `app:mastr:extract` streamt die Daten mit `XMLReader`, filtert auf
-   Schwabmünchen und schreibt `mastr-schwabmuenchen.json` (wenige hundert KB).
-4. Der Workflow schickt die JSON per `POST /api/internal/import/mastr` an die Produktion
-   (Bearer-Token aus GitHub Secret). Alternativ wird die Datei per FTP abgelegt und von dort importiert.
-5. Das Backend upsertet nach MaStR-Nummer, berechnet die `OrientationBucket`s neu und schreibt einen `ImportRun`.
-6. Plausibilitätscheck: Weicht die Gesamtleistung um mehr als 20 % von der Vorwoche ab, wird der
-   Import abgebrochen und der Workflow schlägt fehl.
+2. Er lädt den Gesamtdatenexport (3–4 GB ZIP).
+3. Das PHP-CLI-Command `app:mastr:aggregate` streamt die nötigen XML-Dateien (Solar, Speicher,
+   Wasserkraft, Anlagen-Stromspeicher, Marktakteure) mit `XMLReader` und verdichtet alle Einheiten je
+   Postleitzahl in `mastr-germany.ndjson` (Meta-Zeile plus eine Zeile je PLZ, ~83 MB). Kernwerte:
+   Betriebsleistung und Anlagenzahl, Zubau/Stilllegung je Jahr, Nutzungsbereiche/Art, Balkonkraftwerke,
+   Ausrichtungs-Buckets, Speicher-kWh/-kW, Wasserkraft und die kartenfähigen Einzelanlagen.
+4. `app:mastr:extract` filtert denselben Export zusätzlich auf Schwabmünchen (`mastr-schwabmuenchen.json`)
+   für Detailseiten, kommunale Anlagen und Anlagenänderungen.
+5. Der Workflow schickt die Aggregate in Blöcken (`chunk`/`chunks`, gzip) per
+   `POST /api/internal/import/mastr-germany` und die Detaildaten per `POST /api/internal/import/mastr`
+   an die Produktion (Bearer-Token aus GitHub Secret). Die Aggregate ersetzen alle Zeilen in
+   `place_aggregate`; der letzte Block schreibt einen `ImportRun`.
+6. Das Backend upsertet die Detail-Einheiten nach MaStR-Nummer, berechnet die `OrientationBucket`s neu
+   und schreibt einen `ImportRun`. Plausibilitätscheck: Weicht die Gesamtleistung um mehr als 20 % von der
+   Vorwoche ab, wird der Detail-Import abgebrochen und der Workflow schlägt fehl.
 
 ### 5.2 Ladesäulen-Import (wöchentlich, GitHub Actions)
-Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
+`app:charging:extract --all` schreibt das komplette Register als NDJSON (~120.000 Stationen), der Workflow
+lädt es in Blöcken (gzip) per `POST /api/internal/import/charging-germany` in `national_charging_station`
+hoch. Die App filtert Stationen je Ort im Umkreis von `app.charging.radius_km` um den Ortsmittelpunkt.
+Bestehende ortsbezogene Stationen (`POST /api/internal/import/charging`) bleiben als Fallback.
 
 ### 5.3 Einstrahlung und Schätzung (alle 15 Minuten, all-inkl-Cronjob)
 - all-inkl-Cronjobs rufen URLs auf. Endpoint: `POST|GET /api/internal/cron/irradiance?token=…`
   (Token aus `.env.local`, Vergleich mit `hash_equals`).
-- Ablauf: pro `OrientationBucket` die Einstrahlung von Open-Meteo holen. Requests bündeln, denn
-  Open-Meteo erlaubt mehrere Koordinaten- bzw. Parametersätze pro Call.
+- Ablauf: für jeden Ort mit eigenen Einheiten die Einstrahlung mit den Ortskoordinaten von Open-Meteo
+  holen, schätzen, Grid-Signale (Stromampel mit der PLZ des Ortes), Marktwert und Tageswerte des Ortes
+  aktualisieren. Orte ohne Buckets und bundesweite Aggregat-Orte (nur per PLZ aufgelöst) werden
+  übersprungen; letztere aktualisieren sich beim Besuch selbst (`PlaceRefresher`, max. alle 10 Minuten
+  je Ort, Lock-Datei gegen parallele Requests).
+- Requests bündeln, denn Open-Meteo erlaubt mehrere Koordinaten- bzw. Parametersätze pro Call.
 - Schätzung pro Zeitschritt:
   `P = Σ_bucket ( kWp_bucket × GTI_bucket / 1000 × PR )`, mit `PR = 0,80` aus der Config
 - Speichert die letzten Werte und die Prognose für den Rest des Tages, idempotent per `timestamp`.
 - Laufzeit deutlich unter dem PHP-Limit halten: kein Import, nur HTTP-Calls und wenige Inserts.
 - Lokal bzw. als Alternative: `bin/console app:irradiance:fetch`.
+
+### 5.4 Andere Orte, Gebiete und Postleitzahlen
+- `GET /api/places/{plz}` löst eine deutsche PLZ über das gebündelte GeoNames-Verzeichnis
+  (`resources/plz/places.json`, CC BY 4.0) auf und legt Name, Koordinaten und Bundesland in `place` ab;
+  Nominatim wird nur für fehlende PLZ gefragt. `GET /api/places` listet die bekannten PLZ-Orte.
+- `resources/plz/regions.json` definiert Gebiete aus mehreren PLZ: Deutschland, Bundesländer,
+  Kreise/kreisfreie Städte und die zwölf Berliner Bezirke (GeoNames-Kreiszuordnung + Berlin Open Data,
+  CC BY 3.0 DE; Aufbereitung in `resources/plz/README.md`). `GET /api/areas/{key}` liefert deren Details
+  (Art, Mittelpunkt, PLZ-Anzahl, Datenverfügbarkeit) und legt sie als `place` mit `kind` und
+  `postalCodes` an.
+- `GET /api/places/search?q=` liefert bis zu 20 Vorschläge: zuerst Gebiete (mit `kind=area`, `level` und
+  Anzeige-Name; „Berlin“ → Stadt Berlin + zwölf Bezirke, „München“ → Stadt, „Deutschland“ → Land),
+  danach bis zu acht PLZ-Treffer (PLZ-Präfix, Ort, bekannte Label wie „Berlin-Lichtenberg“).
+  `GET /api/places/nearby?latitude=&longitude=` bestimmt die nächstgelegene PLZ im Umkreis von 10 km für
+  die Standortfreigabe.
+- Der Header enthält den Ortswechsler mit Combobox „Ort, Bezirk oder PLZ“, zuletzt gewählten Orten/Gebieten,
+  Schnellwahl (Deutschland + acht Städte) und „Meinen Standort verwenden“; auf der Startseite steht beim
+  Standardort zusätzlich die Suche im Hero, bei anderen Orten das Kontextbanner mit Rückweg zu Schwabmünchen.
+- Alle öffentlichen API-Endpunkte nehmen optional `?plz=NNNNN` oder `?area=<Gebietsschlüssel>`; ohne
+  Parameter gilt Schwabmünchen. Gebietsaggregate werden lazily aus `place_aggregate` in
+  `region_aggregate` summiert (Ausrichtungs-Buckets, Zubau, Nutzungsbereiche, Balkonkraftwerke, bei
+  Städten/Bezirken bis 250 größte Einzelanlagen). Ladesäulen-Kennzahlen je Gebiet kommen aus SQL-Aggregaten
+  über `postal_code`; Karte/Liste zeigen alle Stationen bis 8.000 Standorte (alle Städte inkl. Berlin)
+  mit Canvas-Markern, räumlichen Clustern (aufgelöst beim Reinzoomen, ab Zoomstufe 18 einzeln) und
+  50er-Listenpaginierung, darüber einen Hinweis mit Alternativen.
+- Orte mit eigenen Einheiten-Zeilen (Standardort, explizit extrahierte Orte) nutzen die Einheiten-Tabellen;
+  alle anderen lesen die bundesweiten Aggregate aus `place_aggregate` (über `PlaceFleet`). Beim ersten
+  Besuch werden die Ausrichtungs-Buckets materialisiert und Einstrahlung/Schätzung/Wetter/Preise/Tageswerte
+  geladen. Große Aggregate wie Anlagenkarte, Zubau, Segmente, Balkonkraftwerke und Ladesäulen kommen ohne
+  weitere Abfragen direkt aus dem Aggregat bzw. dem Ladesäulen-Umkreis.
+- Verbrauchsannahmen, Jahresrückblick, Gedankenspiel und E-Auto-Anteil gibt es nur für den Standardort
+  bzw. wenn ein AGS bekannt ist.
+- Die synthetischen Test-Fixtures enthalten Berlin (PLZ 10317), damit `make fixtures` den Ortswechsel
+  lokal auch ohne die großen Exportdateien zeigen kann; `make mastr-aggregate` bzw. `make charging-germany`
+  erzeugen die echten bundesweiten Dateien in `var/`.
+- Die Gebiete sind auch Teil der Tests (`RegionDirectoryTest`, `RegionAggregatorTest`, `RegionApiTest`,
+  Frontend-Tests für Suche/Wechsler/Kontextband/ChargingSection).
 
 ---
 
@@ -160,6 +218,8 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 
 | Endpoint                        | Inhalt                                                         |
 |---------------------------------|----------------------------------------------------------------|
+| `GET /api/places`               | bekannte Orte (Standardort zuerst)                             |
+| `GET /api/places/{plz}`         | Ort zur Postleitzahl (legt ihn bei Bedarf über Nominatim an)   |
 | `GET /api/summary`              | kWp gesamt, Anlagenzahl, Speicher-kWh, Ladepunkte, aktuelle Schätzung, Stand der Daten |
 | `GET /api/generation?date=`     | 15-Minuten-Reihe für einen Tag (Standard heute), plus Vortag   |
 | `GET /api/buildout`             | pro Jahr: neue/kumulierte kWp, Anlagen, Speicher, Ladeleistung |
@@ -167,6 +227,7 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 | `GET /api/charging-stations`    | GeoJSON FeatureCollection                                      |
 | `GET /api/meta`                 | Quellen, Lizenzen, Zeitpunkt der letzten Importe, Annahmen (PR, Fallbacks) |
 
+- Alle Endpunkte akzeptieren optional `?plz=NNNNN` (ohne Parameter: Standardort Schwabmünchen).
 - HTTP-Cache: `Cache-Control: public, max-age=300` für `summary` und `generation`, eine Stunde für den Rest
 - Antworten als typisierte DTOs. Die TypeScript-Typen im Frontend werden händisch gepflegt
   (oder später per OpenAPI generiert).

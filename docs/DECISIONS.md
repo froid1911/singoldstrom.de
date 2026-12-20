@@ -135,3 +135,65 @@ Geprüft am 19.12.2026 am Gesamtdatenexport vom 17.12.2026 (Gemeindeschlüssel `
 - **Link zur Einheit:** Der Export enthält keine interne Einheiten-ID für die Detailseite. Der Link geht deshalb
   auf die öffentliche Einheitenübersicht, gefiltert nach der MaStR-Nummer. Die URL-Vorlage steht in der Config
   und muss einmal im Browser geprüft werden, denn die Sandbox erreicht marktstammdatenregister.de nicht.
+
+## Eigene Orte, Gebiete und Postleitzahlen (bundesweit)
+
+Jede ortsbezogene Datentabelle ist über `place_id` einem Ort zugeordnet; der Standardort ist Schwabmünchen aus
+`app.city.*`. Weitere Orte entstehen bei der ersten Abfrage ihrer PLZ (`/api/places/{plz}`) oder durch Auswahl
+eines Suchvorschlags und werden in der Tabelle `place` gecacht.
+
+- **PLZ-Verzeichnis statt externer Geocoder:** Das gebündelte Verzeichnis `resources/plz/places.json`
+  (GeoNames Postal Codes Germany, 10.815 PLZ, CC BY 4.0) liefert Ort, Bundesland und Mittelpunkt-Koordinaten.
+  `PlaceResolver` legt neue Orte damit sofort ohne Netzwerk an; Nominatim (OpenStreetMap) bleibt nur Fallback
+  für Postleitzahlen, die im Verzeichnis fehlen. `GET /api/places/search?q=` durchsucht Verzeichnis und
+  bekannte Orte (PLZ-Präfix, Ortsteil-/Ortsname, Umlaute tolerant, Ranking: exakte PLZ, PLZ-Präfix, exakter
+  Name, Namenspräfix, Enthalten); `GET /api/places/nearby?latitude=&longitude=` bestimmt die nächstgelegene
+  PLZ aus dem Verzeichnis (max. 10 km) für die Standortfreigabe im Browser. Koordinaten der Standortabfrage
+  werden nicht gespeichert. Quellenangabe GeoNames steht im Footer, unter `/ueber` und in `/api/meta`.
+- **Ortswechsler:** Combobox mit Vorschlägen, zuletzt gewählten Orten (`singoldstrom.recentPlaces`),
+  Schnellwahl großer Städte und Standort-Button; Hero-Einstieg „Für deinen Ort“ nur beim Standardort,
+  sonst Kontextbanner „Du siehst Daten für …“ mit Rückweg. Details in `docs/DESIGN.md`.
+- **Bundesweite Aggregate statt Import je Ort:** Das MaStR gibt es nur als mehrere GB großen Gesamtexport.
+  `app:mastr:aggregate` streamt ihn einmal wöchentlich in GitHub Actions durch und verdichtet alle
+  Solar-, Speicher- und Wasserkraftanlagen je Postleitzahl (8.165 PLZ: Betriebsleistung, Zubau je Jahr,
+  Nutzungsbereiche/Art, Balkonkraftwerke, Ausrichtungs-Buckets, dazu die kartenfähigen Einzelanlagen nach
+  den Sichtbarkeitsregeln) in die Tabelle `place_aggregate`. Die NDJSON-Datei ist ~83 MB (gzip ~15 MB) und
+  wird in Blöcken per `POST /api/internal/import/mastr-germany` hochgeladen; sie ersetzt jeweils alle Zeilen.
+- **Anlagenkarte:** Die Aggregate enthalten die anzeigefähigen Einzelanlagen (Betreiber ist Organisation oder
+  Freifläche/Wasserkraft/Speicher, keine ausgeschlossenen Namen) mit Leistung, Ort und ggf. Name. Die
+  Anlagenzahl/-leistung im Karten-Aggregat ergibt sich aus Betriebssumme minus gezeigte Punkte.
+- **Ladesäulen:** Der Ladesäulen-Workflow lädt das komplette Register (~120.000 Stationen) als NDJSON in
+  Blöcken und gzip nach `national_charging_station`. Die App filtert je Ort den Umkreis (Radius aus
+  `app.charging.radius_km`) um den Ortsmittelpunkt. Alte ortsbezogene Stationen bleiben als Fallback, falls
+  die nationale Tabelle leer ist.
+- **Standardort bleibt detailliert:** Für Schwabmünchen (AGS 09772200) lädt der Workflow zusätzlich weiter
+  die gefilterte Anlagenliste (`app:mastr:extract` + `POST /api/internal/import/mastr`) für kommunale
+  Anlagen, Anlagenänderungen und die Detailseiten. Orte mit eigenen Einheiten-Zeilen nutzen immer die
+  Einheiten-Tabellen, alle anderen die Aggregate.
+- **Gebietsaggregate lazily:** `RegionAggregateProvider` summiert die `place_aggregate`-Zeilen der
+   Mitglieds-PLZ bei Bedarf (inkl. Ausrichtungs-Buckets, Zubau, Nutzungsbereiche, Balkonkraftwerke; bei
+   Städten/Bezirken die 250 größten sichtbaren Einzelanlagen) und cached das Ergebnis in
+   `region_aggregate`. Ein neuer MaStR-Aggregat-Import leert die Tabelle, sodass keine veralteten Werte
+   bleiben. Ladesäulen werden für Gebiete über `postal_code` gefiltert (SQL-Aggregat für Kennzahlen;
+   Karte/Liste bis 8.000 Stationen – deckt alle Städte inkl. Berlin ab; darüber Hinweis auf
+   Bundesland/Stadt/Kreis/PLZ; Karte per Leaflet-`preferCanvas`, räumliche Clusterung im 60-px-Raster,
+   die beim Hineinzoomen aufgeht und ab Zoomstufe 18 alle Punkte einzeln zeigt; Klick auf einen Cluster
+   zoomt auf dessen Ausdehnung; Liste mit 50 Stationen pro Seite und Seitensprung per Marker-Klick),
+   Live-Schätzung/Wetter nutzen den
+   Gebietsmittelpunkt (für Deutschland eine Näherung; Kennzahlen sind exakt aus den PLZ-Aggregaten).
+   Die Berliner Bezirksdaten stehen mit CC BY 3.0 DE in `/api/meta`, Footer und Datenschutzerklärung.
+- **Lazy Refresh pro Ort:** Beim ersten Besuch eines Aggregat-Orts materialisiert `PlaceRefresher` die
+  Ausrichtungs-Buckets aus dem Aggregat und holt Einstrahlung, Schätzung, Wetter, Strompreise/Ampel,
+  Marktwert und Tageswerte von Open-Meteo/Energy-Charts (maximal alle 10 Minuten je Ort, Fehler-Karenz
+  2 Minuten, Lock-Datei gegen parallele Requests). Der 15-Minuten-Cron aktualisiert weiterhin nur den
+  Standardort und Orte mit eigenen Einheiten, damit die Cron-Laufzeit auf Shared Hosting begrenzt bleibt.
+- **Daten ohne Ortsbezug:** Verbrauchsannahmen, Referenzjahr (Rückblick/Gedankenspiel) und KBA-Werte sind
+  Schwabmünchen-spezifisch bzw. brauchen einen AGS; für andere Orte werden sie ausgeblendet.
+- **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-
+   Schlüssel/-Namen, kreisfreie Städte) und den Berliner Bezirks-/PLZ-Grenzen von Berlin Open Data
+   erzeugt: Deutschland (`de`), Bundesländer, Kreise/kreisfreie Städte und die zwölf Berliner Bezirke.
+   Gebiete werden wie Orte in `place` abgelegt (`kind` statt nur PLZ, `postalCodes` = PLZ-Menge) und über
+   `?area=` bzw. `GET /api/areas/{key}` angesprochen; `/api/places/search` liefert Gebiete mit Art-Badge
+   vor den PLZ-Treffern (`Berlin` → Stadt + zwölf Bezirke, `Deutschland` → Land). PLZ-Plätze bleiben in
+   `/api/places` und im internen Workflow unverändert.
+- **Bundesweite Aggregate statt Import je Ort:** Das MaStR gibt es nur als mehrere GB großen Gesamtexport.
