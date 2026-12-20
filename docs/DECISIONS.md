@@ -189,8 +189,9 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   damit der erste Seitenaufruf nicht an Satellitenkorrektur, Strompreisen/Ampel, Marktwert, Tageswerten
   und Wetterarchiv blockiert. Nach Ablauf der 10-Minuten-Frische holt der nächste Besuch die vollständigen
   Zusatzdaten nach (Fehler-Karenz 2 Minuten, Lock-Datei gegen parallele Requests). Der 15-Minuten-Cron
-  aktualisiert weiterhin nur den Standardort und Orte mit eigenen Einheiten, damit die Cron-Laufzeit auf
-  Shared Hosting begrenzt bleibt.
+  aktualisiert weiterhin nur den Standardort und Orte mit eigenen Einheiten; Aggregat-Orte nimmt er nur
+  dann mit, wenn ihr letzter Einstrahlungs- oder Wetterlauf Zusatzdaten als zurückgestellt markiert hat,
+  damit die Cron-Laufzeit auf Shared Hosting begrenzt bleibt.
 - **Daten ohne Ortsbezug:** Der Jahresrückblick bleibt Schwabmünchen-spezifisch. Der E-Auto-Anteil wird
   für PLZ, Städte und Berliner Bezirke dynamisch gelöst: `KbaEvShareClient::resolve()` fragt die
   KBA-Gemeindepolygone mit dem Ortsmittelpunkt ab, speichert die AGS am Ort und lädt die KBA-Reihen lazy

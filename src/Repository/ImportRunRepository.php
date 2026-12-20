@@ -33,6 +33,18 @@ class ImportRunRepository extends ServiceEntityRepository
         ]);
     }
 
+    public function hasDeferredRefresh(Place $place): bool
+    {
+        foreach ([ImportType::Irradiance, ImportType::Weather] as $type) {
+            $run = $this->findLatest($type, $place);
+            if (null !== $run && str_contains((string) $run->message, 'deferred')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function findLatestSuccessful(ImportType $type, ?Place $place = null): ?ImportRun
     {
         return $this->findOneBy([

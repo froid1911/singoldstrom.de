@@ -8,6 +8,8 @@ use App\Entity\GenerationEstimate;
 use App\Entity\GridSignal;
 use App\Entity\ImportRun;
 use App\Entity\OrientationBucket;
+use App\Entity\Place;
+use App\Entity\PlaceAggregate;
 use App\Enum\ImportStatus;
 use App\Enum\ImportType;
 use App\Tests\Functional\EstimationTestCase;
@@ -353,6 +355,75 @@ final class CronTest extends EstimationTestCase
 
         $client->request('GET', '/api/internal/cron/ev-share?token=test-cron-token');
         static::assertResponseStatusCodeSame(502);
+    }
+
+    public function testCronCompletesDeferredAggregatePlacesOnly(): void
+    {
+        static::mockTime(self::NOW);
+        $client = static::createClient();
+        $client->disableReboot();
+        self::mockOpenMeteo();
+
+        $em = self::em();
+        $deferred = new Place(
+            '01067',
+            'Dresden',
+            51.05,
+            13.74,
+            new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
+            state: 'Sachsen',
+        );
+        $unchanged = new Place(
+            '01069',
+            'Dresden-Altstadt',
+            51.04,
+            13.73,
+            new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
+            state: 'Sachsen',
+        );
+        $em->persist($deferred);
+        $em->persist($unchanged);
+        $em->persist(new PlaceAggregate('01067', ['pv' => ['buckets' => []]], new DateTimeImmutable(self::NOW)));
+        $em->persist(new PlaceAggregate('01069', ['pv' => ['buckets' => []]], new DateTimeImmutable(self::NOW)));
+        $em->persist(new OrientationBucket($deferred, 0, 30, 1.0, 100.0, 1));
+        $em->persist(new OrientationBucket($unchanged, 0, 30, 1.0, 100.0, 1));
+        $deferredRun = new ImportRun(
+            ImportType::Irradiance,
+            new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
+            $deferred,
+        );
+        $deferredRun->succeed(
+            1,
+            new DateTimeImmutable('2026-12-17 10:00:01 UTC'),
+            '1 estimates, auxiliary updates deferred',
+        );
+        $em->persist($deferredRun);
+        $unchangedRun = new ImportRun(
+            ImportType::Irradiance,
+            new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
+            $unchanged,
+        );
+        $unchangedRun->succeed(
+            1,
+            new DateTimeImmutable('2026-12-17 10:00:01 UTC'),
+            '1 estimates, grid signals updated, market days updated, daily figures updated',
+        );
+        $em->persist($unchangedRun);
+        $em->flush();
+
+        $client->request('GET', '/api/internal/cron/irradiance?token=test-cron-token');
+        static::assertResponseIsSuccessful();
+
+        $runs = self::em()->getRepository(ImportRun::class);
+        $latestDeferred = $runs->findOneBy(['type' => ImportType::Irradiance, 'place' => $deferred], ['id' => 'DESC']);
+        static::assertInstanceOf(ImportRun::class, $latestDeferred);
+        static::assertStringNotContainsString('auxiliary updates deferred', (string) $latestDeferred->message);
+        static::assertStringContainsString('daily figures updated', (string) $latestDeferred->message);
+        $latestUnchanged = $runs->findOneBy(['type' => ImportType::Irradiance, 'place' => $unchanged], [
+            'id' => 'DESC',
+        ]);
+        static::assertInstanceOf(ImportRun::class, $latestUnchanged);
+        static::assertSame($unchangedRun->id, $latestUnchanged->id);
     }
 
     public function testWeatherFailureDoesNotChangeTheIrradianceResponse(): void

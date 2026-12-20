@@ -12,6 +12,7 @@ use App\Enum\ImportStatus;
 use App\Estimation\IrradianceUpdater;
 use App\EvShare\EvShareUpdater;
 use App\Place\PlaceResolver;
+use App\Repository\ImportRunRepository;
 use App\Repository\OrientationBucketRepository;
 use App\Review\ReferenceYearUpdater;
 use App\Weather\WeatherUpdater;
@@ -34,6 +35,7 @@ final readonly class CronController
         private PlaceResolver $places,
         private OrientationBucketRepository $buckets,
         private PlaceFleet $fleet,
+        private ImportRunRepository $runs,
         private BerlinConsumptionProvider $berlinConsumption,
         private KometConsumptionProvider $kometConsumption,
         private LoggerInterface $logger,
@@ -49,13 +51,15 @@ final readonly class CronController
         $rowCount = 0;
         $messages = [];
         foreach ($this->places->all() as $place) {
-            // Other places without imported units have nothing to estimate yet; nationwide aggregate places refresh
-            // lazily on visit (PlaceRefresher); the default place still reports its missing orientation buckets.
-            if (
-                !$place->isDefault
-                && ([] === $this->buckets->findAllForPlace($place) || null !== $this->fleet->aggregate($place))
-            ) {
-                continue;
+            // Other places without imported units have nothing to estimate yet. Nationwide aggregate places refresh
+            // lazily on visit (PlaceRefresher); the cron only completes aggregate places whose first light refresh
+            // deferred auxiliary updates (satellite correction, grid, market, daily values or weather archive).
+            if (!$place->isDefault) {
+                $buckets = $this->buckets->findAllForPlace($place);
+                $aggregate = $this->fleet->aggregate($place);
+                if ([] === $buckets || null !== $aggregate && !$this->runs->hasDeferredRefresh($place)) {
+                    continue;
+                }
             }
             try {
                 $run = $this->updater->update($place);
