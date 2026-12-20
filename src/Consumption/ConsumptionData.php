@@ -37,6 +37,8 @@ final readonly class ConsumptionData
         public array $unreportedSectors = [],
         /** @var list<string> */
         public array $estimatedSectors = [],
+        public bool $assumptionDay = false,
+        public ?string $fetchedAt = null,
     ) {}
 
     public function annualMwh(): float

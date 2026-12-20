@@ -83,6 +83,7 @@ final readonly class ConsumptionMeta
             'population' => $data->population,
             'unreportedSectors' => $data->unreportedSectors,
             'estimatedSectors' => $data->estimatedSectors,
+            'fetchedAt' => $data->fetchedAt,
         ];
     }
 }

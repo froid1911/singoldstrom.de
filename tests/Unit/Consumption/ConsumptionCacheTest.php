@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Consumption;
 
 use App\Consumption\ConsumptionCache;
+use App\Consumption\ConsumptionCacheIndex;
 use Override;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -46,6 +47,10 @@ final class ConsumptionCacheTest extends TestCase
         $clock->sleep(4000);
         static::assertNull($cache->readFresh('test-key', 3600));
         static::assertNotNull($cache->readStale('test-key'));
+        static::assertSame(
+            '2026-12-20T10:00:00+00:00',
+            new ConsumptionCacheIndex($this->directory)->latestFetchedAt('test-'),
+        );
     }
 
     public function testLockAndReleaseAndCorruptFile(): void

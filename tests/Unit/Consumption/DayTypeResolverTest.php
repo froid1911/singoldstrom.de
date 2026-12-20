@@ -67,6 +67,10 @@ final class DayTypeResolverTest extends TestCase
         static::assertSame(DayType::Workday, $resolver->resolve($date('2025-10-31'), 'Bayern'));
         static::assertSame(DayType::Holiday, $resolver->resolve($date('2024-03-08'), 'Berlin'));
         static::assertSame(DayType::Workday, $resolver->resolve($date('2024-03-08'), 'Bayern'));
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2018-03-08'), 'Berlin'));
+        static::assertSame(DayType::Holiday, $resolver->resolve($date('2025-08-15'), 'Bayern'));
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2025-08-15'), 'Bayern', false));
+        static::assertSame(DayType::Holiday, $resolver->resolve($date('2025-08-15'), 'Saarland', false));
         static::assertSame(DayType::Holiday, $resolver->resolve($date('2026-11-18'), 'Sachsen'));
         static::assertSame(DayType::Workday, $resolver->resolve($date('2026-11-18'), 'Bayern'));
         // Explicit null uses nationwide holidays only.

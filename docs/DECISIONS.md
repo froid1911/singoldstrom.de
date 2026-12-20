@@ -166,6 +166,9 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Blöcken und gzip nach `national_charging_station`. Die App filtert je Ort den Umkreis (Radius aus
   `app.charging.radius_km`) um den Ortsmittelpunkt. Alte ortsbezogene Stationen bleiben als Fallback, falls
   die nationale Tabelle leer ist.
+- **Standardort-Bundesland:** Der Standardort erhält sein Bundesland aus `app.city.state`; bestehende
+  Standardort-Zeilen ohne Bundesland werden beim nächsten Zugriff ergänzt. So verwendet `/ueber` dasselbe
+  Bundesland wie der Feiertagskalender der Lastprofile.
 - **Standardort bleibt detailliert:** Für Schwabmünchen (AGS 09772200) lädt der Workflow zusätzlich weiter
   die gefilterte Anlagenliste (`app:mastr:extract` + `POST /api/internal/import/mastr`) für kommunale
   Anlagen, Anlagenänderungen und die Detailseiten. Orte mit eigenen Einheiten-Zeilen nutzen immer die
@@ -184,6 +187,9 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
    Live-Schätzung/Wetter nutzen den
    Gebietsmittelpunkt (für Deutschland eine Näherung; Kennzahlen sind exakt aus den PLZ-Aggregaten).
    Die Berliner Bezirksdaten stehen mit CC BY 3.0 DE in `/api/meta`, Footer und Datenschutzerklärung.
+   Ein neuer MaStR-Aggregat-Import löscht die daraus materialisierten Orientierungs-Buckets sowie
+   Generations- und Tageswerte von Aggregat-Orten ohne eigene PV-Einheiten; beim nächsten Besuch werden sie
+   aus dem neuen Snapshot neu aufgebaut. Standardort und Orte mit eigenen MaStR-Einheiten bleiben unberührt.
 - **Lazy Refresh pro Ort:** Beim ersten Besuch eines Aggregat-Orts materialisiert `PlaceRefresher` die
   Ausrichtungs-Buckets aus dem Aggregat und holt zunächst nur Einstrahlungsprognose und Wetterprognose,
   damit der erste Seitenaufruf nicht an Satellitenkorrektur, Strompreisen/Ampel, Marktwert, Tageswerten
@@ -218,11 +224,17 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   ergänzt werden.
   Berlin WFS, Frankfurt, Stuttgart, Hamburg, Würzburg, RLP und KomET werden lazy in `var/consumption/*.json`
   gecacht; `app:consumption:warm` bzw. `GET /api/internal/cron/consumption` wärmt Berlin WFS und KomET vor.
+  `/api/meta` liefert für diese Quellen den Cache-Zeitpunkt `fetchedAt`; `/status` zeigt ihn neben Qualität
+  und Datenstand an. Die Einwohner-Schätzung markiert ihre 30/65/5-Aufteilung ebenfalls als geschätzt.
   Nicht separat ausgewiesene Verbrauchssektoren (z. B. Kommune in Hamburg, Frankfurt und Berlin) stehen als
   `unreportedSectors` in `/api/meta` und werden unter `/ueber` als „nicht ausgewiesen“ statt als `0 MWh`
   angezeigt; geschätzte Sektoraufteilungen (Stuttgart, Standardort, Einwohner-Schätzung) stehen als
   `estimatedSectors` mit Hinweis auf die Schätzung. Die Lastprofile verwenden den Feiertagskalender des
   jeweiligen Bundeslands (`HolidayCalendar`); für Orte ohne Bundesland gelten nur bundesweite Feiertage.
+  Mariä Himmelfahrt ist in Bayern nur in katholisch geprägten Gemeinden ein Feiertag und wird deshalb
+  nur für die in `app.holidays.assumption_places` konfigurierten Gemeinde-AGS/PLZ (Standardort
+  `09772200`) berücksichtigt; in Saarland gilt er landesweit. Der Berliner Weltfrauentag gilt erst ab
+  2019, der in Mecklenburg-Vorpommern ab 2023 als Feiertag.
   Der Jahresrückblick bleibt ausschließlich für den Standardort verfügbar und erklärt das auf anderen
   Orten. Die Statusseite zeigt zusätzlich die aktuell aufgelöste Verbrauchsquelle; unbekannte Pfade liefern
   die React-404-Seite mit HTTP 404 statt einer Symfony-Fehlerseite.

@@ -54,8 +54,12 @@ final class ConsumptionResolver
         #[Autowire('%app.consumption.estimate.municipal_share%')]
         private readonly float $estimateMunicipalShare,
         private readonly LoggerInterface $logger,
+        private readonly ConsumptionCacheIndex $consumptionCache,
         #[Autowire('%app.city.state%')]
         private readonly string $defaultState = 'Bayern',
+        /** @var list<string> */
+        #[Autowire('%app.holidays.assumption_places%')]
+        private readonly array $assumptionPlaces = [],
     ) {}
 
     public function resolve(Place $place): ?ConsumptionData
@@ -70,7 +74,13 @@ final class ConsumptionResolver
             $data = $this->fromSources($place);
         }
         if (null !== $data) {
-            $data = self::withState($data, $place->isDefault ? $this->defaultState : $place->state);
+            $state = $place->isDefault ? $this->defaultState : $place->state;
+            $data = self::withState(
+                $data,
+                $state,
+                'Bayern' === $state && $this->hasAssumptionDay($place),
+                $this->fetchedAtFor($data->sourceKey),
+            );
         }
 
         return $this->cache[$key] = $data;
@@ -147,8 +157,12 @@ final class ConsumptionResolver
         return null;
     }
 
-    private static function withState(ConsumptionData $data, ?string $state): ConsumptionData
-    {
+    private static function withState(
+        ConsumptionData $data,
+        ?string $state,
+        bool $assumptionDay,
+        ?string $fetchedAt,
+    ): ConsumptionData {
         return new ConsumptionData(
             householdsMwh: $data->householdsMwh,
             commercialMwh: $data->commercialMwh,
@@ -167,6 +181,32 @@ final class ConsumptionResolver
             state: $state,
             unreportedSectors: $data->unreportedSectors,
             estimatedSectors: $data->estimatedSectors,
+            assumptionDay: $assumptionDay,
+            fetchedAt: $fetchedAt,
         );
+    }
+
+    private function hasAssumptionDay(Place $place): bool
+    {
+        return (
+            in_array($place->municipalityKey ?? '', $this->assumptionPlaces, true)
+            || in_array($place->plz, $this->assumptionPlaces, true)
+        );
+    }
+
+    private function fetchedAtFor(string $sourceKey): ?string
+    {
+        $cachePrefix = match ($sourceKey) {
+            'berlin-open-data' => 'berlin-wfs',
+            'frankfurt-open-data' => 'frankfurt',
+            'stuttgart-open-data' => 'stuttgart',
+            'hamburg-energy-balance' => 'hamburg',
+            'uba-komet' => 'komet',
+            'wuerzburg-mfn' => 'wuerzburg-',
+            'rlp-energieatlas' => 'rlp-',
+            default => null,
+        };
+
+        return null === $cachePrefix ? null : $this->consumptionCache->latestFetchedAt($cachePrefix);
     }
 }

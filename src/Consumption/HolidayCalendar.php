@@ -8,7 +8,8 @@ use DateTimeImmutable;
 
 /**
  * Public holidays of the German states used for the BDEW day types. Nationwide holidays apply in every state;
- * state-specific holidays are added only for the matching Bundesland.
+ * state-specific holidays are added only for the matching Bundesland. Mariä Himmelfahrt in Bavaria is municipal
+ * and is added only for explicitly configured places.
  */
 final class HolidayCalendar
 {
@@ -26,7 +27,7 @@ final class HolidayCalendar
     ];
 
     /** @var array<string, true> */
-    private const array ASSUMPTION = ['Bayern' => true, 'Saarland' => true];
+    private const array ASSUMPTION = ['Saarland' => true];
 
     /** @var array<string, true> */
     private const array REFORMATION = [
@@ -53,7 +54,7 @@ final class HolidayCalendar
     /**
      * @return array<string, true>
      */
-    public function holidaysForYear(int $year, ?string $state): array
+    public function holidaysForYear(int $year, ?string $state, bool $bavarianAssumption = false): array
     {
         $state ??= '';
         $easter = DayTypeResolver::easterSunday($year);
@@ -74,7 +75,7 @@ final class HolidayCalendar
         if (isset(self::CORPUS_CHRISTI[$state])) {
             $days[] = $easter->modify('+60 days')->format('Y-m-d');
         }
-        if (isset(self::ASSUMPTION[$state])) {
+        if (isset(self::ASSUMPTION[$state]) || 'Bayern' === $state && $bavarianAssumption) {
             $days[] = sprintf('%04d-08-15', $year);
         }
         if (isset(self::REFORMATION[$state])) {
@@ -86,7 +87,7 @@ final class HolidayCalendar
         if ('Sachsen' === $state) {
             $days[] = self::repentanceDay($year);
         }
-        if ('Berlin' === $state || 'Mecklenburg-Vorpommern' === $state && $year >= 2023) {
+        if ('Berlin' === $state && $year >= 2019 || 'Mecklenburg-Vorpommern' === $state && $year >= 2023) {
             $days[] = sprintf('%04d-03-08', $year);
         }
 

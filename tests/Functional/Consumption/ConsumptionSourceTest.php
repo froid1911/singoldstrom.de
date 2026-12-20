@@ -65,6 +65,7 @@ final class ConsumptionSourceTest extends KernelTestCase
         static::assertSame(76_500.0, $data->annualMwh());
         static::assertSame(0.44, $data->reportRenewableShare);
         static::assertSame('Energienutzungsplan Lech-Wertach', $data->sourceName);
+        static::assertTrue($data->assumptionDay);
     }
 
     public function testConfiguredOverrideWinsForNonDefaultPlace(): void
@@ -93,6 +94,7 @@ final class ConsumptionSourceTest extends KernelTestCase
         static::assertSame(ConsumptionData::QUALITY_OFFICIAL, $district->quality);
         static::assertSame('berlin-open-data', $district->sourceKey);
         static::assertSame(2025, $district->dataYear);
+        static::assertNotNull($district->fetchedAt);
         static::assertEqualsWithDelta(620_240.0, $district->annualMwh(), 1.0);
 
         $city = $resolver->resolve(self::place('stadt-berlin', 'Berlin', PlaceKind::City, 'Berlin'));
@@ -226,6 +228,7 @@ final class ConsumptionSourceTest extends KernelTestCase
         static::assertNotNull($municipality->population);
         static::assertEqualsWithDelta($municipality->population * 5.0, $municipality->annualMwh(), 0.01);
         static::assertStringContainsString('München', $municipality->method ?? '');
+        static::assertSame(['households', 'commercial', 'municipal'], $municipality->estimatedSectors);
 
         $district = $resolver->resolve(self::place('kreis-09772', 'Landkreis Augsburg', PlaceKind::Kreis, 'Bayern'));
         static::assertNotNull($district);

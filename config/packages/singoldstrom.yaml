@@ -3,6 +3,8 @@ parameters:
     app.city.name: 'Schwabmünchen'
     # Bundesland des Standardorts (Feiertagskalender der Lastprofile)
     app.city.state: 'Bayern'
+    # Mariä Himmelfahrt ist in Bayern nur in katholisch geprägten Gemeinden Feiertag; Gemeinde-AGS/PLZ.
+    app.holidays.assumption_places: ['09772200']
     # Lokale Zeit für „heute“/„gestern“; gespeichert wird alles in UTC
     app.timezone: 'Europe/Berlin'
     # Amtlicher Gemeindeschlüssel (AGS) von Schwabmünchen, Landkreis Augsburg. Im Export prüfen!

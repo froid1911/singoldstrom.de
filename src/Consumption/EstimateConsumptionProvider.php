@@ -72,6 +72,7 @@ final readonly class EstimateConsumptionProvider implements ConsumptionSource
             quality: ConsumptionData::QUALITY_ESTIMATED,
             commercialBandShare: $this->commercialBandShare,
             population: $population['population'],
+            estimatedSectors: ['households', 'commercial', 'municipal'],
             method: sprintf(
                 '%s (Einwohnerzahl %s × %s kWh/Kopf und Jahr; Aufteilung Haushalte/Gewerbe/Kommune %d/%d/%d %%; %s)',
                 $population['name'],

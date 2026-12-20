@@ -19,11 +19,18 @@ final class DayTypeResolver
         private readonly HolidayCalendar $calendar = new HolidayCalendar(),
     ) {}
 
-    public function resolve(DateTimeImmutable $localDate, ?string $state = 'Bayern'): DayType
-    {
+    public function resolve(
+        DateTimeImmutable $localDate,
+        ?string $state = 'Bayern',
+        bool $bavarianAssumption = true,
+    ): DayType {
         $day = $localDate->format('Y-m-d');
-        $key = ($state ?? '') . '/' . $localDate->format('Y');
-        $this->holidays[$key] ??= $this->calendar->holidaysForYear((int) $localDate->format('Y'), $state);
+        $key = ($state ?? '') . '/' . $localDate->format('Y') . '/' . ($bavarianAssumption ? '1' : '0');
+        $this->holidays[$key] ??= $this->calendar->holidaysForYear(
+            (int) $localDate->format('Y'),
+            $state,
+            $bavarianAssumption,
+        );
         if ('7' === $localDate->format('N') || array_key_exists($day, $this->holidays[$key])) {
             return DayType::Holiday;
         }
