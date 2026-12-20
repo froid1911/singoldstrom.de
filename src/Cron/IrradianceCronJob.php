@@ -17,6 +17,7 @@ use App\Review\ReferenceYearUpdater;
 use App\Weather\WeatherUpdater;
 use App\Wind\WindForecastUpdater;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Throwable;
 
 /**
@@ -35,6 +36,8 @@ final readonly class IrradianceCronJob
         private PlaceFleet $fleet,
         private ImportRunRepository $runs,
         private PlaceRefreshLock $lock,
+        #[Autowire('%app.place.cron_deferred_max%')]
+        private int $maxDeferredPlaces,
         private StaleDataMonitor $staleMonitor,
         private LoggerInterface $logger,
     ) {}
@@ -46,8 +49,16 @@ final readonly class IrradianceCronJob
         $rowCount = 0;
         $messages = [];
         $deferredPlaceIds = $this->runs->deferredPlaceIds();
+        $deferredBudget = $this->maxDeferredPlaces;
+        $postponed = 0;
         foreach ($this->places->all() as $place) {
             if (!$this->shouldRun($place, $deferredPlaceIds)) {
+                continue;
+            }
+            // Visitors defer the satellite and auxiliary work of every place they open: complete a bounded number
+            // per run, the rest stays deferred for the next run
+            if (!$place->isDefault && array_key_exists($place->id ?? 0, $deferredPlaceIds) && $deferredBudget-- <= 0) {
+                ++$postponed;
                 continue;
             }
             // A visitor's refresh writes the same estimates right now: leave the place to it until the next run,
@@ -58,7 +69,9 @@ final readonly class IrradianceCronJob
                 continue;
             }
             try {
-                $run = $this->updater->update($place);
+                // Only the default place waits for a retry after a rate limit: 70 s per visitor place would let
+                // the run outlast the cron interval
+                $run = $this->updater->update($place, true, $place->isDefault ? null : 0);
                 if (ImportStatus::Success !== $run->status) {
                     $status = ImportStatus::Failed;
                 }
@@ -76,6 +89,9 @@ final readonly class IrradianceCronJob
             }
             $this->updateWeather($place);
             $this->updateWind($place);
+        }
+        if ($postponed > 0) {
+            $messages[] = sprintf('%d deferred places postponed to the next run', $postponed);
         }
         $this->runIfDue(fn(): mixed => $this->referenceYear->updateIfDue(), 'Reference year update failed');
         $this->runIfDue(fn(): mixed => $this->staleMonitor->checkDefaultPlace(), 'Stale data monitoring failed');

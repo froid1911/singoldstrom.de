@@ -15,6 +15,11 @@ parameters:
         - { key: 'stadt-dresden', name: 'Dresden' }
     # Mariä Himmelfahrt ist in Bayern nur in katholisch geprägten Gemeinden Feiertag; Gemeinde-AGS/PLZ.
     app.holidays.assumption_places: ['09772200']
+    # Schutz von Open-Meteo und KBA, alle Anfragen kommen von der einen IP des Hostings: höchstens so viele
+    # Aktualisierungen neuer oder veralteter Orte lösen Besucher je Stunde aus …
+    app.place.refresh_budget_per_hour: 60
+    # … und höchstens so viele dabei zurückgestellte Orte vervollständigt ein Cronlauf (Satellit, Netz, Tageswerte)
+    app.place.cron_deferred_max: 20
     # Lokale Zeit für „heute“/„gestern“; gespeichert wird alles in UTC
     app.timezone: 'Europe/Berlin'
     # Amtlicher Gemeindeschlüssel (AGS) von Schwabmünchen, Landkreis Augsburg. Im Export prüfen!

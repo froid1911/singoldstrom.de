@@ -7,3 +7,13 @@ cache:
         # Netzfrequenz von Energy-Charts: letzter Messwert und Wartezeit nach Fehlern (/api/grid/frequency)
         cache.grid:
             adapter: cache.adapter.filesystem
+        # Kontingent für Aktualisierungen durch Besucher (Open-Meteo, KBA) und gemerkte Fehlschläge der KBA-Gemeindesuche
+        cache.place_budget:
+            adapter: cache.adapter.filesystem
+
+when@test:
+    cache:
+        pools:
+            # Jeder Test beginnt mit vollem Kontingent
+            cache.place_budget:
+                adapter: cache.adapter.array

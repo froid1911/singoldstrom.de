@@ -8,6 +8,7 @@ parameters:
     app.consumption.wuerzburg.endpoint: 'http://127.0.0.1:9/wuerzburg'
     app.consumption.stuttgart.endpoint: 'http://127.0.0.1:9/stuttgart'
     app.consumption.hamburg.endpoint: 'http://127.0.0.1:9/hamburg'
+    app.place.cron_deferred_max: 2
     app.mastr.municipal_operators: ['ABR900000000777', 'ABR900000000888']
 
     # Runde Einwohnerzahlen für den Vergleich

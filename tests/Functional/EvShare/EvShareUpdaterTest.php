@@ -248,6 +248,39 @@ final class EvShareUpdaterTest extends KernelTestCase
         static::assertSame(7.6, $rows[0]->sharePercent);
     }
 
+    public function testFailedMunicipalityLookupIsRememberedInsteadOfRepeatedOnEveryRequest(): void
+    {
+        static::bootKernel();
+        $requests = 0;
+        static::getContainer()->set(KbaEvShareClient::class, new KbaEvShareClient(
+            new MockHttpClient(static function () use (&$requests): MockResponse {
+                ++$requests;
+
+                return new MockResponse('', ['http_code' => 503]);
+            }),
+            'https://example.test/query',
+        ));
+        $em = self::service(EntityManagerInterface::class);
+        $place = new Place(
+            '10317',
+            'Berlin',
+            52.4979,
+            13.4907,
+            new DateTimeImmutable('2026-12-17 11:00 UTC'),
+            state: 'Berlin',
+            kind: PlaceKind::Plz,
+        );
+        $em->persist($place);
+        $em->flush();
+        $resolver = self::service(\App\Place\PlaceMunicipalityResolver::class);
+
+        static::assertNull($resolver->resolve($place));
+        static::assertNull($resolver->resolve($place));
+        self::updater()->ensureForPlace($place);
+
+        static::assertSame(1, $requests);
+    }
+
     public function testInvalidConfiguredAgsFailsTheRun(): void
     {
         static::bootKernel();

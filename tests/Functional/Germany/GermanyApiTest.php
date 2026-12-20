@@ -364,6 +364,37 @@ final class GermanyApiTest extends ApiTestCase
         static::assertStringContainsString('auxiliary updates deferred', (string) $latest->message);
     }
 
+    public function testVisitorRefreshesStopWhenTheHourlyBudgetIsUsedUp(): void
+    {
+        $requests = 0;
+        $fixture = (string) file_get_contents(__DIR__ . '/../../Fixtures/open-meteo/gti.json');
+        $this->berlinWorld(new MockHttpClient(static function () use (&$requests, $fixture): MockResponse {
+            ++$requests;
+
+            return new MockResponse($fixture);
+        }));
+        static::mockTime('2026-12-17 11:30:00 UTC');
+        // Someone opened postal code after postal code: the budget of this hour is gone
+        $budget = static::getContainer()->get(\App\Place\RefreshBudget::class);
+        static::assertInstanceOf(\App\Place\RefreshBudget::class, $budget);
+        while ($budget->take()) {
+            // use it up
+        }
+        $requests = 0;
+
+        $this->client->request('POST', '/api/places/10317/refresh');
+
+        static::assertResponseIsSuccessful();
+        static::assertSame(0, $requests);
+        $place = self::resolver()->findByPlz('10317');
+        static::assertInstanceOf(Place::class, $place);
+        $runs = static::getContainer()->get(ImportRunRepository::class);
+        static::assertInstanceOf(ImportRunRepository::class, $runs);
+        $latest = $runs->findLatest(ImportType::IRRADIANCE, $place);
+        static::assertNotNull($latest);
+        static::assertSame('2026-12-17 11:00', $latest->startedAt->format('Y-m-d H:i'));
+    }
+
     public function testSegmentsBuildoutAndBalconyFromAggregate(): void
     {
         $this->berlinWorld();

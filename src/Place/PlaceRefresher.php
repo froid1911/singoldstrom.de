@@ -35,6 +35,7 @@ final readonly class PlaceRefresher
         private IrradianceUpdater $irradiance,
         private WeatherUpdater $weather,
         private PlaceRefreshLock $lock,
+        private RefreshBudget $budget,
         private LoggerInterface $logger,
     ) {}
 
@@ -53,6 +54,12 @@ final readonly class PlaceRefresher
         if ($hasBuckets && ($this->lock->isFresh($place) || $this->lock->recentlyFailed($place))) {
             return;
         }
+        // Over budget: show what is stored instead of calling Open-Meteo and KBA for yet another place
+        if (!$this->budget->hasRemaining()) {
+            $this->logger->warning('Refresh budget used up, place {plz} not refreshed', ['plz' => $place->plz]);
+
+            return;
+        }
         $fullRefresh = $hasBuckets;
         $handle = $this->lock->acquire($place);
         if (null === $handle) {
@@ -65,7 +72,7 @@ final readonly class PlaceRefresher
             if (0 === $this->materializeBucketsIfMissing($place, $aggregate)) {
                 return; // no PV capacity in this postal code: nothing to estimate
             }
-            if (!$this->lock->isFresh($place) && !$this->lock->recentlyFailed($place)) {
+            if (!$this->lock->isFresh($place) && !$this->lock->recentlyFailed($place) && $this->budget->take()) {
                 $this->refresh($place, $fullRefresh);
             }
         } finally {
