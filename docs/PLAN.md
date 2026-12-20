@@ -204,8 +204,11 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/import/charging`) bleiben
   Besuch werden die Ausrichtungs-Buckets materialisiert und Einstrahlung/Schätzung/Wetter/Preise/Tageswerte
   geladen. Große Aggregate wie Anlagenkarte, Zubau, Segmente, Balkonkraftwerke und Ladesäulen kommen ohne
   weitere Abfragen direkt aus dem Aggregat bzw. dem Ladesäulen-Umkreis.
-- Verbrauchsannahmen, Jahresrückblick, Gedankenspiel und E-Auto-Anteil gibt es nur für den Standardort
-  bzw. wenn ein AGS bekannt ist.
+- Verbrauchsannahmen, Jahresrückblick und E-Auto-Anteil gibt es nur für den Standardort bzw. wenn ein
+  AGS bekannt ist. Das Gedankenspiel steht auch anderen Orten offen: Sein Referenzjahr wird beim ersten
+  Aufruf aus den ortsbezogenen Ausrichtungs-Buckets und Open-Meteo-Archivdaten gebaut und in
+  `var/scenario/` gecacht; echte Jahresverbräuche können in `app.scenario.consumption_mwh` hinterlegt
+  werden, sonst stellt der Nutzer den Jahresverbrauch im Regler ein.
 - Die synthetischen Test-Fixtures enthalten Berlin (PLZ 10317), damit `make fixtures` den Ortswechsel
   lokal auch ohne die großen Exportdateien zeigen kann; `make mastr-aggregate` bzw. `make charging-germany`
   erzeugen die echten bundesweiten Dateien in `var/`.

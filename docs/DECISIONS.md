@@ -189,8 +189,13 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Marktwert und Tageswerte von Open-Meteo/Energy-Charts (maximal alle 10 Minuten je Ort, Fehler-Karenz
   2 Minuten, Lock-Datei gegen parallele Requests). Der 15-Minuten-Cron aktualisiert weiterhin nur den
   Standardort und Orte mit eigenen Einheiten, damit die Cron-Laufzeit auf Shared Hosting begrenzt bleibt.
-- **Daten ohne Ortsbezug:** Verbrauchsannahmen, Referenzjahr (Rückblick/Gedankenspiel) und KBA-Werte sind
+- **Daten ohne Ortsbezug:** Verbrauchsannahmen, Jahresrückblick und KBA-Werte sind
   Schwabmünchen-spezifisch bzw. brauchen einen AGS; für andere Orte werden sie ausgeblendet.
+  Das Gedankenspiel ist ortsbezogen verfügbar: Für weitere Orte baut `PlaceReferenceYear` das
+  Referenzjahr (PV-Profil aus den Ausrichtungs-Buckets und Open-Meteo-Archiv, Verbrauchsform auf
+  1.000 MWh normiert) beim ersten Aufruf und cached es in `var/scenario/`. Echte Jahresverbräuche
+  stehen optional in `app.scenario.consumption_mwh` (Schlüssel: PLZ oder Gebietsschlüssel); ohne
+  Eintrag gibt der Nutzer den Jahresverbrauch in GWh im Regler ein.
 - **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-
    Schlüssel/-Namen, kreisfreie Städte) und den Berliner Bezirks-/PLZ-Grenzen von Berlin Open Data
    erzeugt: Deutschland (`de`), Bundesländer, Kreise/kreisfreie Städte und die zwölf Berliner Bezirke.

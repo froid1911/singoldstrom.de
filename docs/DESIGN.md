@@ -119,8 +119,10 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
   Name ohne Zusatz. Der Hero-Einstieg entfällt dann.
 - Alle Seiten folgen dem Ort: Überschriften und Einordnungstexte nennen seinen Namen, die API-Aufrufe
   hängen `?plz=` bzw. `?area=` an. Gibt es für einen Ort noch keine Anlagendaten, zeigt das Dashboard
-  einen Hinweisbanner; Verbrauchsquote, E-Auto-Anteil, Rückblick und Gedankenspiel entfallen ohne eigene
-  Datenbasis. Die Ladesäulenseite zeigt bei Gebieten bis 8.000 Standorten (alle Städte inkl. Berlin)
+  einen Hinweisbanner; Verbrauchsquote, E-Auto-Anteil und Rückblick entfallen ohne eigene Datenbasis.
+  Das Gedankenspiel steht auch anderen Orten offen, baut sein Referenzjahr beim ersten Aufruf und cached
+  es in `var/scenario/`. Fehlt ein lokaler Jahresverbrauch, fragt der Regler danach (GWh) und berechnet
+  Deckung und Bilanz erst dann. Die Ladesäulenseite zeigt bei Gebieten bis 8.000 Standorten (alle Städte inkl. Berlin)
   Karte und Liste: Die Marker zeichnet Leaflet auf einem Canvas (`preferCanvas`), räumlich nahe Marker
   werden auf niedrigen Zoomstufen als Kreise mit Anzahl gebündelt (Cluster, 60-px-Raster) und lösen
   sich beim Hineinzoomen auf; ab Zoomstufe 18 stehen alle Punkte einzeln, Punkte mit identischen
