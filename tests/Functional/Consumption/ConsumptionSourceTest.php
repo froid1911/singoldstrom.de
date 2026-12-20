@@ -134,6 +134,65 @@ final class ConsumptionSourceTest extends KernelTestCase
         static::assertSame(5_536_705.0, $data->commercialMwh);
     }
 
+    public function testWuerzburgMainfrankenNetzeProvidesMunicipalConsumption(): void
+    {
+        ConsumptionFixture::mockWuerzburg(static::getContainer());
+
+        $data = self::resolver()->resolve(self::place('97070', 'Würzburg', state: 'Bayern'));
+
+        static::assertNotNull($data);
+        static::assertSame(ConsumptionData::QUALITY_OFFICIAL, $data->quality);
+        static::assertSame('wuerzburg-mfn', $data->sourceKey);
+        static::assertSame(2022, $data->dataYear);
+        static::assertEqualsWithDelta(134_151.0, $data->householdsMwh, 0.1);
+        static::assertEqualsWithDelta(447_978.7, $data->commercialMwh, 0.1);
+        static::assertEqualsWithDelta(7_317.6, $data->municipalMwh, 0.1);
+        static::assertEqualsWithDelta(589_447.3, $data->annualMwh(), 0.2);
+        static::assertStringContainsString('Mainfranken Netze', $data->method ?? '');
+    }
+
+    public function testWuerzburgNameAliasResolvesZellAmMain(): void
+    {
+        ConsumptionFixture::mockWuerzburg(static::getContainer());
+
+        $data = self::resolver()->resolve(self::place('97299', 'Zell am Main', state: 'Bayern'));
+
+        static::assertNotNull($data);
+        static::assertSame('wuerzburg-mfn', $data->sourceKey);
+    }
+
+    public function testStuttgartOpenDataProvidesCityConsumption(): void
+    {
+        ConsumptionFixture::mockStuttgart(static::getContainer());
+
+        $data = self::resolver()
+            ->resolve(self::place('stadt-stuttgart', 'Stuttgart', PlaceKind::City, 'Baden-Württemberg'));
+
+        static::assertNotNull($data);
+        static::assertSame(ConsumptionData::QUALITY_OFFICIAL, $data->quality);
+        static::assertSame('stuttgart-open-data', $data->sourceKey);
+        static::assertSame(2022, $data->dataYear);
+        static::assertEqualsWithDelta(3_266_600.0, $data->annualMwh(), 0.1);
+        static::assertEqualsWithDelta(979_980.0, $data->householdsMwh, 0.1);
+        static::assertStringContainsString('Sektoraufteilung', $data->method ?? '');
+    }
+
+    public function testHamburgEnergyBalanceProvidesCityStateConsumption(): void
+    {
+        ConsumptionFixture::mockHamburg(static::getContainer());
+
+        $data = self::resolver()->resolve(self::place('stadt-hamburg', 'Hamburg', PlaceKind::City, 'Hamburg'));
+
+        static::assertNotNull($data);
+        static::assertSame(ConsumptionData::QUALITY_OFFICIAL, $data->quality);
+        static::assertSame('hamburg-energy-balance', $data->sourceKey);
+        static::assertSame(2024, $data->dataYear);
+        static::assertEqualsWithDelta(10_107_457.2, $data->annualMwh(), 0.1);
+        static::assertEqualsWithDelta(3_032_091.2, $data->householdsMwh, 0.1);
+        static::assertEqualsWithDelta(7_075_366.0, $data->commercialMwh, 0.1);
+        static::assertStringContainsString('Energiebilanz Hamburg', $data->method ?? '');
+    }
+
     public function testKomETProvidesReportedMunicipalConsumption(): void
     {
         ConsumptionFixture::mockKomet(static::getContainer());

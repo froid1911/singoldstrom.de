@@ -6,8 +6,11 @@ namespace App\Tests\Support;
 
 use App\Consumption\BerlinWfsClient;
 use App\Consumption\FrankfurtConsumptionClient;
+use App\Consumption\HamburgEnergyBalanceClient;
 use App\Consumption\KometClient;
 use App\Consumption\RlpConsumptionClient;
+use App\Consumption\StuttgartConsumptionClient;
+use App\Consumption\WuerzburgConsumptionClient;
 use Symfony\Bundle\FrameworkBundle\Test\TestContainer;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -65,6 +68,44 @@ final class ConsumptionFixture
         $test->set(FrankfurtConsumptionClient::class, new FrankfurtConsumptionClient(
             new MockHttpClient([new MockResponse($csv)]),
             'https://example.test/frankfurt',
+        ));
+    }
+
+    public static function mockWuerzburg(Container $container): void
+    {
+        self::clearCache($container);
+        $test = self::testContainer($container);
+        $test->set(
+            WuerzburgConsumptionClient::class,
+            new WuerzburgConsumptionClient(
+                new MockHttpClient(static fn(
+                    string $method,
+                    string $url,
+                ): JsonMockResponse => new JsonMockResponse(self::json('wuerzburg-wuerzburg.json'))),
+                'https://example.test/wuerzburg',
+            ),
+        );
+    }
+
+    public static function mockStuttgart(Container $container): void
+    {
+        self::clearCache($container);
+        $test = self::testContainer($container);
+        $csv = (string) file_get_contents(__DIR__ . '/../Fixtures/consumption/stuttgart.csv');
+        $test->set(StuttgartConsumptionClient::class, new StuttgartConsumptionClient(
+            new MockHttpClient([new MockResponse($csv)]),
+            'https://example.test/stuttgart',
+        ));
+    }
+
+    public static function mockHamburg(Container $container): void
+    {
+        self::clearCache($container);
+        $test = self::testContainer($container);
+        $xlsx = (string) file_get_contents(__DIR__ . '/../Fixtures/consumption/hamburg-energy-balance.xlsx');
+        $test->set(HamburgEnergyBalanceClient::class, new HamburgEnergyBalanceClient(
+            new MockHttpClient([new MockResponse($xlsx)]),
+            'https://example.test/hamburg',
         ));
     }
 
