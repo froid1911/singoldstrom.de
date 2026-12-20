@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\GenerationDto;
 use App\Entity\GenerationEstimate;
 use App\Entity\Place;
 use App\Estimation\GenerationEstimator;
@@ -20,16 +21,7 @@ final readonly class GenerationProvider
         private LocalTime $time,
     ) {}
 
-    /**
-     * @return array{
-     *     date: string,
-     *     now: string,
-     *     points: list<array{time: string, kw: float, forecast: bool}>,
-     *     previous: list<array{time: string, kw: float}>,
-     *     totals: array{kwh: float, kwhSoFar: float, previousKwh: float, peakKw: float, peakTime: ?string}
-     * }
-     */
-    public function day(Place $place, DateTimeImmutable $localDay): array
+    public function day(Place $place, DateTimeImmutable $localDay): GenerationDto
     {
         $now = $this->time->now();
         [$start, $end] = $this->time->dayRange($localDay);
@@ -56,7 +48,7 @@ final readonly class GenerationProvider
             }
         }
 
-        return [
+        return GenerationDto::fromArray([
             'date' => $localDay->format('Y-m-d'),
             'now' => $this->time->format($now),
             'points' => $points,
@@ -74,6 +66,6 @@ final readonly class GenerationProvider
                 'peakKw' => $peak?->estimatedKw ?? 0.0,
                 'peakTime' => null === $peak ? null : $this->time->format($peak->timestamp),
             ],
-        ];
+        ]);
     }
 }

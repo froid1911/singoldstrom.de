@@ -86,8 +86,10 @@ final readonly class DataExport
     {
         $segments = $this->segments->segments($place);
         $rows = [];
+        /** @var array<string, list<array{key: string, kwp: float, units: int, share: float}>> $groups */
+        $groups = ['usage' => $segments->usage, 'location' => $segments->location];
         foreach (['usage', 'location'] as $group) {
-            foreach ($segments[$group] as $segment) {
+            foreach ($groups[$group] as $segment) {
                 $rows[] = [
                     $group,
                     $segment['key'],
@@ -104,9 +106,11 @@ final readonly class DataExport
     private function evShareCsv(Place $place): string
     {
         $rows = [];
-        foreach ($this->evShare->evShare($place)['series'] as $series) {
-            foreach ($series['points'] as $point) {
-                $rows[] = [$series['name'], $series['ags'], $point['period'], $point['share']];
+        /** @var list<array{ags: string, name: string, points: list<array{period: string, share: float}>}> $series */
+        $series = $this->evShare->evShare($place)->series;
+        foreach ($series as $entry) {
+            foreach ($entry['points'] as $point) {
+                $rows[] = [$entry['name'], $entry['ags'], $point['period'], $point['share']];
             }
         }
 

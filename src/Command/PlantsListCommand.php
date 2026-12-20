@@ -77,7 +77,8 @@ final readonly class PlantsListCommand
             'MaStR-Nr.',
             'Koordinaten',
         ], $rows);
-        $aggregate = $collection['aggregate'];
+        /** @var array{pv: array{units: int, kw: float}, storage: array{units: int, kw: float, kwh: float}, hydro: array{units: int, kw: float}} $aggregate */
+        $aggregate = $collection->aggregate;
         $io->text(sprintf(
             '%d Anlagen einzeln. Ortsteile gibt es im MaStR nicht; alles andere zählt im Aggregat.',
             count($rows),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\SegmentsDto;
 use App\Entity\Place;
 use App\Enum\PvLocation;
 use App\Enum\PvUsage;
@@ -20,18 +21,11 @@ final readonly class SegmentProvider
         private PlaceFleet $fleet,
     ) {}
 
-    /**
-     * @return array{
-     *     totalKwp: float,
-     *     usage: list<array{key: string, kwp: float, units: int, share: float}>,
-     *     location: list<array{key: string, kwp: float, units: int, share: float}>
-     * }
-     */
-    public function segments(Place $place): array
+    public function segments(Place $place): SegmentsDto
     {
         $aggregate = $this->fleet->aggregate($place);
         if (null !== $aggregate) {
-            return self::fromAggregate($aggregate);
+            return SegmentsDto::fromArray(self::fromAggregate($aggregate));
         }
         $units = $this->pvUnits->findOperating($place);
         $total = array_sum(array_map(static fn($unit): float => $unit->grossKwp, $units));
@@ -43,7 +37,7 @@ final readonly class SegmentProvider
             $location[$unit->location->value] = self::add($location[$unit->location->value] ?? null, $unit->grossKwp);
         }
 
-        return [
+        return SegmentsDto::fromArray([
             'totalKwp' => round($total, 1),
             'usage' => self::rows(
                 $usage,
@@ -55,7 +49,7 @@ final readonly class SegmentProvider
                 array_map(static fn(PvLocation $case): string => $case->value, PvLocation::cases()),
                 $total,
             ),
-        ];
+        ]);
     }
 
     /**

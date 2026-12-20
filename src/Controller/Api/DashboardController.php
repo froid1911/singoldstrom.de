@@ -8,26 +8,12 @@ use App\Api\BalconyProvider;
 use App\Api\BuildoutProvider;
 use App\Api\ChangesProvider;
 use App\Api\ChargingProvider;
-use App\Api\Co2Factor;
-use App\Api\Dto\BalconyDto;
-use App\Api\Dto\BestTimesDto;
 use App\Api\Dto\BuildoutDto;
-use App\Api\Dto\ChargingStationsDto;
-use App\Api\Dto\EvShareDto;
-use App\Api\Dto\GenerationDto;
-use App\Api\Dto\MarketDto;
-use App\Api\Dto\MetaDto;
-use App\Api\Dto\MunicipalDto;
-use App\Api\Dto\ScenarioDto;
-use App\Api\Dto\SegmentsDto;
-use App\Api\Dto\SummaryDto;
-use App\Api\EquivalentsMeta;
 use App\Api\EvShareProvider;
 use App\Api\GenerationProvider;
 use App\Api\LocalTime;
 use App\Api\MetaProvider;
 use App\Api\MunicipalProvider;
-use App\Api\ScenarioAssumptions;
 use App\Api\ScenarioProvider;
 use App\Api\SegmentProvider;
 use App\Api\SummaryProvider;
@@ -55,12 +41,9 @@ final readonly class DashboardController
         private BestTimesProvider $bestTimes,
         private MarketProvider $market,
         private ChangesProvider $changes,
-        private EquivalentsMeta $equivalents,
         private MunicipalProvider $municipal,
         private ScenarioProvider $scenario,
         private EvShareProvider $evShare,
-        private ScenarioAssumptions $scenarioAssumptions,
-        private Co2Factor $co2,
         private BalconyProvider $balcony,
         private PlaceRequest $placeRequest,
     ) {}
@@ -85,7 +68,7 @@ final readonly class DashboardController
             return $place;
         }
 
-        return self::json(SummaryDto::fromArray($this->summary->summary($place)));
+        return self::json($this->summary->summary($place));
     }
 
     #[Route('/api/generation', name: 'api_generation', methods: ['GET'])]
@@ -102,7 +85,7 @@ final readonly class DashboardController
             return self::json(['error' => 'Parameter "date" must be YYYY-MM-DD.'], 400);
         }
 
-        return self::json(GenerationDto::fromArray($this->generation->day($place, $day)));
+        return self::json($this->generation->day($place, $day));
     }
 
     #[Route('/api/buildout', name: 'api_buildout', methods: ['GET'])]
@@ -129,7 +112,7 @@ final readonly class DashboardController
             return $place;
         }
 
-        return self::json(SegmentsDto::fromArray($this->segments->segments($place)));
+        return self::json($this->segments->segments($place));
     }
 
     #[Route('/api/balcony', name: 'api_balcony', methods: ['GET'])]
@@ -141,7 +124,7 @@ final readonly class DashboardController
             return $place;
         }
 
-        return self::json(BalconyDto::fromArray($this->balcony->balcony($place)));
+        return self::json($this->balcony->balcony($place));
     }
 
     #[Route('/api/charging-stations', name: 'api_charging_stations', methods: ['GET'])]
@@ -156,11 +139,7 @@ final readonly class DashboardController
         $bbox = $request->query->getString('bbox');
         $zoomRaw = $request->query->getString('zoom');
         $zoom = '' !== $zoomRaw && ctype_digit($zoomRaw) ? (int) $zoomRaw : null;
-        $response = self::json(ChargingStationsDto::fromArray($this->charging->featureCollection(
-            $place,
-            '' === $bbox ? null : $bbox,
-            $zoom,
-        )));
+        $response = self::json($this->charging->featureCollection($place, '' === $bbox ? null : $bbox, $zoom));
         $response->headers->set('Content-Type', 'application/geo+json');
 
         return $response;
@@ -175,15 +154,7 @@ final readonly class DashboardController
             return $place;
         }
 
-        $meta = $this->meta->meta($place);
-        $assumptions = is_array($meta['assumptions'] ?? null) ? $meta['assumptions'] : [];
-
-        return self::json(MetaDto::fromArray([
-            ...$meta,
-            'assumptions' => [...$assumptions, 'scenario' => $this->scenarioAssumptions->assumptions()],
-            'equivalents' => $this->equivalents->equivalents(),
-            'co2' => $this->co2->meta(),
-        ]));
+        return self::json($this->meta->meta($place));
     }
 
     #[Route('/api/best-times', name: 'api_best_times', methods: ['GET'])]
@@ -195,7 +166,7 @@ final readonly class DashboardController
             return $place;
         }
 
-        return self::json(BestTimesDto::fromArray($this->bestTimes->bestTimes($place)));
+        return self::json($this->bestTimes->bestTimes($place));
     }
 
     #[Route('/api/market', name: 'api_market', methods: ['GET'])]
@@ -207,7 +178,7 @@ final readonly class DashboardController
             return $place;
         }
 
-        return self::json(MarketDto::fromArray($this->market->market($place)));
+        return self::json($this->market->market($place));
     }
 
     #[Route('/api/municipal', name: 'api_municipal', methods: ['GET'])]
@@ -219,7 +190,7 @@ final readonly class DashboardController
             return $place;
         }
 
-        return self::json(MunicipalDto::fromArray($this->municipal->municipal($place)));
+        return self::json($this->municipal->municipal($place));
     }
 
     /**
@@ -245,7 +216,7 @@ final readonly class DashboardController
             return $response;
         }
 
-        $response = self::json(ScenarioDto::fromArray($data));
+        $response = self::json($data);
         $response->setPublic();
         $response->setMaxAge(86_400);
 
@@ -261,6 +232,6 @@ final readonly class DashboardController
             return $place;
         }
 
-        return self::json(EvShareDto::fromArray($this->evShare->evShare($place)));
+        return self::json($this->evShare->evShare($place));
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\ChargingStationsDto;
 use App\Charging\NationalChargingAreaStats;
 use App\Entity\ChargingStation;
 use App\Entity\NationalChargingStation;
@@ -31,10 +32,7 @@ final readonly class ChargingProvider
         private float $radiusKm,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function featureCollection(Place $place, ?string $bbox = null, ?int $zoom = null): array
+    public function featureCollection(Place $place, ?string $bbox = null, ?int $zoom = null): ChargingStationsDto
     {
         if ($place->isArea()) {
             $postalCodes = self::areaPostalCodes($place);
@@ -43,7 +41,7 @@ final readonly class ChargingProvider
             if (!$truncated) {
                 $stations = $this->national->findByPostalCodes($postalCodes);
 
-                return [
+                return ChargingStationsDto::fromArray([
                     'type' => 'FeatureCollection',
                     'center' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
                     'radiusKm' => $this->radiusKm,
@@ -52,11 +50,11 @@ final readonly class ChargingProvider
                     'totalStations' => $counts['stationCount'],
                     'truncated' => false,
                     'features' => array_map(self::feature(...), $stations),
-                ];
+                ]);
             }
             $map = $this->largeAreaFeatures($postalCodes, BoundingBox::parse($bbox), $zoom ?? 8);
 
-            return [
+            return ChargingStationsDto::fromArray([
                 'type' => 'FeatureCollection',
                 'center' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
                 'radiusKm' => $this->radiusKm,
@@ -66,15 +64,15 @@ final readonly class ChargingProvider
                 'truncated' => true,
                 'clustered' => $map['clustered'],
                 'features' => $map['features'],
-            ];
+            ]);
         }
 
-        return [
+        return ChargingStationsDto::fromArray([
             'type' => 'FeatureCollection',
             'center' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
             'radiusKm' => $this->radiusKm,
             'features' => array_map(self::feature(...), $this->stations($place)),
-        ];
+        ]);
     }
 
     /**

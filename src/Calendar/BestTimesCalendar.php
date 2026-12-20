@@ -23,8 +23,9 @@ final readonly class BestTimesCalendar
     public function ics(string $baseUrl, Place $place): string
     {
         $events = [];
-        /** @var array{date: string, pending: bool, window: array{start: string, end: string}|null, hours: list<array{start: string, renewableShare: ?float, priceEurMwh: ?float}>} $day */
-        foreach ($this->bestTimes->bestTimes($place)['days'] as $day) {
+        /** @var list<array{date: string, pending: bool, window: array{start: string, end: string}|null, hours: list<array{start: string, renewableShare: ?float, priceEurMwh: ?float}>}> $days */
+        $days = $this->bestTimes->bestTimes($place)->days;
+        foreach ($days as $day) {
             // Today is never "pending": without any grid data its window would rest on PV alone, so skip it
             if ($day['pending'] || null === $day['window'] || !self::hasGridData($day['hours'])) {
                 continue;

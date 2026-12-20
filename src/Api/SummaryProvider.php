@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\SummaryDto;
 use App\Entity\Place;
 use App\Monitoring\DataHealth;
 use App\Repository\GenerationEstimateRepository;
@@ -31,15 +32,12 @@ final readonly class SummaryProvider
         private float $greenThreshold,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function summary(Place $place): array
+    public function summary(Place $place): SummaryDto
     {
         $year = (int) $this->time->now()->format('Y');
         $fleet = $this->fleet->totals($place, $year) ?? $this->unitTotals($place, $year);
 
-        return [
+        return SummaryDto::fromArray([
             'pv' => $fleet['pv'],
             'storage' => $fleet['storage'],
             'charging' => $this->charging->summary($place, $year),
@@ -47,7 +45,7 @@ final readonly class SummaryProvider
             'consumption' => $this->consumption($place),
             'dataStatus' => $this->dataStatus($place),
             'year' => $year,
-        ];
+        ]);
     }
 
     /**
@@ -110,15 +108,17 @@ final readonly class SummaryProvider
         $now = $this->time->now();
         $latest = $this->estimates->findLatestUntil($place, $now);
         $today = $this->generation->day($place, $this->time->today());
+        /** @var array{kwh: float, kwhSoFar: float, previousKwh: float, peakKw: float, peakTime: ?string} $totals */
+        $totals = $today->totals;
         $currentKw = $latest?->estimatedKw ?? 0.0;
-        $peak = $today['totals']['peakKw'];
+        $peak = $totals['peakKw'];
 
         return [
             'currentKw' => $currentKw,
             'timestamp' => null === $latest ? null : $this->time->format($latest->timestamp),
-            'todayKwhSoFar' => $today['totals']['kwhSoFar'],
-            'todayKwhForecast' => $today['totals']['kwh'],
-            'yesterdayKwh' => $today['totals']['previousKwh'],
+            'todayKwhSoFar' => $totals['kwhSoFar'],
+            'todayKwhForecast' => $totals['kwh'],
+            'yesterdayKwh' => $totals['previousKwh'],
             'peakKwToday' => $peak,
             'greenCharging' => $peak > 0 && $currentKw > 0 && ($currentKw / $peak) >= $this->greenThreshold,
         ];

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
-use App\Api\Dto\RecordsDto;
 use App\Api\Dto\StatusResponseDto;
 use App\Api\LocalTime;
 use App\Api\RecordsProvider;
@@ -50,7 +49,7 @@ final readonly class OpenDataController
             return $place;
         }
 
-        return self::json(RecordsDto::fromArray($this->records->records($place)));
+        return self::json($this->records->records($place));
     }
 
     #[Route('/api/status', name: 'api_status', methods: ['GET'])]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\MunicipalDto;
 use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Repository\PvUnitRepository;
@@ -23,10 +24,7 @@ final readonly class MunicipalProvider
         private float $fallbackYield,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function municipal(Place $place): array
+    public function municipal(Place $place): MunicipalDto
     {
         $reference = $this->reference->load();
         $yield = $this->reference->specificYield() ?? $this->fallbackYield;
@@ -38,7 +36,7 @@ final readonly class MunicipalProvider
             'estimatedAnnualKwh' => round($unit->grossKwp * $yield, -1),
         ], $this->pvUnits->findMunicipalOperating($place));
 
-        return [
+        return MunicipalDto::fromArray([
             'units' => $units,
             'totals' => [
                 'count' => count($units),
@@ -47,7 +45,7 @@ final readonly class MunicipalProvider
             ],
             'specificYieldKwhPerKwp' => round($yield),
             'specificYieldSource' => null === $reference ? 'config' : 'reference-' . $reference['year'],
-        ];
+        ]);
     }
 
     /** Register name if it says something; empty names, bare numbers and unit numbers become null */

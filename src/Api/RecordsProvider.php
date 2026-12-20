@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\RecordsDto;
 use App\Daily\DailyAggregates;
 use App\Entity\DailyGeneration;
 use App\Entity\Place;
@@ -29,20 +30,17 @@ final readonly class RecordsProvider
         private array $milestonesMwh,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function records(Place $place): array
+    public function records(Place $place): RecordsDto
     {
         $today = $this->time->today();
 
-        return self::fromDays(
+        return RecordsDto::fromArray(self::fromDays(
             $this->days->findUntil($place, $today),
             $today->format('Y-m-d'),
             $this->milestonesMwh,
             $this->time->format(...),
             $this->co2->gramsPerKwh(),
-        );
+        ));
     }
 
     /**

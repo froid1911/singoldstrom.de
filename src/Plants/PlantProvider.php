@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plants;
 
 use App\Api\Aggregate;
+use App\Api\Dto\PlantsDto;
 use App\Api\PlaceFleet;
 use App\Entity\HydroUnit;
 use App\Entity\Place;
@@ -47,14 +48,11 @@ final readonly class PlantProvider
         private string $unitUrl,
     ) {}
 
-    /**
-     * @return array{type: string, center: array{latitude: float, longitude: float}, features: list<array{type: string, id: string, geometry: array{type: string, coordinates: array{float, float}}, properties: array{kind: string, kw: float, kwh: ?float, commissioned: ?string, name: ?string, municipal: bool, unitUrl: string}}>, aggregate: Aggregate}
-     */
-    public function featureCollection(Place $place): array
+    public function featureCollection(Place $place): PlantsDto
     {
         [$points, $aggregate] = $this->collect($place);
 
-        return [
+        return PlantsDto::fromArray([
             'type' => 'FeatureCollection',
             'center' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
             'features' => array_map(fn(array $plant): array => [
@@ -72,7 +70,7 @@ final readonly class PlantProvider
                 ],
             ], $points),
             'aggregate' => $aggregate,
-        ];
+        ]);
     }
 
     /**

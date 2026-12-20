@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Market;
 
+use App\Api\Dto\MarketDto;
 use App\Api\LocalTime;
 use App\Entity\MarketDay;
 use App\Entity\Place;
@@ -24,10 +25,7 @@ final readonly class MarketProvider
         private float $minPricedShare,
     ) {}
 
-    /**
-     * @return array{today: ?array<string, mixed>, days: list<array<string, mixed>>, months: list<array<string, mixed>>, updatedAt: ?string, attribution: string}
-     */
-    public function market(Place $place): array
+    public function market(Place $place): MarketDto
     {
         $today = $this->time->today();
         $monthStart = $today->modify('first day of this month');
@@ -65,7 +63,7 @@ final readonly class MarketProvider
 
         $latest = $this->days->findLatestComputedAt($place);
 
-        return [
+        return MarketDto::fromArray([
             'today' => $todayEntry,
             'days' => $days,
             'months' => array_values(array_map(static fn(array $month): array => [
@@ -78,7 +76,7 @@ final readonly class MarketProvider
             ], $months)),
             'updatedAt' => null === $latest ? null : $this->time->format($latest),
             'attribution' => self::ATTRIBUTION,
-        ];
+        ]);
     }
 
     /**

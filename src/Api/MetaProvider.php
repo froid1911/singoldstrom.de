@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\MetaDto;
 use App\Consumption\ConsumptionResolver;
 use App\Entity\ImportRun;
 use App\Entity\Place;
-use App\Enum\ImportType;
 use App\Estimation\OrientationMapper;
 use App\Repository\ImportRunRepository;
 use App\Repository\PvUnitRepository;
@@ -30,12 +30,12 @@ final readonly class MetaProvider
         private SourceRegistry $sources,
         private PlaceFleet $fleet,
         private MetaAssumptions $assumptions,
+        private EquivalentsMeta $equivalents,
+        private ScenarioAssumptions $scenarioAssumptions,
+        private Co2Factor $co2,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function meta(Place $place): array
+    public function meta(Place $place): MetaDto
     {
         $consumption = $this->consumptionResolver->resolve($place);
         $fallbackShare = $this->fleet->fallbackShare($place);
@@ -63,7 +63,7 @@ final readonly class MetaProvider
             );
         }
 
-        return [
+        return MetaDto::fromArray([
             'place' => $place->toArray(),
             'sources' => [
                 ...$this->catalog->globalSources(),
@@ -82,14 +82,17 @@ final readonly class MetaProvider
                 'consumption' => null === $consumption ? null : $this->consumption->assumptions($consumption),
                 'bestTimes' => $this->assumptions->bestTimes(),
                 'market' => $this->assumptions->market(),
+                'scenario' => $this->scenarioAssumptions->assumptions(),
             ],
-        ];
+            'equivalents' => $this->equivalents->equivalents(),
+            'co2' => $this->co2->meta(),
+        ]);
     }
 
     /**
      * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
      */
-    private function run(ImportType $type, ?Place $place = null, bool $fallbackGlobal = false): array
+    private function run(string $type, ?Place $place = null, bool $fallbackGlobal = false): array
     {
         if (null !== $place && $fallbackGlobal) {
             $latest = $this->importRuns->findLatestForPlace($type, $place);

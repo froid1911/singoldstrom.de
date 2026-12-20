@@ -35,13 +35,12 @@ final readonly class ScenarioProvider
         private float $roundTripEfficiency,
     ) {}
 
-    /**
-     * @return array<string, mixed>|null null without a usable reference year or fleet data
-     */
-    public function scenario(Place $place): ?array
+    public function scenario(Place $place): ?ScenarioDto
     {
         if ($place->isDefault) {
-            return $this->defaultScenario($place);
+            $default = $this->defaultScenario($place);
+
+            return null === $default ? null : ScenarioDto::fromArray($default);
         }
 
         $consumption = $this->consumption->resolve($place);
@@ -72,7 +71,7 @@ final readonly class ScenarioProvider
             $consumptionSource = $consumption->scenarioSource();
         }
 
-        return [
+        return ScenarioDto::fromArray([
             'year' => $reference['year'],
             'pvPerKwp' => $reference['pvPerKwp'],
             'consumptionKw' => $reference['consumptionKw'],
@@ -86,7 +85,7 @@ final readonly class ScenarioProvider
                 'storageUnits' => $fleet['storage']['unitCount'],
             ],
             'assumptions' => $this->assumptions(),
-        ];
+        ]);
     }
 
     /**

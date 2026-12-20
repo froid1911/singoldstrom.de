@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\EvShareDto;
 use App\Entity\Place;
 use App\Enum\ImportType;
 use App\EvShare\EvShareUpdater;
@@ -27,10 +28,7 @@ final readonly class EvShareProvider
         private array $municipalities,
     ) {}
 
-    /**
-     * @return array{series: list<array{ags: string, name: string, points: list<array{period: string, share: float}>}>, fetchedAt: ?string, primaryAgs: ?string}
-     */
-    public function evShare(Place $place): array
+    public function evShare(Place $place): EvShareDto
     {
         $this->updater->ensureForPlace($place);
         $points = [];
@@ -62,10 +60,10 @@ final readonly class EvShareProvider
             default => [[], null],
         };
 
-        return [
+        return EvShareDto::fromArray([
             'series' => $series,
             'fetchedAt' => $fetchedAt?->format('Y-m-d'),
             'primaryAgs' => $primaryAgs,
-        ];
+        ]);
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
-use App\Api\Dto\PlantsDto;
 use App\Place\PlaceRequest;
 use App\Plants\PlantProvider;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -33,7 +32,7 @@ final readonly class PlantsController
 
         $response = new JsonResponse(null);
         $response->setEncodingOptions(JsonResponse::DEFAULT_ENCODING_OPTIONS | JSON_PRESERVE_ZERO_FRACTION);
-        $response->setData(PlantsDto::fromArray($this->plants->featureCollection($place)));
+        $response->setData($this->plants->featureCollection($place));
         $response->headers->set('Content-Type', 'application/geo+json');
 
         return $response;

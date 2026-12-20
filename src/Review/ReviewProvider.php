@@ -7,6 +7,8 @@ namespace App\Review;
 use App\Api\BalconyProvider;
 use App\Api\BuildoutProvider;
 use App\Api\Co2Factor;
+use App\Api\Dto\ReviewDto;
+use App\Api\Dto\ReviewYearsDto;
 use App\Api\LocalTime;
 use App\Entity\EvShare;
 use App\Entity\Place;
@@ -51,18 +53,12 @@ final readonly class ReviewProvider
         private array $municipalities,
     ) {}
 
-    /**
-     * @return list<int>
-     */
-    public function years(Place $place): array
+    public function years(Place $place): ReviewYearsDto
     {
-        return $place->isDefault ? $this->files->years() : [];
+        return ReviewYearsDto::fromArray(['years' => $place->isDefault ? $this->files->years() : []]);
     }
 
-    /**
-     * @return Review|null
-     */
-    public function review(Place $place, int $year): ?array
+    public function review(Place $place, int $year): ?ReviewDto
     {
         if (!$place->isDefault) {
             return null;
@@ -83,7 +79,7 @@ final readonly class ReviewProvider
         $co2Meta = $this->co2->meta();
         $tonnes = $this->co2->tonnes($total);
 
-        return [
+        return ReviewDto::fromArray([
             'year' => $year,
             'energyMwh' => round($total / 1000, 1),
             'previousYear' => null === $previous
@@ -99,7 +95,7 @@ final readonly class ReviewProvider
                     : ['tonnes' => round($tonnes, 1), 'factorYear' => $co2Meta['year']],
             'evShare' => $this->evShare($year),
             'source' => self::SOURCE,
-        ];
+        ]);
     }
 
     /**

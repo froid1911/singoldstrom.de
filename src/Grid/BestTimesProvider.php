@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Grid;
 
+use App\Api\Dto\BestTimesDto;
 use App\Api\LocalTime;
 use App\Entity\Place;
 use App\Enum\TrafficLight;
@@ -28,10 +29,7 @@ final readonly class BestTimesProvider
         private LocalTime $time,
     ) {}
 
-    /**
-     * @return array{days: list<array<string, mixed>>, updatedAt: ?string, attribution: string}
-     */
-    public function bestTimes(Place $place): array
+    public function bestTimes(Place $place): BestTimesDto
     {
         $today = $this->time->today();
         $tomorrow = $today->modify('+1 day');
@@ -63,14 +61,14 @@ final readonly class BestTimesProvider
         ]);
         $latest = $this->signals->findLatestFetchedAt($place);
 
-        return [
+        return BestTimesDto::fromArray([
             'days' => [
                 $this->day($today, $todayHours, $lights, $pvPeak, $this->time->now(), false),
                 $this->day($tomorrow, $tomorrowHours, [], $pvPeak, null, true),
             ],
             'updatedAt' => null === $latest ? null : $this->time->format($latest),
             'attribution' => self::ATTRIBUTION,
-        ];
+        ]);
     }
 
     /**

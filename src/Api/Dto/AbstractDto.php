@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Api\Dto;
 
+use ArrayAccess;
 use JsonSerializable;
+use LogicException;
 use Override;
 
 /**
  * Base class for generated response DTOs. Only properties actually present in the source payload are emitted, so
  * optional schema fields keep their original absence semantics.
  */
-abstract class AbstractDto implements JsonSerializable
+/**
+ * @implements ArrayAccess<string, mixed>
+ */
+abstract class AbstractDto implements JsonSerializable, ArrayAccess
 {
     /** @var array<string, true> */
     protected array $presentKeys = [];

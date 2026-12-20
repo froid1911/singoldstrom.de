@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\BalconyDto;
 use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Enum\PvLocation;
@@ -25,10 +26,7 @@ final readonly class BalconyProvider
         private int $minGroup,
     ) {}
 
-    /**
-     * @return array{units: int, kwp: ?float, shareOfUnits: float, addedThisYear: int, minGroup: int, byYear: list<array{year: int, added: int, addedKwp: ?float}>}
-     */
-    public function balcony(Place $place): array
+    public function balcony(Place $place): BalconyDto
     {
         $aggregate = $this->fleet->aggregate($place);
         if (null !== $aggregate) {
@@ -50,7 +48,7 @@ final readonly class BalconyProvider
             }
         }
 
-        return [
+        return BalconyDto::fromArray([
             'units' => count($balcony),
             'kwp' => $this->totalHidden($balcony, $years)
                 ? null
@@ -59,7 +57,7 @@ final readonly class BalconyProvider
             'addedThisYear' => $this->row($years[$current] ?? null)['added'],
             'minGroup' => $this->minGroup,
             'byYear' => $byYear,
-        ];
+        ]);
     }
 
     /**
