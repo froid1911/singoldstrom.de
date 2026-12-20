@@ -242,13 +242,19 @@ export interface Municipal {
   specificYieldSource: string;
 }
 
+export type ScenarioConsumptionSource = 'local' | 'configured' | 'missing';
+
 export interface Scenario {
   /** Referenzjahr; Stunde i beginnt am 1. Januar 00:00 UTC + i Stunden */
   year: number;
   /** Ertrag je kWp und Stunde (kWh) */
   pvPerKwp: number[];
-  /** geschätzter Stromverbrauch der Stadt je Stunde (kW) */
+  /** geschätzter Stromverbrauch der Stadt je Stunde für consumptionMwh (kW) */
   consumptionKw: number[];
+  /** Jahresverbrauch, auf den sich consumptionKw bezieht; bei missing dient er als Skalierungsbasis */
+  consumptionMwh: number;
+  /** local = Energienutzungsplan, configured = echte Konfiguration, missing = vom Nutzer einzugeben */
+  consumptionSource: ScenarioConsumptionSource;
   current: { pvKwp: number; pvUnits: number; storageKwh: number; storageUnits: number };
   assumptions: { roundTripEfficiency: number; strategy: string; gridCharging: boolean };
 }

@@ -30,7 +30,7 @@ export function ScenarioPage() {
         <div className="container-page">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Was wäre, wenn …?</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Mehr Solaranlagen, mehr Speicher: Wie viel ihres Strombedarfs könnte die Stadt dann aus eigenem Sonnenstrom decken?
+            Mehr Solaranlagen, mehr Speicher: Wie viel ihres Strombedarfs könnte {placeName} dann aus eigenem Sonnenstrom decken?
           </p>
         </div>
       </div>
@@ -43,7 +43,7 @@ export function ScenarioPage() {
             {scenario.error === 'HTTP 503'
               ? placeName === 'Schwabmünchen'
                 ? 'Das Gedankenspiel ist noch nicht eingerichtet: Es fehlt noch das Wetterjahr, auf dem es rechnet.'
-                : 'Das Gedankenspiel gibt es derzeit nur für Schwabmünchen.'
+                : `Für ${placeName} liegen derzeit keine Daten für das Gedankenspiel vor.`
               : 'Das Gedankenspiel ist gerade nicht verfügbar. Bitte später noch einmal versuchen.'}
           </p>
         ) : (
@@ -55,25 +55,48 @@ export function ScenarioPage() {
 }
 
 function ScenarioSliders({ data }: { data: Scenario }) {
+  const { placeName } = usePlace();
   const [pvPercent, setPvPercent] = useState(0);
   const [storageMwh, setStorageMwh] = useState(0);
+  const [consumptionGwh, setConsumptionGwh] = useState<number | null>(() =>
+    data.consumptionSource === 'missing' ? null : Math.round(data.consumptionMwh) / 1000,
+  );
   const deferredPv = useDeferredValue(pvPercent);
   const deferredStorage = useDeferredValue(storageMwh);
   const efficiency = data.assumptions.roundTripEfficiency;
+  const consumptionScale =
+    consumptionGwh === null || consumptionGwh <= 0 || data.consumptionMwh <= 0
+      ? 0
+      : (consumptionGwh * 1000) / data.consumptionMwh;
+  const consumptionKw = useMemo(
+    () => data.consumptionKw.map((value) => value * consumptionScale),
+    [data.consumptionKw, consumptionScale],
+  );
+  const hasConsumption = consumptionScale > 0;
 
   const today = useMemo(
-    () => simulate({ ...data, kwp: data.current.pvKwp, storageKwh: data.current.storageKwh, efficiency }),
-    [data, efficiency],
+    () =>
+      simulate({
+        year: data.year,
+        pvPerKwp: data.pvPerKwp,
+        consumptionKw,
+        kwp: data.current.pvKwp,
+        storageKwh: data.current.storageKwh,
+        efficiency,
+      }),
+    [consumptionKw, data.current.pvKwp, data.current.storageKwh, data.pvPerKwp, data.year, efficiency],
   );
   const result = useMemo(
     () =>
       simulate({
-        ...data,
+        year: data.year,
+        pvPerKwp: data.pvPerKwp,
+        consumptionKw,
         kwp: data.current.pvKwp * (1 + deferredPv / 100),
         storageKwh: data.current.storageKwh + deferredStorage * 1000,
         efficiency,
       }),
-    [data, deferredPv, deferredStorage, efficiency],
+    [consumptionKw, data.current.pvKwp, data.current.storageKwh, data.pvPerKwp, data.year, deferredPv, deferredStorage, efficiency],
   );
   const preset = (pv: number, storage: number) => () => {
     setPvPercent(pv);
@@ -118,6 +141,29 @@ function ScenarioSliders({ data }: { data: Scenario }) {
           onChange={(event) => setStorageMwh(Number(event.target.value))}
           className="mt-2 w-full accent-sun"
         />
+        <label className="mt-6 block font-semibold" htmlFor="scenario-consumption">
+          Jahresverbrauch der Stadt (GWh)
+        </label>
+        <input
+          id="scenario-consumption"
+          type="number"
+          min={0}
+          step="any"
+          value={consumptionGwh ?? ''}
+          placeholder="z. B. 13000"
+          onChange={(event) => {
+            const raw = event.target.value;
+            setConsumptionGwh(raw === '' ? null : Number(raw));
+          }}
+          className="mt-2 w-full rounded-tile border border-line bg-surface px-3 py-2 text-text"
+        />
+        <p className="mt-1 text-sm text-muted">
+          {data.consumptionSource === 'missing'
+            ? `Für ${placeName} ist kein lokaler Stromverbrauch hinterlegt. Trage den Jahresverbrauch ein; Deckung und Bilanz werden erst dann berechnet.`
+            : data.consumptionSource === 'configured'
+              ? 'Wert aus der Konfiguration; du kannst ihn für das Gedankenspiel anpassen.'
+              : 'Wert aus dem Energienutzungsplan; du kannst ihn für das Gedankenspiel anpassen.'}
+        </p>
       </section>
 
       <section aria-labelledby="scenario-result-heading" className="card">
@@ -128,19 +174,23 @@ function ScenarioSliders({ data }: { data: Scenario }) {
           <Figure
             label="Zeitgleich gedeckt"
             note="Anteil des Verbrauchs, der direkt oder aus dem Speicher mit Sonnenstrom gedeckt wird"
-            today={formatPercent(today.coveredShare)}
-            scenario={formatPercent(result.coveredShare)}
+            today={hasConsumption ? formatPercent(today.coveredShare) : '–'}
+            scenario={hasConsumption ? formatPercent(result.coveredShare) : '–'}
             testId="covered"
           />
           <Figure
             label="Bilanziell"
             note="Sonnenstrom im Jahr geteilt durch den Jahresverbrauch; der Speicher ändert daran nichts"
-            today={formatPercent(today.balanceShare)}
-            scenario={formatPercent(result.balanceShare)}
+            today={hasConsumption ? formatPercent(today.balanceShare) : '–'}
+            scenario={hasConsumption ? formatPercent(result.balanceShare) : '–'}
             testId="balance"
           />
         </dl>
-        <MonthBars result={result} />
+        {hasConsumption ? (
+          <MonthBars result={result} />
+        ) : (
+          <p className="mt-6 text-sm text-muted">Trage zuerst den Jahresverbrauch ein, um die Deckung zu sehen.</p>
+        )}
       </section>
 
       <section aria-labelledby="scenario-assumptions-heading" className="card">
@@ -149,8 +199,9 @@ function ScenarioSliders({ data }: { data: Scenario }) {
         </h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-6 text-muted">
           <li>
-            Wetter und Verbrauch von {data.year}: Einstrahlung stündlich aus dem Open-Meteo-Archiv, Verbrauch aus dem Energienutzungsplan
-            und den BDEW-Lastprofilen.
+            Wetter und Verbrauch von {data.year}: Einstrahlung stündlich aus dem Open-Meteo-Archiv, Verbrauch über die
+            BDEW-Lastprofile
+            {data.consumptionSource === 'local' ? ' aus dem Energienutzungsplan.' : ' mit dem oben eingestellten Jahresverbrauch.'}
           </li>
           <li>Zusätzliche PV-Anlagen sind so ausgerichtet wie die heutigen.</li>
           <li>

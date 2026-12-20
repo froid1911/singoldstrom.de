@@ -240,6 +240,8 @@ export const scenario: Scenario = {
   year: 2025,
   pvPerKwp: [...SCENARIO_DAY_PV, ...SCENARIO_DAY_PV],
   consumptionKw: new Array<number>(48).fill(9000),
+  consumptionMwh: 432,
+  consumptionSource: 'local',
   current: { pvKwp: 25_100, pvUnits: 2045, storageKwh: 26_000, storageUnits: 898 },
   assumptions: { roundTripEfficiency: 0.9, strategy: 'greedy', gridCharging: false },
 };
