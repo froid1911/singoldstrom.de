@@ -14,6 +14,7 @@ use App\Place\PlaceResolver;
 use App\Repository\OrientationBucketRepository;
 use App\Tests\Functional\Api\ApiTestCase;
 use App\Tests\Functional\Scenario\ReferenceYearBuilderTest;
+use App\Tests\Support\ConsumptionFixture;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Override;

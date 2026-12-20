@@ -40,8 +40,12 @@ final readonly class ReferenceYearBuilder
      *
      * @return array{year: int, generatedAt: string, source: string, fleetKwpAtBuild: float, pvPerKwp: list<float>, consumptionKw: list<float>}
      */
-    public function build(int $year, ?Place $place = null, ?float $annualConsumptionMwh = null): array
-    {
+    public function build(
+        int $year,
+        ?Place $place = null,
+        ?float $annualConsumptionMwh = null,
+        ?ConsumptionData $consumption = null,
+    ): array {
         $place ??= $this->places->defaultPlace();
         $buckets = array_values($this->buckets->findAllForPlace($place));
         $totalKwp = array_sum(array_map(static fn(OrientationBucket $bucket): float => $bucket->totalKwp, $buckets));

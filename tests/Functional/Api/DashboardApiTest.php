@@ -82,7 +82,19 @@ final class DashboardApiTest extends ApiTestCase
         static::assertStringContainsString('daily figures failed', (string) $run->message);
         $data = $this->get('/api/summary');
 
-        static::assertSame(['nowKw' => null, 'shareNow' => null, 'shareToday' => null], $data['consumption']);
+        static::assertSame(
+            [
+                'nowKw' => null,
+                'shareNow' => null,
+                'shareToday' => null,
+                'source' => null,
+                'quality' => null,
+                'qualityLabel' => null,
+                'sourceName' => null,
+                'dataYear' => null,
+            ],
+            $data['consumption'],
+        );
         static::assertSame(5, $data['pv']['unitCount']);
         static::assertGreaterThan(200.0, $data['live']['currentKw']);
     }
