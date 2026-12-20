@@ -132,6 +132,24 @@ function writeStoredPlace(place: SelectedPlace | null): void {
   }
 }
 
+function refreshResource(place: SelectedPlace): string {
+  return place.kind === 'area'
+    ? `/api/areas/${encodeURIComponent(place.plz)}/refresh`
+    : `/api/places/${encodeURIComponent(place.plz)}/refresh`;
+}
+
+async function preparePlace(place: SelectedPlace, signal?: AbortSignal): Promise<void> {
+  try {
+    await fetch(refreshResource(place), {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      signal: signal ?? null,
+    });
+  } catch {
+    // Preparation is best effort; the normal read endpoints still work if the refresh fails.
+  }
+}
+
 function replaceUrlSelection(next: SelectedPlace | null): void {
   const url = new URL(window.location.href);
   url.searchParams.delete('plz');
@@ -176,10 +194,9 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   const [selectionKind, setSelectionKind] = useState<'area' | 'plz' | null>(initial.selection?.kind ?? null);
   const [resolving, setResolving] = useState(initial.needsFetch && initial.place === null);
   const pendingFetch = useRef<AbortController | null>(null);
+  const pendingRefresh = useRef<AbortController | null>(null);
 
-  const setPlace = useCallback((next: SelectedPlace | null) => {
-    pendingFetch.current?.abort();
-    pendingFetch.current = null;
+  const applyPlace = useCallback((next: SelectedPlace | null): void => {
     setPlaceState(next);
     setKey(next?.plz ?? null);
     setSelectionKind(next === null ? null : next.kind === 'area' ? 'area' : 'plz');
@@ -187,6 +204,32 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
     writeStoredPlace(next);
     replaceUrlSelection(next);
   }, []);
+
+  const setPlace = useCallback(
+    (next: SelectedPlace | null) => {
+      pendingFetch.current?.abort();
+      pendingFetch.current = null;
+      pendingRefresh.current?.abort();
+      pendingRefresh.current = null;
+      if (next === null) {
+        applyPlace(null);
+        return;
+      }
+      const controller = new AbortController();
+      pendingRefresh.current = controller;
+      setResolving(true);
+      void preparePlace(next, controller.signal).finally(() => {
+        if (pendingRefresh.current !== controller) {
+          return;
+        }
+        pendingRefresh.current = null;
+        if (!controller.signal.aborted) {
+          applyPlace(next);
+        }
+      });
+    },
+    [applyPlace],
+  );
 
   useEffect(() => {
     if (!initial.needsFetch || initial.selection === null) {
@@ -214,14 +257,13 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
           return;
         }
         const next = data.isDefault ? null : selectionFromDetails(data);
-        setPlaceState(next);
-        setKey(next?.plz ?? null);
-        setSelectionKind(next === null ? null : next.kind === 'area' ? 'area' : 'plz');
-        setResolving(false);
-        writeStoredPlace(next);
-        if (next === null) {
-          replaceUrlSelection(null);
+        if (next !== null) {
+          await preparePlace(next, controller.signal);
+          if (!active) {
+            return;
+          }
         }
+        applyPlace(next);
       } catch (error) {
         if (!active || controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
           return;
@@ -243,11 +285,12 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
       controller.abort();
+      pendingRefresh.current?.abort();
       if (pendingFetch.current === controller) {
         pendingFetch.current = null;
       }
     };
-  }, [initial]);
+  }, [initial, applyPlace]);
 
   return (
     <PlaceContext.Provider

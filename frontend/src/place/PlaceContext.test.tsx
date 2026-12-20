@@ -193,11 +193,11 @@ describe('PlaceContext', () => {
     expect(secondFetch).not.toHaveBeenCalled();
   });
 
-  it('writes area and postal-code parameters without mixing them', () => {
+  it('writes area and postal-code parameters without mixing them', async () => {
     window.history.replaceState(null, '', '/karte?foo=1&plz=10317#abschnitt');
     const { result } = renderHook(() => usePlace(), { wrapper: PlaceProvider });
 
-    act(() => {
+    await act(async () => {
       result.current.setPlace({
         plz: 'stadt-berlin',
         kind: 'area',
@@ -206,27 +206,27 @@ describe('PlaceContext', () => {
         displayName: 'Berlin',
       });
     });
-    expect(window.location.search).toBe('?foo=1&area=stadt-berlin');
+    await waitFor(() => expect(window.location.search).toBe('?foo=1&area=stadt-berlin'));
     expect(window.location.hash).toBe('#abschnitt');
     expect(window.localStorage.getItem('singoldstrom.place')).toBe(
       JSON.stringify({ plz: 'stadt-berlin', kind: 'area', level: 'city', name: 'Berlin', displayName: 'Berlin' }),
     );
 
-    act(() => {
+    await act(async () => {
       result.current.setPlace({ plz: '10317', name: 'Berlin', displayName: 'Berlin-Lichtenberg' });
     });
-    expect(window.location.search).toBe('?foo=1&plz=10317');
+    await waitFor(() => expect(window.location.search).toBe('?foo=1&plz=10317'));
     expect(result.current.plz).toBe('10317');
   });
 
-  it('updates the URL while preserving path, other parameters and hash', () => {
+  it('updates the URL while preserving path, other parameters and hash', async () => {
     window.history.replaceState(null, '', '/karte?foo=1#abschnitt');
     const { result } = renderHook(() => usePlace(), { wrapper: PlaceProvider });
 
-    act(() => {
+    await act(async () => {
       result.current.setPlace({ plz: '10317', name: 'Berlin', displayName: 'Berlin-Lichtenberg' });
     });
-    expect(result.current.placeName).toBe('Berlin-Lichtenberg');
+    await waitFor(() => expect(result.current.placeName).toBe('Berlin-Lichtenberg'));
     expect(result.current.plz).toBe('10317');
     expect(window.location.pathname).toBe('/karte');
     expect(window.location.search).toBe('?foo=1&plz=10317');

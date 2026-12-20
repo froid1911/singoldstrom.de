@@ -10,6 +10,7 @@ use App\Entity\Place;
 use App\Entity\PlaceAggregate;
 use App\Enum\ChargingType;
 use App\Enum\PlaceKind;
+use App\Place\PlaceRefresher;
 use App\Place\PlaceResolver;
 use App\Repository\OrientationBucketRepository;
 use App\Tests\Functional\Api\ApiTestCase;
@@ -41,6 +42,13 @@ final class RegionApiTest extends ApiTestCase
             $em->persist(new NationalChargingStation($record, $now));
         }
         $em->flush();
+        $refresher = static::getContainer()->get(PlaceRefresher::class);
+        static::assertInstanceOf(PlaceRefresher::class, $refresher);
+        foreach (['stadt-berlin', 'bezirk-berlin-lichtenberg', 'de'] as $key) {
+            $place = self::resolver()->findOrCreateArea($key);
+            static::assertInstanceOf(Place::class, $place);
+            $refresher->ensure($place);
+        }
     }
 
     #[Override]

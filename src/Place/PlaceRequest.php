@@ -16,7 +16,6 @@ final readonly class PlaceRequest
 {
     public function __construct(
         private PlaceResolver $resolver,
-        private PlaceRefresher $refresher,
     ) {}
 
     /**
@@ -38,8 +37,6 @@ final readonly class PlaceRequest
             if (null === $place) {
                 return new JsonResponse(['error' => sprintf('Gebiet "%s" wurde nicht gefunden.', $area)], 404);
             }
-            $this->refresher->ensure($place);
-
             return $place;
         }
         $plz = trim($request->query->getString('plz'));
@@ -58,8 +55,6 @@ final readonly class PlaceRequest
         if (null === $place) {
             return new JsonResponse(['error' => sprintf('PLZ %s wurde nicht gefunden.', $plz)], 404);
         }
-        $this->refresher->ensure($place);
-
         return $place;
     }
 }
