@@ -1,0 +1,5348 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Singoldstrom API",
+        "version": "1.0.0",
+        "description": "Öffentliche JSON-API und token-geschützte interne Cron-/Import-Endpunkte."
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8080",
+            "description": "Lokale Entwicklung"
+        }
+    ],
+    "tags": [
+        {
+            "name": "public"
+        },
+        {
+            "name": "internal"
+        }
+    ],
+    "paths": {
+        "/api/summary": {
+            "get": {
+                "operationId": "getSummary",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Summary"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/generation": {
+            "get": {
+                "operationId": "getGeneration",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Generation"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    },
+                    {
+                        "$ref": "#/components/parameters/DateQuery"
+                    }
+                ]
+            }
+        },
+        "/api/buildout": {
+            "get": {
+                "operationId": "getBuildout",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Buildout"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/segments": {
+            "get": {
+                "operationId": "getSegments",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Segments"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/balcony": {
+            "get": {
+                "operationId": "getBalcony",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Balcony"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/charging-stations": {
+            "get": {
+                "operationId": "getChargingStations",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/geo+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChargingStations"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChargingStations"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/meta": {
+            "get": {
+                "operationId": "getMeta",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Meta"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/best-times": {
+            "get": {
+                "operationId": "getBestTimes",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BestTimes"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/market": {
+            "get": {
+                "operationId": "getMarket",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Market"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/municipal": {
+            "get": {
+                "operationId": "getMunicipal",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Municipal"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/scenario": {
+            "get": {
+                "operationId": "getScenario",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Scenario"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/ev-share": {
+            "get": {
+                "operationId": "getEvShare",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvShare"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/heat-pump": {
+            "get": {
+                "operationId": "getHeatPump",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HeatPump"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/records": {
+            "get": {
+                "operationId": "getRecords",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Records"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/status": {
+            "get": {
+                "operationId": "getStatus",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StatusResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/plants": {
+            "get": {
+                "operationId": "getPlants",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/geo+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Plants"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Plants"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/review": {
+            "get": {
+                "operationId": "getReviewYears",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewYears"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/review/{year}": {
+            "get": {
+                "operationId": "getReview",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Review"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    },
+                    {
+                        "name": "year",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/places": {
+            "get": {
+                "operationId": "getPlaces",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlacesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/places/search": {
+            "get": {
+                "operationId": "searchPlaces",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlaceSearchResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/SearchQuery"
+                    }
+                ]
+            }
+        },
+        "/api/places/quick-picks": {
+            "get": {
+                "operationId": "getPlaceQuickPicks",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QuickPicksResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/places/nearby": {
+            "get": {
+                "operationId": "getNearbyPlace",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlaceNearbyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/LatitudeQuery"
+                    },
+                    {
+                        "$ref": "#/components/parameters/LongitudeQuery"
+                    }
+                ]
+            }
+        },
+        "/api/areas/{key}": {
+            "get": {
+                "operationId": "getArea",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AreaDetails"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "key",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9-]{2,64}$"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/places/{plz}": {
+            "get": {
+                "operationId": "getPlace",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlaceDetails"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "plz",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d{5}$"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/best-times.ics": {
+            "get": {
+                "operationId": "getBestTimesCalendar",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/calendar": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/data/{name}.csv": {
+            "get": {
+                "operationId": "downloadData",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "text/csv": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z-]+$"
+                        }
+                    }
+                ]
+            }
+        },
+        "/api/internal/cron/irradiance": {
+            "get": {
+                "operationId": "runIrradianceCron",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "cronToken": []
+                        }
+                    ]
+                }
+            },
+            "post": {
+                "operationId": "runIrradianceCronPost",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "cronToken": []
+                        }
+                    ]
+                }
+            }
+        },
+        "/api/internal/cron/ev-share": {
+            "get": {
+                "operationId": "runEvShareCron",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "cronToken": []
+                        }
+                    ]
+                }
+            },
+            "post": {
+                "operationId": "runEvShareCronPost",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "cronToken": []
+                        }
+                    ]
+                }
+            }
+        },
+        "/api/internal/cron/consumption": {
+            "get": {
+                "operationId": "runConsumptionCron",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalConsumptionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "cronToken": []
+                        }
+                    ]
+                }
+            },
+            "post": {
+                "operationId": "runConsumptionCronPost",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalConsumptionResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "cronToken": []
+                        }
+                    ]
+                }
+            }
+        },
+        "/api/internal/daily/rebuild": {
+            "post": {
+                "operationId": "rebuildDaily",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalDailyResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "plz",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": {
+                    "security": [
+                        {
+                            "importToken": []
+                        }
+                    ]
+                }
+            }
+        },
+        "/api/internal/import/mastr": {
+            "post": {
+                "operationId": "importMastr",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Import abgelehnt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "plz",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "force",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "security": {
+                    "security": [
+                        {
+                            "importToken": []
+                        }
+                    ]
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/internal/import/charging": {
+            "post": {
+                "operationId": "importCharging",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Import abgelehnt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "plz",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "security": {
+                    "security": [
+                        {
+                            "importToken": []
+                        }
+                    ]
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/internal/import/mastr-germany": {
+            "post": {
+                "operationId": "importMastrGermany",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Import abgelehnt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "total",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "chunk",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "chunks",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "security": {
+                    "security": [
+                        {
+                            "importToken": []
+                        }
+                    ]
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/x-ndjson": {
+                            "schema": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/internal/import/charging-germany": {
+            "post": {
+                "operationId": "importChargingGermany",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Import abgelehnt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "importToken": []
+                        }
+                    ]
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": true
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/internal/migrate": {
+            "post": {
+                "operationId": "migrate",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalMigrationResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Serverfehler",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "importToken": []
+                        }
+                    ]
+                }
+            }
+        },
+        "/api/internal/places": {
+            "get": {
+                "operationId": "getInternalPlaces",
+                "tags": [
+                    "internal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalPlacesResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Nicht autorisiert",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": {
+                    "security": [
+                        {
+                            "importToken": []
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "SourceEntry": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "publisher": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "license": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "name",
+                    "publisher",
+                    "url",
+                    "license"
+                ]
+            },
+            "ImportStatus": {
+                "type": "object",
+                "properties": {
+                    "lastSuccessAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lastRunAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lastStatus": {
+                        "type": "string",
+                        "enum": [
+                            "running",
+                            "success",
+                            "failed"
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "lastSuccessAt",
+                    "lastRunAt",
+                    "lastStatus"
+                ]
+            },
+            "Equivalent": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "kwh": {
+                        "type": "number"
+                    },
+                    "source": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "kwh",
+                    "source"
+                ]
+            },
+            "Co2Meta": {
+                "type": "object",
+                "properties": {
+                    "gramsPerKwh": {
+                        "type": "number"
+                    },
+                    "year": {
+                        "type": "integer"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "gramsPerKwh",
+                    "year",
+                    "source",
+                    "url"
+                ]
+            },
+            "MapCenter": {
+                "type": "object",
+                "properties": {
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "latitude",
+                    "longitude"
+                ]
+            },
+            "ErrorResponse": {
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "error"
+                ]
+            },
+            "ConsumptionQuality": {
+                "type": "string",
+                "enum": [
+                    "local",
+                    "configured",
+                    "official",
+                    "reported",
+                    "modelled",
+                    "estimated"
+                ]
+            },
+            "LiveData": {
+                "type": "object",
+                "properties": {
+                    "currentKw": {
+                        "type": "number"
+                    },
+                    "timestamp": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "todayKwhSoFar": {
+                        "type": "number"
+                    },
+                    "todayKwhForecast": {
+                        "type": "number"
+                    },
+                    "yesterdayKwh": {
+                        "type": "number"
+                    },
+                    "peakKwToday": {
+                        "type": "number"
+                    },
+                    "greenCharging": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "currentKw",
+                    "timestamp",
+                    "todayKwhSoFar",
+                    "todayKwhForecast",
+                    "yesterdayKwh",
+                    "peakKwToday",
+                    "greenCharging"
+                ]
+            },
+            "Consumption": {
+                "type": "object",
+                "properties": {
+                    "nowKw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "shareNow": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "shareToday": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "source": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "quality": {
+                        "$ref": "#/components/schemas/ConsumptionQuality",
+                        "nullable": true
+                    },
+                    "qualityLabel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "sourceName": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dataYear": {
+                        "type": "integer",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "nowKw",
+                    "shareNow",
+                    "shareToday"
+                ]
+            },
+            "ConsumptionAssumptions": {
+                "type": "object",
+                "properties": {
+                    "householdsMwh": {
+                        "type": "number"
+                    },
+                    "commercialMwh": {
+                        "type": "number"
+                    },
+                    "municipalMwh": {
+                        "type": "number"
+                    },
+                    "annualMwh": {
+                        "type": "number"
+                    },
+                    "commercialBandShare": {
+                        "type": "number"
+                    },
+                    "dataYear": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "reportRenewableShare": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "quality": {
+                        "$ref": "#/components/schemas/ConsumptionQuality"
+                    },
+                    "qualityLabel": {
+                        "type": "string"
+                    },
+                    "sourceName": {
+                        "type": "string"
+                    },
+                    "publisher": {
+                        "type": "string"
+                    },
+                    "sourceUrl": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "license": {
+                        "type": "string"
+                    },
+                    "method": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "population": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "unreportedSectors": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "estimatedSectors": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "fetchedAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "cacheStale": {
+                        "type": "boolean",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "householdsMwh",
+                    "commercialMwh",
+                    "municipalMwh",
+                    "annualMwh",
+                    "commercialBandShare",
+                    "dataYear",
+                    "reportRenewableShare",
+                    "source",
+                    "quality",
+                    "qualityLabel",
+                    "sourceName",
+                    "publisher",
+                    "sourceUrl",
+                    "license",
+                    "method",
+                    "population"
+                ]
+            },
+            "Summary": {
+                "type": "object",
+                "properties": {
+                    "pv": {
+                        "type": "object",
+                        "properties": {
+                            "installedKwp": {
+                                "type": "number"
+                            },
+                            "unitCount": {
+                                "type": "integer"
+                            },
+                            "addedKwpThisYear": {
+                                "type": "number"
+                            },
+                            "addedUnitsThisYear": {
+                                "type": "integer"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "installedKwp",
+                            "unitCount",
+                            "addedKwpThisYear",
+                            "addedUnitsThisYear"
+                        ]
+                    },
+                    "storage": {
+                        "type": "object",
+                        "properties": {
+                            "capacityKwh": {
+                                "type": "number"
+                            },
+                            "unitCount": {
+                                "type": "integer"
+                            },
+                            "addedKwhThisYear": {
+                                "type": "number"
+                            },
+                            "addedUnitsThisYear": {
+                                "type": "integer"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "capacityKwh",
+                            "unitCount",
+                            "addedKwhThisYear",
+                            "addedUnitsThisYear"
+                        ]
+                    },
+                    "charging": {
+                        "type": "object",
+                        "properties": {
+                            "stationCount": {
+                                "type": "integer"
+                            },
+                            "chargePointCount": {
+                                "type": "integer"
+                            },
+                            "fastChargePointCount": {
+                                "type": "integer"
+                            },
+                            "totalPowerKw": {
+                                "type": "number"
+                            },
+                            "addedChargePointsThisYear": {
+                                "type": "integer"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "stationCount",
+                            "chargePointCount",
+                            "fastChargePointCount",
+                            "totalPowerKw",
+                            "addedChargePointsThisYear"
+                        ]
+                    },
+                    "live": {
+                        "$ref": "#/components/schemas/LiveData"
+                    },
+                    "consumption": {
+                        "$ref": "#/components/schemas/Consumption"
+                    },
+                    "dataStatus": {
+                        "type": "object",
+                        "properties": {
+                            "stale": {
+                                "type": "boolean"
+                            },
+                            "problems": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "stale",
+                            "problems"
+                        ]
+                    },
+                    "year": {
+                        "type": "integer"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "pv",
+                    "storage",
+                    "charging",
+                    "live",
+                    "consumption",
+                    "dataStatus",
+                    "year"
+                ]
+            },
+            "GenerationPoint": {
+                "type": "object",
+                "properties": {
+                    "time": {
+                        "type": "string"
+                    },
+                    "kw": {
+                        "type": "number"
+                    },
+                    "forecast": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "time",
+                    "kw",
+                    "forecast"
+                ]
+            },
+            "Generation": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "now": {
+                        "type": "string"
+                    },
+                    "points": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GenerationPoint"
+                        }
+                    },
+                    "previous": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "time": {
+                                    "type": "string"
+                                },
+                                "kw": {
+                                    "type": "number"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "time",
+                                "kw"
+                            ]
+                        }
+                    },
+                    "totals": {
+                        "type": "object",
+                        "properties": {
+                            "kwh": {
+                                "type": "number"
+                            },
+                            "kwhSoFar": {
+                                "type": "number"
+                            },
+                            "previousKwh": {
+                                "type": "number"
+                            },
+                            "peakKw": {
+                                "type": "number"
+                            },
+                            "peakTime": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "kwh",
+                            "kwhSoFar",
+                            "previousKwh",
+                            "peakKw",
+                            "peakTime"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "date",
+                    "now",
+                    "points",
+                    "previous",
+                    "totals"
+                ]
+            },
+            "BuildoutYear": {
+                "type": "object",
+                "properties": {
+                    "year": {
+                        "type": "integer"
+                    },
+                    "addedKwp": {
+                        "type": "number"
+                    },
+                    "cumulativeKwp": {
+                        "type": "number"
+                    },
+                    "addedUnits": {
+                        "type": "integer"
+                    },
+                    "cumulativeUnits": {
+                        "type": "integer"
+                    },
+                    "addedStorageKwh": {
+                        "type": "number"
+                    },
+                    "cumulativeStorageKwh": {
+                        "type": "number"
+                    },
+                    "addedChargingKw": {
+                        "type": "number"
+                    },
+                    "cumulativeChargingKw": {
+                        "type": "number"
+                    },
+                    "addedChargePoints": {
+                        "type": "integer"
+                    },
+                    "cumulativeChargePoints": {
+                        "type": "integer"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "year",
+                    "addedKwp",
+                    "cumulativeKwp",
+                    "addedUnits",
+                    "cumulativeUnits",
+                    "addedStorageKwh",
+                    "cumulativeStorageKwh",
+                    "addedChargingKw",
+                    "cumulativeChargingKw",
+                    "addedChargePoints",
+                    "cumulativeChargePoints"
+                ]
+            },
+            "LatestChanges": {
+                "type": "object",
+                "properties": {
+                    "importedAt": {
+                        "type": "string"
+                    },
+                    "comparedTo": {
+                        "type": "string"
+                    },
+                    "minGroup": {
+                        "type": "integer"
+                    },
+                    "pv": {
+                        "type": "object",
+                        "properties": {
+                            "added": {
+                                "type": "integer"
+                            },
+                            "addedKwp": {
+                                "type": "number",
+                                "nullable": true
+                            },
+                            "removed": {
+                                "type": "integer"
+                            },
+                            "removedKwp": {
+                                "type": "number",
+                                "nullable": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "added",
+                            "addedKwp",
+                            "removed",
+                            "removedKwp"
+                        ]
+                    },
+                    "balcony": {
+                        "type": "object",
+                        "properties": {
+                            "added": {
+                                "type": "integer"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "added"
+                        ]
+                    },
+                    "storage": {
+                        "type": "object",
+                        "properties": {
+                            "added": {
+                                "type": "integer"
+                            },
+                            "addedKwh": {
+                                "type": "number",
+                                "nullable": true
+                            },
+                            "removed": {
+                                "type": "integer"
+                            },
+                            "removedKwh": {
+                                "type": "number",
+                                "nullable": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "added",
+                            "addedKwh",
+                            "removed",
+                            "removedKwh"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "importedAt",
+                    "comparedTo",
+                    "minGroup",
+                    "pv",
+                    "balcony",
+                    "storage"
+                ]
+            },
+            "Buildout": {
+                "type": "object",
+                "properties": {
+                    "years": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BuildoutYear"
+                        }
+                    },
+                    "latestChanges": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/LatestChanges"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "years",
+                    "latestChanges"
+                ]
+            },
+            "SegmentRow": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "kwp": {
+                        "type": "number"
+                    },
+                    "units": {
+                        "type": "integer"
+                    },
+                    "share": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "kwp",
+                    "units",
+                    "share"
+                ]
+            },
+            "Segments": {
+                "type": "object",
+                "properties": {
+                    "totalKwp": {
+                        "type": "number"
+                    },
+                    "usage": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SegmentRow"
+                        }
+                    },
+                    "location": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SegmentRow"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "totalKwp",
+                    "usage",
+                    "location"
+                ]
+            },
+            "Meta": {
+                "type": "object",
+                "properties": {
+                    "co2": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/Co2Meta"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "place": {
+                        "$ref": "#/components/schemas/PlaceInfo"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SourceEntry"
+                        }
+                    },
+                    "equivalents": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Equivalent"
+                        }
+                    },
+                    "imports": {
+                        "type": "object",
+                        "properties": {
+                            "mastr": {
+                                "$ref": "#/components/schemas/ImportStatus"
+                            },
+                            "charging": {
+                                "$ref": "#/components/schemas/ImportStatus"
+                            },
+                            "irradiance": {
+                                "$ref": "#/components/schemas/ImportStatus"
+                            },
+                            "evShare": {
+                                "$ref": "#/components/schemas/ImportStatus"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "mastr",
+                            "charging",
+                            "irradiance",
+                            "evShare"
+                        ]
+                    },
+                    "assumptions": {
+                        "type": "object",
+                        "properties": {
+                            "performanceRatio": {
+                                "type": "number"
+                            },
+                            "fallbackAzimuth": {
+                                "type": "integer"
+                            },
+                            "fallbackTilt": {
+                                "type": "integer"
+                            },
+                            "trackedTilt": {
+                                "type": "integer"
+                            },
+                            "trackedFactor": {
+                                "type": "number"
+                            },
+                            "greenThreshold": {
+                                "type": "number"
+                            },
+                            "fallbackShare": {
+                                "type": "number"
+                            },
+                            "location": {
+                                "$ref": "#/components/schemas/MapCenter"
+                            },
+                            "consumption": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/ConsumptionAssumptions"
+                                    }
+                                ],
+                                "nullable": true
+                            },
+                            "bestTimes": {
+                                "type": "object",
+                                "properties": {
+                                    "weightRenewable": {
+                                        "type": "number"
+                                    },
+                                    "weightPrice": {
+                                        "type": "number"
+                                    },
+                                    "weightPv": {
+                                        "type": "number"
+                                    },
+                                    "windowHours": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "weightRenewable",
+                                    "weightPrice",
+                                    "weightPv",
+                                    "windowHours"
+                                ]
+                            },
+                            "market": {
+                                "type": "object",
+                                "properties": {
+                                    "minPricedShare": {
+                                        "type": "number"
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "minPricedShare"
+                                ]
+                            },
+                            "scenario": {
+                                "type": "object",
+                                "properties": {
+                                    "roundTripEfficiency": {
+                                        "type": "number"
+                                    },
+                                    "fallbackSpecificYield": {
+                                        "type": "number"
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "roundTripEfficiency",
+                                    "fallbackSpecificYield"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "performanceRatio",
+                            "fallbackAzimuth",
+                            "fallbackTilt",
+                            "trackedTilt",
+                            "trackedFactor",
+                            "greenThreshold",
+                            "fallbackShare",
+                            "location",
+                            "consumption",
+                            "bestTimes",
+                            "market",
+                            "scenario"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "co2",
+                    "sources",
+                    "equivalents",
+                    "imports",
+                    "assumptions"
+                ]
+            },
+            "MunicipalUnit": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "kwp": {
+                        "type": "number"
+                    },
+                    "commissionedYear": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "estimatedAnnualKwh": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "kwp",
+                    "commissionedYear",
+                    "estimatedAnnualKwh"
+                ]
+            },
+            "Municipal": {
+                "type": "object",
+                "properties": {
+                    "units": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MunicipalUnit"
+                        }
+                    },
+                    "totals": {
+                        "type": "object",
+                        "properties": {
+                            "count": {
+                                "type": "integer"
+                            },
+                            "kwp": {
+                                "type": "number"
+                            },
+                            "estimatedAnnualKwh": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "count",
+                            "kwp",
+                            "estimatedAnnualKwh"
+                        ]
+                    },
+                    "specificYieldKwhPerKwp": {
+                        "type": "number"
+                    },
+                    "specificYieldSource": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "units",
+                    "totals",
+                    "specificYieldKwhPerKwp",
+                    "specificYieldSource"
+                ]
+            },
+            "ScenarioConsumptionSource": {
+                "type": "string",
+                "enum": [
+                    "local",
+                    "configured",
+                    "official",
+                    "reported",
+                    "modelled",
+                    "estimated",
+                    "missing"
+                ]
+            },
+            "ScenarioConsumptionInfo": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string"
+                    },
+                    "quality": {
+                        "$ref": "#/components/schemas/ConsumptionQuality"
+                    },
+                    "qualityLabel": {
+                        "type": "string"
+                    },
+                    "sourceName": {
+                        "type": "string"
+                    },
+                    "sourceUrl": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dataYear": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "method": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "source",
+                    "quality",
+                    "qualityLabel",
+                    "sourceName",
+                    "sourceUrl",
+                    "dataYear",
+                    "method"
+                ]
+            },
+            "Scenario": {
+                "type": "object",
+                "properties": {
+                    "year": {
+                        "type": "integer"
+                    },
+                    "pvPerKwp": {
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        }
+                    },
+                    "consumptionKw": {
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        }
+                    },
+                    "consumptionMwh": {
+                        "type": "number"
+                    },
+                    "consumptionSource": {
+                        "$ref": "#/components/schemas/ScenarioConsumptionSource"
+                    },
+                    "consumptionInfo": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/ScenarioConsumptionInfo"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "current": {
+                        "type": "object",
+                        "properties": {
+                            "pvKwp": {
+                                "type": "number"
+                            },
+                            "pvUnits": {
+                                "type": "integer"
+                            },
+                            "storageKwh": {
+                                "type": "number"
+                            },
+                            "storageUnits": {
+                                "type": "integer"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "pvKwp",
+                            "pvUnits",
+                            "storageKwh",
+                            "storageUnits"
+                        ]
+                    },
+                    "assumptions": {
+                        "type": "object",
+                        "properties": {
+                            "roundTripEfficiency": {
+                                "type": "number"
+                            },
+                            "strategy": {
+                                "type": "string"
+                            },
+                            "gridCharging": {
+                                "type": "boolean"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "roundTripEfficiency",
+                            "strategy",
+                            "gridCharging"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "year",
+                    "pvPerKwp",
+                    "consumptionKw",
+                    "consumptionMwh",
+                    "consumptionSource",
+                    "consumptionInfo",
+                    "current",
+                    "assumptions"
+                ]
+            },
+            "EvSharePoint": {
+                "type": "object",
+                "properties": {
+                    "period": {
+                        "type": "string"
+                    },
+                    "share": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "period",
+                    "share"
+                ]
+            },
+            "EvShareSeries": {
+                "type": "object",
+                "properties": {
+                    "ags": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "points": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EvSharePoint"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "ags",
+                    "name",
+                    "points"
+                ]
+            },
+            "EvShare": {
+                "type": "object",
+                "properties": {
+                    "series": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EvShareSeries"
+                        }
+                    },
+                    "fetchedAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "primaryAgs": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "series",
+                    "fetchedAt",
+                    "primaryAgs"
+                ]
+            },
+            "AreaLevel": {
+                "type": "string",
+                "enum": [
+                    "country",
+                    "state",
+                    "kreis",
+                    "city",
+                    "district"
+                ]
+            },
+            "PlaceLevel": {
+                "type": "string",
+                "enum": [
+                    "country",
+                    "state",
+                    "kreis",
+                    "city",
+                    "district",
+                    "plz"
+                ]
+            },
+            "PlaceInfo": {
+                "type": "object",
+                "properties": {
+                    "plz": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    },
+                    "district": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    },
+                    "isDefault": {
+                        "type": "boolean"
+                    },
+                    "known": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "plz",
+                    "name",
+                    "displayName",
+                    "district",
+                    "state",
+                    "latitude",
+                    "longitude",
+                    "isDefault"
+                ]
+            },
+            "AreaInfo": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "area"
+                        ]
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/AreaLevel"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    },
+                    "district": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    },
+                    "isDefault": {
+                        "type": "boolean",
+                        "enum": [
+                            false
+                        ]
+                    },
+                    "plzCount": {
+                        "type": "integer"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "kind",
+                    "key",
+                    "level",
+                    "name",
+                    "displayName",
+                    "district",
+                    "state",
+                    "latitude",
+                    "longitude",
+                    "isDefault",
+                    "plzCount"
+                ]
+            },
+            "PlacesResponse": {
+                "type": "object",
+                "properties": {
+                    "places": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlaceInfo"
+                        },
+                        "description": "Standardort zuerst"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "places"
+                ]
+            },
+            "PlaceDetails": {
+                "type": "object",
+                "properties": {
+                    "plz": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    },
+                    "district": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    },
+                    "isDefault": {
+                        "type": "boolean"
+                    },
+                    "known": {
+                        "type": "boolean"
+                    },
+                    "dataAvailable": {
+                        "type": "boolean"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "plz"
+                        ]
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "type": "string",
+                        "enum": [
+                            "plz"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "plz",
+                    "name",
+                    "displayName",
+                    "district",
+                    "state",
+                    "latitude",
+                    "longitude",
+                    "isDefault",
+                    "dataAvailable"
+                ]
+            },
+            "AreaDetails": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "area"
+                        ]
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/AreaLevel"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    },
+                    "district": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    },
+                    "isDefault": {
+                        "type": "boolean",
+                        "enum": [
+                            false
+                        ]
+                    },
+                    "plzCount": {
+                        "type": "integer"
+                    },
+                    "dataAvailable": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "kind",
+                    "key",
+                    "level",
+                    "name",
+                    "displayName",
+                    "district",
+                    "state",
+                    "latitude",
+                    "longitude",
+                    "isDefault",
+                    "plzCount",
+                    "dataAvailable"
+                ]
+            },
+            "PlzSuggestion": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    },
+                    "district": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    },
+                    "isDefault": {
+                        "type": "boolean"
+                    },
+                    "known": {
+                        "type": "boolean"
+                    },
+                    "plzCount": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "plz"
+                        ]
+                    },
+                    "plz": {
+                        "type": "string"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "type": "string",
+                        "enum": [
+                            "plz"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "displayName",
+                    "district",
+                    "state",
+                    "latitude",
+                    "longitude",
+                    "isDefault",
+                    "plz"
+                ]
+            },
+            "AreaSuggestion": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "displayName": {
+                        "type": "string"
+                    },
+                    "district": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "state": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    },
+                    "isDefault": {
+                        "type": "boolean"
+                    },
+                    "known": {
+                        "type": "boolean"
+                    },
+                    "plzCount": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "area"
+                        ]
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/AreaLevel"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "displayName",
+                    "district",
+                    "state",
+                    "latitude",
+                    "longitude",
+                    "isDefault",
+                    "kind",
+                    "key",
+                    "level"
+                ]
+            },
+            "PlaceSuggestion": {
+                "oneOf": [
+                    {
+                        "$ref": "#/components/schemas/PlzSuggestion"
+                    },
+                    {
+                        "$ref": "#/components/schemas/AreaSuggestion"
+                    }
+                ]
+            },
+            "PlaceSearchResponse": {
+                "type": "object",
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlaceSuggestion"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "results"
+                ]
+            },
+            "PlaceNearbyResponse": {
+                "type": "object",
+                "properties": {
+                    "place": {
+                        "$ref": "#/components/schemas/PlaceInfo"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "place"
+                ]
+            },
+            "ResolvedPlace": {
+                "oneOf": [
+                    {
+                        "$ref": "#/components/schemas/PlaceDetails"
+                    },
+                    {
+                        "$ref": "#/components/schemas/AreaDetails"
+                    }
+                ]
+            },
+            "QuickPick": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "name"
+                ]
+            },
+            "QuickPicksResponse": {
+                "type": "object",
+                "properties": {
+                    "picks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/QuickPick"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "picks"
+                ]
+            },
+            "ChargingType": {
+                "type": "string",
+                "enum": [
+                    "normal",
+                    "fast"
+                ]
+            },
+            "ChargingStationFeature": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "Feature"
+                        ]
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "geometry": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "enum": [
+                                    "Point"
+                                ]
+                            },
+                            "coordinates": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number"
+                                },
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "x-ts-tuple": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "type",
+                            "coordinates"
+                        ]
+                    },
+                    "properties": {
+                        "type": "object",
+                        "properties": {
+                            "operator": {
+                                "type": "string"
+                            },
+                            "street": {
+                                "type": "string"
+                            },
+                            "postalCode": {
+                                "type": "string"
+                            },
+                            "city": {
+                                "type": "string"
+                            },
+                            "powerKw": {
+                                "type": "number"
+                            },
+                            "chargePoints": {
+                                "type": "integer"
+                            },
+                            "connectors": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "type": {
+                                "$ref": "#/components/schemas/ChargingType"
+                            },
+                            "commissionedAt": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "operator",
+                            "street",
+                            "postalCode",
+                            "city",
+                            "powerKw",
+                            "chargePoints",
+                            "connectors",
+                            "type",
+                            "commissionedAt"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "type",
+                    "id",
+                    "geometry",
+                    "properties"
+                ]
+            },
+            "ChargingStations": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "FeatureCollection"
+                        ]
+                    },
+                    "center": {
+                        "$ref": "#/components/schemas/MapCenter"
+                    },
+                    "radiusKm": {
+                        "type": "number"
+                    },
+                    "scope": {
+                        "type": "string",
+                        "enum": [
+                            "radius",
+                            "area"
+                        ]
+                    },
+                    "summary": {
+                        "type": "object",
+                        "properties": {
+                            "stationCount": {
+                                "type": "integer"
+                            },
+                            "chargePointCount": {
+                                "type": "integer"
+                            },
+                            "fastChargePointCount": {
+                                "type": "integer"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "stationCount",
+                            "chargePointCount",
+                            "fastChargePointCount"
+                        ]
+                    },
+                    "totalStations": {
+                        "type": "integer"
+                    },
+                    "truncated": {
+                        "type": "boolean"
+                    },
+                    "features": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ChargingStationFeature"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "type",
+                    "center",
+                    "radiusKm",
+                    "features"
+                ]
+            },
+            "PlantKind": {
+                "type": "string",
+                "enum": [
+                    "pv-roof",
+                    "pv-ground",
+                    "hydro",
+                    "storage"
+                ]
+            },
+            "PlantFeature": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "Feature"
+                        ]
+                    },
+                    "id": {
+                        "type": "string"
+                    },
+                    "geometry": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "enum": [
+                                    "Point"
+                                ]
+                            },
+                            "coordinates": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number"
+                                },
+                                "minItems": 2,
+                                "maxItems": 2,
+                                "x-ts-tuple": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "type",
+                            "coordinates"
+                        ]
+                    },
+                    "properties": {
+                        "type": "object",
+                        "properties": {
+                            "kind": {
+                                "$ref": "#/components/schemas/PlantKind"
+                            },
+                            "kw": {
+                                "type": "number"
+                            },
+                            "kwh": {
+                                "type": "number",
+                                "nullable": true
+                            },
+                            "commissioned": {
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "name": {
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "municipal": {
+                                "type": "boolean"
+                            },
+                            "unitUrl": {
+                                "type": "string"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "kind",
+                            "kw",
+                            "kwh",
+                            "commissioned",
+                            "name",
+                            "municipal",
+                            "unitUrl"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "type",
+                    "id",
+                    "geometry",
+                    "properties"
+                ]
+            },
+            "Plants": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "FeatureCollection"
+                        ]
+                    },
+                    "center": {
+                        "$ref": "#/components/schemas/MapCenter"
+                    },
+                    "features": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PlantFeature"
+                        }
+                    },
+                    "aggregate": {
+                        "type": "object",
+                        "properties": {
+                            "pv": {
+                                "type": "object",
+                                "properties": {
+                                    "units": {
+                                        "type": "integer"
+                                    },
+                                    "kw": {
+                                        "type": "number"
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "units",
+                                    "kw"
+                                ]
+                            },
+                            "storage": {
+                                "type": "object",
+                                "properties": {
+                                    "units": {
+                                        "type": "integer"
+                                    },
+                                    "kw": {
+                                        "type": "number"
+                                    },
+                                    "kwh": {
+                                        "type": "number"
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "units",
+                                    "kw",
+                                    "kwh"
+                                ]
+                            },
+                            "hydro": {
+                                "type": "object",
+                                "properties": {
+                                    "units": {
+                                        "type": "integer"
+                                    },
+                                    "kw": {
+                                        "type": "number"
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "units",
+                                    "kw"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "pv",
+                            "storage",
+                            "hydro"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "type",
+                    "center",
+                    "features",
+                    "aggregate"
+                ]
+            },
+            "TrafficLightValue": {
+                "type": "string",
+                "enum": [
+                    "green",
+                    "yellow",
+                    "red",
+                    "congestion"
+                ]
+            },
+            "TrafficLightQuarter": {
+                "type": "object",
+                "properties": {
+                    "start": {
+                        "type": "string"
+                    },
+                    "light": {
+                        "$ref": "#/components/schemas/TrafficLightValue"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "start",
+                    "light"
+                ]
+            },
+            "BestTimeHour": {
+                "type": "object",
+                "properties": {
+                    "start": {
+                        "type": "string"
+                    },
+                    "score": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "renewableShare": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "priceEurMwh": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "pvKw": {
+                        "type": "number"
+                    },
+                    "trafficLight": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/TrafficLightValue"
+                            }
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "start",
+                    "score",
+                    "renewableShare",
+                    "priceEurMwh",
+                    "pvKw",
+                    "trafficLight"
+                ]
+            },
+            "BestTimeDay": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "pending": {
+                        "type": "boolean"
+                    },
+                    "withoutGridForecast": {
+                        "type": "boolean"
+                    },
+                    "window": {
+                        "type": "object",
+                        "properties": {
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "type": "string"
+                            },
+                            "start": {
+                                "type": "string"
+                            },
+                            "end": {
+                                "type": "string"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "from",
+                            "to",
+                            "start",
+                            "end"
+                        ],
+                        "nullable": true
+                    },
+                    "trafficLight": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TrafficLightQuarter"
+                        }
+                    },
+                    "hours": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BestTimeHour"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "date",
+                    "pending",
+                    "withoutGridForecast",
+                    "window",
+                    "trafficLight",
+                    "hours"
+                ]
+            },
+            "BestTimes": {
+                "type": "object",
+                "properties": {
+                    "days": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BestTimeDay"
+                        }
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "attribution": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "days",
+                    "updatedAt",
+                    "attribution"
+                ]
+            },
+            "MarketDay": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "complete": {
+                        "type": "boolean"
+                    },
+                    "energyKwh": {
+                        "type": "number"
+                    },
+                    "valueEur": {
+                        "type": "number"
+                    },
+                    "negativeHours": {
+                        "type": "number"
+                    },
+                    "negativeEnergyKwh": {
+                        "type": "number"
+                    },
+                    "pricedShare": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "date",
+                    "complete",
+                    "energyKwh",
+                    "valueEur",
+                    "negativeHours",
+                    "negativeEnergyKwh",
+                    "pricedShare"
+                ]
+            },
+            "MarketMonth": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string"
+                    },
+                    "energyKwh": {
+                        "type": "number"
+                    },
+                    "valueEur": {
+                        "type": "number"
+                    },
+                    "negativeHours": {
+                        "type": "number"
+                    },
+                    "negativeEnergyKwh": {
+                        "type": "number"
+                    },
+                    "days": {
+                        "type": "integer"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "month",
+                    "energyKwh",
+                    "valueEur",
+                    "negativeHours",
+                    "negativeEnergyKwh",
+                    "days"
+                ]
+            },
+            "Market": {
+                "type": "object",
+                "properties": {
+                    "today": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/MarketDay"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "days": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MarketDay"
+                        }
+                    },
+                    "months": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MarketMonth"
+                        }
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "attribution": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "today",
+                    "days",
+                    "months",
+                    "updatedAt",
+                    "attribution"
+                ]
+            },
+            "RecordDay": {
+                "type": "object",
+                "properties": {
+                    "day": {
+                        "type": "string"
+                    },
+                    "energyKwh": {
+                        "type": "number"
+                    },
+                    "corrected": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "day",
+                    "energyKwh",
+                    "corrected"
+                ]
+            },
+            "Records": {
+                "type": "object",
+                "properties": {
+                    "bestDay": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/RecordDay"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "peak": {
+                        "type": "object",
+                        "properties": {
+                            "day": {
+                                "type": "string"
+                            },
+                            "kw": {
+                                "type": "number"
+                            },
+                            "at": {
+                                "type": "string"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "day",
+                            "kw",
+                            "at"
+                        ],
+                        "nullable": true
+                    },
+                    "longestGreen": {
+                        "type": "object",
+                        "properties": {
+                            "day": {
+                                "type": "string"
+                            },
+                            "minutes": {
+                                "type": "integer"
+                            },
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "type": "string"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "day",
+                            "minutes",
+                            "from",
+                            "to"
+                        ],
+                        "nullable": true
+                    },
+                    "months": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "month": {
+                                    "type": "string"
+                                },
+                                "bestDay": {
+                                    "type": "string"
+                                },
+                                "energyKwh": {
+                                    "type": "number"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "month",
+                                "bestDay",
+                                "energyKwh"
+                            ]
+                        }
+                    },
+                    "years": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "year": {
+                                    "type": "integer"
+                                },
+                                "energyKwh": {
+                                    "type": "number"
+                                },
+                                "bestDay": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "year",
+                                "energyKwh",
+                                "bestDay"
+                            ]
+                        }
+                    },
+                    "milestones": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "mwh": {
+                                    "type": "integer"
+                                },
+                                "firstDay": {
+                                    "type": "string",
+                                    "nullable": true
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "mwh",
+                                "firstDay"
+                            ]
+                        }
+                    },
+                    "today": {
+                        "type": "object",
+                        "properties": {
+                            "day": {
+                                "type": "string"
+                            },
+                            "provisional": {
+                                "type": "boolean",
+                                "enum": [
+                                    true
+                                ]
+                            },
+                            "records": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "bestDay",
+                                        "peak",
+                                        "longestGreen"
+                                    ]
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "day",
+                            "provisional",
+                            "records"
+                        ]
+                    },
+                    "co2": {
+                        "type": "object",
+                        "properties": {
+                            "yearTonnes": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "yearTonnes"
+                        ],
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "bestDay",
+                    "peak",
+                    "longestGreen",
+                    "months",
+                    "years",
+                    "milestones",
+                    "today",
+                    "co2"
+                ]
+            },
+            "StatusLevel": {
+                "type": "string",
+                "enum": [
+                    "green",
+                    "yellow",
+                    "red",
+                    "unknown"
+                ]
+            },
+            "SourceState": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "$ref": "#/components/schemas/StatusLevel"
+                    },
+                    "lastSuccessAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lastRunAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "lastRunOk": {
+                        "type": "boolean",
+                        "nullable": true
+                    },
+                    "dataUntil": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "label",
+                    "level",
+                    "lastSuccessAt",
+                    "lastRunAt",
+                    "lastRunOk",
+                    "dataUntil"
+                ]
+            },
+            "StatusResponse": {
+                "type": "object",
+                "properties": {
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SourceState"
+                        }
+                    },
+                    "checkedAt": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "sources",
+                    "checkedAt"
+                ]
+            },
+            "Balcony": {
+                "type": "object",
+                "properties": {
+                    "units": {
+                        "type": "integer"
+                    },
+                    "kwp": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "shareOfUnits": {
+                        "type": "number"
+                    },
+                    "addedThisYear": {
+                        "type": "integer"
+                    },
+                    "minGroup": {
+                        "type": "integer"
+                    },
+                    "byYear": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "year": {
+                                    "type": "integer"
+                                },
+                                "added": {
+                                    "type": "integer"
+                                },
+                                "addedKwp": {
+                                    "type": "number",
+                                    "nullable": true
+                                }
+                            },
+                            "additionalProperties": false,
+                            "required": [
+                                "year",
+                                "added",
+                                "addedKwp"
+                            ]
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "units",
+                    "kwp",
+                    "shareOfUnits",
+                    "addedThisYear",
+                    "minGroup",
+                    "byYear"
+                ]
+            },
+            "ReviewYears": {
+                "type": "object",
+                "properties": {
+                    "years": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "years"
+                ]
+            },
+            "ReviewMonth": {
+                "type": "object",
+                "properties": {
+                    "month": {
+                        "type": "string"
+                    },
+                    "energyMwh": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "month",
+                    "energyMwh"
+                ]
+            },
+            "Review": {
+                "type": "object",
+                "properties": {
+                    "year": {
+                        "type": "integer"
+                    },
+                    "energyMwh": {
+                        "type": "number"
+                    },
+                    "previousYear": {
+                        "type": "object",
+                        "properties": {
+                            "year": {
+                                "type": "integer"
+                            },
+                            "energyMwh": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "year",
+                            "energyMwh"
+                        ],
+                        "nullable": true
+                    },
+                    "months": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewMonth"
+                        }
+                    },
+                    "bestMonth": {
+                        "$ref": "#/components/schemas/ReviewMonth"
+                    },
+                    "worstMonth": {
+                        "$ref": "#/components/schemas/ReviewMonth"
+                    },
+                    "buildout": {
+                        "type": "object",
+                        "properties": {
+                            "addedKwp": {
+                                "type": "number"
+                            },
+                            "addedUnits": {
+                                "type": "integer"
+                            },
+                            "addedStorageKwh": {
+                                "type": "number"
+                            },
+                            "addedChargePoints": {
+                                "type": "integer"
+                            },
+                            "balcony": {
+                                "type": "object",
+                                "properties": {
+                                    "added": {
+                                        "type": "integer"
+                                    },
+                                    "addedKwp": {
+                                        "type": "number",
+                                        "nullable": true
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "added",
+                                    "addedKwp"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "addedKwp",
+                            "addedUnits",
+                            "addedStorageKwh",
+                            "addedChargePoints",
+                            "balcony"
+                        ]
+                    },
+                    "co2": {
+                        "type": "object",
+                        "properties": {
+                            "tonnes": {
+                                "type": "number"
+                            },
+                            "factorYear": {
+                                "type": "integer"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "tonnes",
+                            "factorYear"
+                        ],
+                        "nullable": true
+                    },
+                    "evShare": {
+                        "type": "object",
+                        "properties": {
+                            "from": {
+                                "$ref": "#/components/schemas/ReviewSharePoint"
+                            },
+                            "to": {
+                                "$ref": "#/components/schemas/ReviewSharePoint"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "from",
+                            "to"
+                        ],
+                        "nullable": true
+                    },
+                    "source": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "year",
+                    "energyMwh",
+                    "previousYear",
+                    "months",
+                    "bestMonth",
+                    "worstMonth",
+                    "buildout",
+                    "co2",
+                    "evShare",
+                    "source"
+                ]
+            },
+            "ReviewSharePoint": {
+                "type": "object",
+                "properties": {
+                    "period": {
+                        "type": "string"
+                    },
+                    "sharePercent": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "period",
+                    "sharePercent"
+                ]
+            },
+            "HeatPumpDay": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "meanC": {
+                        "type": "number"
+                    },
+                    "minC": {
+                        "type": "number"
+                    },
+                    "maxC": {
+                        "type": "number"
+                    },
+                    "copFloor": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "copRadiator": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "degreeDays": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "date",
+                    "meanC",
+                    "minC",
+                    "maxC",
+                    "copFloor",
+                    "copRadiator",
+                    "degreeDays"
+                ]
+            },
+            "HeatPump": {
+                "type": "object",
+                "properties": {
+                    "today": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/HeatPumpDay"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "tomorrow": {
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/HeatPumpDay"
+                            }
+                        ],
+                        "nullable": true
+                    },
+                    "monthToDate": {
+                        "type": "object",
+                        "properties": {
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "type": "string"
+                            },
+                            "degreeDays": {
+                                "type": "number"
+                            },
+                            "previousYear": {
+                                "type": "number",
+                                "nullable": true
+                            },
+                            "changePercent": {
+                                "type": "number",
+                                "nullable": true
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "from",
+                            "to",
+                            "degreeDays",
+                            "previousYear",
+                            "changePercent"
+                        ],
+                        "nullable": true
+                    },
+                    "assumptions": {
+                        "type": "object",
+                        "properties": {
+                            "carnotEfficiency": {
+                                "type": "number"
+                            },
+                            "flowTempFloor": {
+                                "type": "number"
+                            },
+                            "flowTempRadiator": {
+                                "type": "number"
+                            },
+                            "maxCop": {
+                                "type": "number"
+                            },
+                            "indoorTemp": {
+                                "type": "number"
+                            },
+                            "heatingLimit": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "carnotEfficiency",
+                            "flowTempFloor",
+                            "flowTempRadiator",
+                            "maxCop",
+                            "indoorTemp",
+                            "heatingLimit"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "today",
+                    "tomorrow",
+                    "monthToDate",
+                    "assumptions"
+                ]
+            },
+            "InternalRunResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "running",
+                            "success",
+                            "failed"
+                        ]
+                    },
+                    "rowCount": {
+                        "type": "integer"
+                    },
+                    "message": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "status",
+                    "rowCount",
+                    "message"
+                ]
+            },
+            "InternalConsumptionResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "success",
+                            "partial",
+                            "failed"
+                        ]
+                    },
+                    "sources": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "string",
+                            "enum": [
+                                "ok",
+                                "failed"
+                            ]
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "status",
+                    "sources"
+                ]
+            },
+            "InternalDailyResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "success",
+                            "failed"
+                        ]
+                    },
+                    "days": {
+                        "type": "integer"
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "status"
+                ]
+            },
+            "InternalPlace": {
+                "type": "object",
+                "properties": {
+                    "plz": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "municipalityKey": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "postalCodes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "latitude": {
+                        "type": "number"
+                    },
+                    "longitude": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "plz",
+                    "name",
+                    "municipalityKey",
+                    "postalCodes",
+                    "latitude",
+                    "longitude"
+                ]
+            },
+            "InternalPlacesResponse": {
+                "type": "object",
+                "properties": {
+                    "places": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InternalPlace"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "places"
+                ]
+            },
+            "InternalMigrationResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "ok",
+                            "error"
+                        ]
+                    },
+                    "output": {
+                        "type": "string"
+                    },
+                    "removedCaches": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "status",
+                    "output",
+                    "removedCaches"
+                ]
+            }
+        },
+        "parameters": {
+            "PlacePlz": {
+                "name": "plz",
+                "in": "query",
+                "required": false,
+                "description": "Fünfstellige deutsche Postleitzahl.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^\\d{5}$"
+                }
+            },
+            "PlaceArea": {
+                "name": "area",
+                "in": "query",
+                "required": false,
+                "description": "Gebietsschlüssel, z. B. stadt-berlin oder de.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9-]{2,64}$"
+                }
+            },
+            "DateQuery": {
+                "name": "date",
+                "in": "query",
+                "required": false,
+                "description": "Lokaler Kalendertag (YYYY-MM-DD); leer = heute.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+            },
+            "SearchQuery": {
+                "name": "q",
+                "in": "query",
+                "required": false,
+                "description": "Suchtext (mindestens 2 Zeichen).",
+                "schema": {
+                    "type": "string"
+                }
+            },
+            "LatitudeQuery": {
+                "name": "latitude",
+                "in": "query",
+                "required": true,
+                "schema": {
+                    "type": "number"
+                }
+            },
+            "LongitudeQuery": {
+                "name": "longitude",
+                "in": "query",
+                "required": true,
+                "schema": {
+                    "type": "number"
+                }
+            }
+        },
+        "securitySchemes": {
+            "cronToken": {
+                "type": "apiKey",
+                "in": "query",
+                "name": "token"
+            },
+            "importToken": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        }
+    }
+}

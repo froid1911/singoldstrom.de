@@ -63,6 +63,8 @@ jobs:
         run: vendor/bin/mago format --check
       - name: Mago analyze
         run: vendor/bin/mago analyze
+      - name: API contract check
+        run: bin/console app:api:contract --check
       - name: Doctrine migrations against MariaDB
         run: |
           bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration

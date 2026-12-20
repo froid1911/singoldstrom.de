@@ -14,7 +14,7 @@ export UID := $(shell id -u)
 export GID := $(shell id -g)
 
 .PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
-        npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build commitlint cron hooks fixtures \
+        api-contract api-contract-check npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build commitlint cron hooks fixtures \
         mastr-extract mastr-import charging-extract charging-import
 
 help: ## Diese Hilfe anzeigen
@@ -87,6 +87,12 @@ fmt-check: ## Mago Format prüfen, ohne zu schreiben
 analyze: ## Mago Analyse
 	$(PHP) vendor/bin/mago analyze
 
+api-contract: ## OpenAPI-Dokument und Frontend-Typen aus dem API-Vertrag erzeugen
+	$(PHP) bin/console app:api:contract
+
+api-contract-check: ## Prüfen, ob OpenAPI-Dokument und Frontend-Typen aktuell sind
+	$(PHP) bin/console app:api:contract --check
+
 npm-install: ## npm-Abhängigkeiten im laufenden node-Service neu installieren (nach make up)
 ifdef LOCAL
 	$(NODE) npm install
@@ -114,9 +120,9 @@ npm-build: ## Vite-Build wie die CI, in ein temporäres Verzeichnis (public/buil
 commitlint: ## Commit-Nachrichten wie die CI prüfen: MSG=<Datei relativ zum Repo> oder FROM=<sha> TO=<sha>
 	$(NODE) npx --no-install commitlint --config ../commitlint.config.mjs $(if $(MSG),--edit $(MSG),--from $(FROM) --to $(TO))
 
-precommit: lint fmt-check analyze typecheck ## Schnelle Checks vor jedem Commit (Git-Hook pre-commit)
+precommit: lint fmt-check analyze api-contract-check typecheck ## Schnelle Checks vor jedem Commit (Git-Hook pre-commit)
 
-check: lint fmt-check analyze migrations-check coverage typecheck npm-coverage npm-build ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
+check: lint fmt-check analyze api-contract-check migrations-check coverage typecheck npm-coverage npm-build ## Alles prüfen, was auch die CI prüft (Git-Hook pre-push; commitlint prüft der Hook zusätzlich)
 
 cron: ## Cron-Simulation (alle 15 Minuten) mitstarten
 	$(DC) --profile cron up -d cron
