@@ -12,9 +12,8 @@ use Override;
 /**
  * Base class for generated response DTOs. Only properties actually present in the source payload are emitted, so
  * optional schema fields keep their original absence semantics.
- */
-/**
- * @implements ArrayAccess<string, mixed>
+ *
+ * @implements ArrayAccess<array-key, mixed>
  */
 abstract class AbstractDto implements JsonSerializable, ArrayAccess
 {
@@ -28,9 +27,7 @@ abstract class AbstractDto implements JsonSerializable, ArrayAccess
     {
         $present = [];
         foreach ($keys as $key) {
-            if (is_string($key)) {
-                $present[$key] = true;
-            }
+            $present[$key] = true;
         }
         $this->presentKeys = $present;
     }
@@ -43,7 +40,7 @@ abstract class AbstractDto implements JsonSerializable, ArrayAccess
     {
         $result = [];
         foreach (get_object_vars($this) as $key => $value) {
-            if ('presentKeys' === $key || !isset($this->presentKeys[$key])) {
+            if ('presentKeys' === $key || !array_key_exists($key, $this->presentKeys)) {
                 continue;
             }
             $result[$key] = self::normalize($value);

@@ -2245,6 +2245,20 @@
                     },
                     "inFooter": {
                         "type": "boolean"
+                    },
+                    "modified": {
+                        "type": "boolean"
+                    },
+                    "dataStatusLabel": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "dataStatusFormat": {
+                        "type": "string",
+                        "enum": [
+                            "date",
+                            "datetime"
+                        ]
                     }
                 },
                 "additionalProperties": false,
@@ -2988,6 +3002,140 @@
                     "location"
                 ]
             },
+            "MunicipalUnit": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "kwp": {
+                        "type": "number"
+                    },
+                    "commissionedYear": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "estimatedAnnualKwh": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "kwp",
+                    "commissionedYear",
+                    "estimatedAnnualKwh"
+                ]
+            },
+            "Municipal": {
+                "type": "object",
+                "properties": {
+                    "units": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MunicipalUnit"
+                        }
+                    },
+                    "totals": {
+                        "type": "object",
+                        "properties": {
+                            "count": {
+                                "type": "integer"
+                            },
+                            "kwp": {
+                                "type": "number"
+                            },
+                            "estimatedAnnualKwh": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "count",
+                            "kwp",
+                            "estimatedAnnualKwh"
+                        ]
+                    },
+                    "specificYieldKwhPerKwp": {
+                        "type": "number"
+                    },
+                    "specificYieldSource": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "units",
+                    "totals",
+                    "specificYieldKwhPerKwp",
+                    "specificYieldSource"
+                ]
+            },
+            "EvSharePoint": {
+                "type": "object",
+                "properties": {
+                    "period": {
+                        "type": "string"
+                    },
+                    "share": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "period",
+                    "share"
+                ]
+            },
+            "EvShareSeries": {
+                "type": "object",
+                "properties": {
+                    "ags": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "points": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EvSharePoint"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "ags",
+                    "name",
+                    "points"
+                ]
+            },
+            "EvShare": {
+                "type": "object",
+                "properties": {
+                    "series": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EvShareSeries"
+                        }
+                    },
+                    "fetchedAt": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "primaryAgs": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "series",
+                    "fetchedAt",
+                    "primaryAgs"
+                ]
+            },
             "Meta": {
                 "type": "object",
                 "properties": {
@@ -3152,76 +3300,6 @@
                     "assumptions"
                 ]
             },
-            "MunicipalUnit": {
-                "type": "object",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "kwp": {
-                        "type": "number"
-                    },
-                    "commissionedYear": {
-                        "type": "integer",
-                        "nullable": true
-                    },
-                    "estimatedAnnualKwh": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "name",
-                    "kwp",
-                    "commissionedYear",
-                    "estimatedAnnualKwh"
-                ]
-            },
-            "Municipal": {
-                "type": "object",
-                "properties": {
-                    "units": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/MunicipalUnit"
-                        }
-                    },
-                    "totals": {
-                        "type": "object",
-                        "properties": {
-                            "count": {
-                                "type": "integer"
-                            },
-                            "kwp": {
-                                "type": "number"
-                            },
-                            "estimatedAnnualKwh": {
-                                "type": "number"
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "count",
-                            "kwp",
-                            "estimatedAnnualKwh"
-                        ]
-                    },
-                    "specificYieldKwhPerKwp": {
-                        "type": "number"
-                    },
-                    "specificYieldSource": {
-                        "type": "string"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "units",
-                    "totals",
-                    "specificYieldKwhPerKwp",
-                    "specificYieldSource"
-                ]
-            },
             "ScenarioConsumptionSource": {
                 "type": "string",
                 "enum": [
@@ -3360,70 +3438,6 @@
                     "consumptionInfo",
                     "current",
                     "assumptions"
-                ]
-            },
-            "EvSharePoint": {
-                "type": "object",
-                "properties": {
-                    "period": {
-                        "type": "string"
-                    },
-                    "share": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "period",
-                    "share"
-                ]
-            },
-            "EvShareSeries": {
-                "type": "object",
-                "properties": {
-                    "ags": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "points": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/EvSharePoint"
-                        }
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "ags",
-                    "name",
-                    "points"
-                ]
-            },
-            "EvShare": {
-                "type": "object",
-                "properties": {
-                    "series": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/EvShareSeries"
-                        }
-                    },
-                    "fetchedAt": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "primaryAgs": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "series",
-                    "fetchedAt",
-                    "primaryAgs"
                 ]
             },
             "AreaLevel": {

@@ -9,11 +9,19 @@ export function DataStatus() {
     return null;
   }
 
-  const { mastr, irradiance } = meta.data.imports;
-  const parts = [
-    mastr.lastSuccessAt ? `Anlagen ${formatDate(mastr.lastSuccessAt)}` : null,
-    irradiance.lastSuccessAt ? `Einstrahlung ${formatDateTime(irradiance.lastSuccessAt)}` : null,
-  ].filter((part): part is string => part !== null);
+  const imports = meta.data.imports as Record<string, Meta['imports']['mastr']>;
+  const parts = meta.data.sources.flatMap((source) => {
+    if (source.dataStatusLabel == null || source.importKey == null) {
+      return [];
+    }
+    const run = imports[source.importKey];
+    if (!run?.lastSuccessAt) {
+      return [];
+    }
+    const formatted =
+      source.dataStatusFormat === 'datetime' ? formatDateTime(run.lastSuccessAt) : formatDate(run.lastSuccessAt);
+    return [`${source.dataStatusLabel} ${formatted}`];
+  });
 
   return parts.length > 0 ? <>Datenstand: {parts.join(' · ')}</> : null;
 }

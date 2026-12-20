@@ -23,6 +23,9 @@ final class CommonSchemas
                 'license' => Schema::string(),
                 'importKey' => Schema::nullable(Schema::string()),
                 'inFooter' => Schema::boolean(),
+                'modified' => Schema::boolean(),
+                'dataStatusLabel' => Schema::nullable(Schema::string()),
+                'dataStatusFormat' => Schema::enum(['date', 'datetime']),
             ], ['key', 'name', 'publisher', 'url', 'license']),
             'ImportStatus' => Schema::object([
                 'lastSuccessAt' => Schema::nullable(Schema::string()),

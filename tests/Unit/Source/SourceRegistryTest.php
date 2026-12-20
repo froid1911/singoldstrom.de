@@ -6,6 +6,9 @@ namespace App\Tests\Unit\Source;
 
 use App\Enum\ImportType;
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
+use App\Source\SourceCatalogMeta;
+use App\Source\SourceDataStatusFormat;
 use App\Source\SourceDescriptor;
 use App\Source\SourceFreshness;
 use App\Source\SourceImportPolicy;
@@ -21,18 +24,22 @@ final class SourceRegistryTest extends TestCase
         $registry = new SourceRegistry([
             self::source(new SourceDescriptor(
                 key: 'catalog-only',
-                name: 'Catalog',
-                publisher: 'Publisher',
-                url: 'https://example.test/catalog',
-                license: 'CC BY 4.0',
+                attribution: new SourceAttribution(
+                    name: 'Catalog',
+                    publisher: 'Publisher',
+                    url: 'https://example.test/catalog',
+                    license: 'CC BY 4.0',
+                ),
                 priority: 10,
             )),
             self::source(new SourceDescriptor(
                 key: 'imported',
-                name: 'Import',
-                publisher: 'Publisher',
-                url: 'https://example.test/import',
-                license: 'CC BY 4.0',
+                attribution: new SourceAttribution(
+                    name: 'Import',
+                    publisher: 'Publisher',
+                    url: 'https://example.test/import',
+                    license: 'CC BY 4.0',
+                ),
                 priority: 30,
                 statusLabelOverride: 'Import status',
                 importType: ImportType::Mastr,
@@ -41,13 +48,21 @@ final class SourceRegistryTest extends TestCase
                 metaImport: true,
                 metaImportPlace: true,
                 metaImportPlaceFallback: true,
+                catalog: new SourceCatalogMeta(
+                    importKey: ImportType::Mastr,
+                    modified: true,
+                    dataStatusLabel: 'Import',
+                    dataStatusFormat: SourceDataStatusFormat::Date,
+                ),
             )),
             self::source(new SourceDescriptor(
                 key: 'hidden',
-                name: 'Hidden',
-                publisher: 'Publisher',
-                url: 'https://example.test/hidden',
-                license: 'CC BY 4.0',
+                attribution: new SourceAttribution(
+                    name: 'Hidden',
+                    publisher: 'Publisher',
+                    url: 'https://example.test/hidden',
+                    license: 'CC BY 4.0',
+                ),
                 priority: 20,
                 showInCatalog: false,
                 statusKeyOverride: 'hidden-status',
@@ -68,6 +83,10 @@ final class SourceRegistryTest extends TestCase
                 'publisher' => 'Publisher',
                 'url' => 'https://example.test/import',
                 'license' => 'CC BY 4.0',
+                'importKey' => 'mastr',
+                'modified' => true,
+                'dataStatusLabel' => 'Import',
+                'dataStatusFormat' => 'date',
             ],
             $registry->find('imported')?->catalogEntry(),
         );

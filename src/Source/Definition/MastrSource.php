@@ -6,8 +6,11 @@ namespace App\Source\Definition;
 
 use App\Enum\ImportType;
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
+use App\Source\SourceCatalogMeta;
+use App\Source\SourceDataStatusFormat;
 use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
 use App\Source\SourceFreshness;
@@ -26,10 +29,12 @@ final readonly class MastrSource implements DataSource
     {
         return new SourceDescriptor(
             key: 'mastr',
-            name: 'Marktstammdatenregister',
-            publisher: 'Bundesnetzagentur',
-            url: 'https://www.marktstammdatenregister.de',
-            license: 'Datenlizenz Deutschland – Namensnennung – Version 2.0',
+            attribution: new SourceAttribution(
+                name: 'Marktstammdatenregister',
+                publisher: 'Bundesnetzagentur',
+                url: 'https://www.marktstammdatenregister.de',
+                license: 'Datenlizenz Deutschland – Namensnennung – Version 2.0',
+            ),
             priority: 100,
             statusLabelOverride: 'Anlagen (Marktstammdatenregister)',
             importType: ImportType::Mastr,
@@ -42,7 +47,12 @@ final readonly class MastrSource implements DataSource
             metaImport: true,
             metaImportPlace: true,
             metaImportPlaceFallback: true,
-            metaImportKey: ImportType::Mastr,
+            catalog: new SourceCatalogMeta(
+                importKey: ImportType::Mastr,
+                modified: true,
+                dataStatusLabel: 'Anlagen',
+                dataStatusFormat: SourceDataStatusFormat::Date,
+            ),
             capabilities: new SourceCapabilities(
                 delivery: SourceDelivery::ExternalAction,
                 cadence: SourceCadence::Weekly,

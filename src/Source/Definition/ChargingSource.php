@@ -6,8 +6,10 @@ namespace App\Source\Definition;
 
 use App\Enum\ImportType;
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
+use App\Source\SourceCatalogMeta;
 use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
 use App\Source\SourceFreshness;
@@ -26,10 +28,12 @@ final readonly class ChargingSource implements DataSource
     {
         return new SourceDescriptor(
             key: 'charging',
-            name: 'Ladesäulenregister',
-            publisher: 'Bundesnetzagentur',
-            url: 'https://www.bundesnetzagentur.de/ladesaeulenregister',
-            license: 'CC BY 4.0',
+            attribution: new SourceAttribution(
+                name: 'Ladesäulenregister',
+                publisher: 'Bundesnetzagentur',
+                url: 'https://www.bundesnetzagentur.de/ladesaeulenregister',
+                license: 'CC BY 4.0',
+            ),
             priority: 90,
             statusLabelOverride: 'Ladesäulen (Ladesäulenregister)',
             importType: ImportType::Charging,
@@ -42,7 +46,7 @@ final readonly class ChargingSource implements DataSource
             metaImport: true,
             metaImportPlace: true,
             metaImportPlaceFallback: true,
-            metaImportKey: ImportType::Charging,
+            catalog: new SourceCatalogMeta(importKey: ImportType::Charging, modified: true),
             capabilities: new SourceCapabilities(
                 delivery: SourceDelivery::ExternalAction,
                 cadence: SourceCadence::Weekly,

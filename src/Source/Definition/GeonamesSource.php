@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Source\Definition;
 
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
 use App\Source\SourceDescriptor;
@@ -19,10 +20,12 @@ final readonly class GeonamesSource implements DataSource
     {
         return new SourceDescriptor(
             key: 'geonames',
-            name: 'GeoNames – Postleitzahlen Deutschland',
-            publisher: 'GeoNames',
-            url: 'https://www.geonames.org/',
-            license: 'CC BY 4.0',
+            attribution: new SourceAttribution(
+                name: 'GeoNames – Postleitzahlen Deutschland',
+                publisher: 'GeoNames',
+                url: 'https://www.geonames.org/',
+                license: 'CC BY 4.0',
+            ),
             priority: 30,
             capabilities: new SourceCapabilities(cadence: SourceCadence::Static),
         );

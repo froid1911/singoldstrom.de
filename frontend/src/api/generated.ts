@@ -8,6 +8,9 @@ export interface SourceEntry {
   license: string;
   importKey?: string | null;
   inFooter?: boolean;
+  modified?: boolean;
+  dataStatusLabel?: string | null;
+  dataStatusFormat?: "date" | "datetime";
 }
 
 export interface ImportStatus {
@@ -161,15 +164,6 @@ export interface Segments {
   location: Array<SegmentRow>;
 }
 
-export interface Meta {
-  co2: Co2Meta | null;
-  place?: PlaceInfo;
-  sources: Array<SourceEntry>;
-  equivalents: Array<Equivalent>;
-  imports: { mastr: ImportStatus; charging: ImportStatus; irradiance: ImportStatus; evShare: ImportStatus };
-  assumptions: { performanceRatio: number; fallbackAzimuth: number; fallbackTilt: number; trackedTilt: number; trackedFactor: number; greenThreshold: number; fallbackShare: number; location: MapCenter; consumption: ConsumptionAssumptions | null; bestTimes: { weightRenewable: number; weightPrice: number; weightPv: number; windowHours: number }; market: { minPricedShare: number }; scenario: { roundTripEfficiency: number; fallbackSpecificYield: number } };
-}
-
 export interface MunicipalUnit {
   name: string | null;
   kwp: number;
@@ -182,6 +176,32 @@ export interface Municipal {
   totals: { count: number; kwp: number; estimatedAnnualKwh: number };
   specificYieldKwhPerKwp: number;
   specificYieldSource: string;
+}
+
+export interface EvSharePoint {
+  period: string;
+  share: number;
+}
+
+export interface EvShareSeries {
+  ags: string;
+  name: string;
+  points: Array<EvSharePoint>;
+}
+
+export interface EvShare {
+  series: Array<EvShareSeries>;
+  fetchedAt: string | null;
+  primaryAgs: string | null;
+}
+
+export interface Meta {
+  co2: Co2Meta | null;
+  place?: PlaceInfo;
+  sources: Array<SourceEntry>;
+  equivalents: Array<Equivalent>;
+  imports: { mastr: ImportStatus; charging: ImportStatus; irradiance: ImportStatus; evShare: ImportStatus };
+  assumptions: { performanceRatio: number; fallbackAzimuth: number; fallbackTilt: number; trackedTilt: number; trackedFactor: number; greenThreshold: number; fallbackShare: number; location: MapCenter; consumption: ConsumptionAssumptions | null; bestTimes: { weightRenewable: number; weightPrice: number; weightPv: number; windowHours: number }; market: { minPricedShare: number }; scenario: { roundTripEfficiency: number; fallbackSpecificYield: number } };
 }
 
 export type ScenarioConsumptionSource = "local" | "configured" | "official" | "reported" | "modelled" | "estimated" | "missing";
@@ -205,23 +225,6 @@ export interface Scenario {
   consumptionInfo: ScenarioConsumptionInfo | null;
   current: { pvKwp: number; pvUnits: number; storageKwh: number; storageUnits: number };
   assumptions: { roundTripEfficiency: number; strategy: string; gridCharging: boolean };
-}
-
-export interface EvSharePoint {
-  period: string;
-  share: number;
-}
-
-export interface EvShareSeries {
-  ags: string;
-  name: string;
-  points: Array<EvSharePoint>;
-}
-
-export interface EvShare {
-  series: Array<EvShareSeries>;
-  fetchedAt: string | null;
-  primaryAgs: string | null;
 }
 
 export type AreaLevel = "country" | "state" | "kreis" | "city" | "district";

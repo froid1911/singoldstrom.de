@@ -12,10 +12,7 @@ final readonly class SourceDescriptor
 {
     public function __construct(
         public string $key,
-        public string $name,
-        public string $publisher,
-        public string $url,
-        public string $license,
+        public SourceAttribution $attribution,
         public int $priority = 0,
         public bool $showInCatalog = true,
         public ?string $catalogKeyOverride = null,
@@ -27,7 +24,7 @@ final readonly class SourceDescriptor
         public bool $metaImport = false,
         public bool $metaImportPlace = false,
         public bool $metaImportPlaceFallback = false,
-        public ?string $metaImportKey = null,
+        public SourceCatalogMeta $catalog = new SourceCatalogMeta(),
         public SourceCapabilities $capabilities = new SourceCapabilities(),
         public ?SourceHealthPolicy $healthPolicy = null,
     ) {}
@@ -44,23 +41,46 @@ final readonly class SourceDescriptor
 
     public function statusLabel(): string
     {
-        return $this->statusLabelOverride ?? $this->name;
+        return $this->statusLabelOverride ?? $this->attribution->name;
     }
 
     /**
-     * @return array{key: string, name: string, publisher: string, url: string, license: string, importKey?: string}
+     * @return array{
+     *     key: string,
+     *     name: string,
+     *     publisher: string,
+     *     url: string,
+     *     license: string,
+     *     importKey?: string,
+     *     inFooter?: false,
+     *     modified?: true,
+     *     dataStatusLabel?: string,
+     *     dataStatusFormat?: 'date'|'datetime'
+     * }
      */
     public function catalogEntry(): array
     {
         $entry = [
             'key' => $this->catalogKey(),
-            'name' => $this->name,
-            'publisher' => $this->publisher,
-            'url' => $this->url,
-            'license' => $this->license,
+            'name' => $this->attribution->name,
+            'publisher' => $this->attribution->publisher,
+            'url' => $this->attribution->url,
+            'license' => $this->attribution->license,
         ];
-        if (null !== $this->metaImportKey) {
-            $entry['importKey'] = $this->metaImportKey;
+        if (null !== $this->catalog->importKey) {
+            $entry['importKey'] = $this->catalog->importKey;
+        }
+        if (!$this->catalog->inFooter) {
+            $entry['inFooter'] = false;
+        }
+        if ($this->catalog->modified) {
+            $entry['modified'] = true;
+        }
+        if (null !== $this->catalog->dataStatusLabel) {
+            $entry['dataStatusLabel'] = $this->catalog->dataStatusLabel;
+        }
+        if (null !== $this->catalog->dataStatusFormat) {
+            $entry['dataStatusFormat'] = $this->catalog->dataStatusFormat->value;
         }
 
         return $entry;

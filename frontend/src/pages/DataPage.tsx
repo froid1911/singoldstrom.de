@@ -90,6 +90,12 @@ export function DataPage() {
   const meta = useApi<Meta>('/api/meta');
   const sources =
     meta.status === 'ok' ? new Map(meta.data.sources.map((source) => [source.key, source])) : null;
+  const sourceEntries =
+    sources === null
+      ? null
+      : [...new Set(FILES.flatMap((file) => file.sourceKeys))]
+          .map((key) => sources.get(key))
+          .filter((source): source is SourceEntry => source !== undefined);
 
   return (
     <ProsePage title="Daten">
@@ -138,9 +144,22 @@ export function DataPage() {
       <h2>Lizenzen</h2>
       <p>
         Eigene Schätzungen stehen unter{' '}
-        <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>. Die Lizenzen der Ursprungsdaten gelten
-        weiter: <a href="https://www.govdata.de/dl-de/by-2-0">Datenlizenz Deutschland – Namensnennung 2.0</a> für
-        Marktstammdatenregister und Kraftfahrt-Bundesamt, CC BY 4.0 für Open-Meteo.
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>.
+        {sourceEntries === null ? (
+          ' Die Lizenzen der Ursprungsdaten werden geladen …'
+        ) : (
+          <>
+            {' '}
+            Die Lizenzen der Ursprungsdaten gelten weiter:{' '}
+            {sourceEntries.map((source, index) => (
+              <span key={source.key}>
+                {index > 0 ? ', ' : ''}
+                <a href={source.url}>{source.name}</a> ({source.license})
+              </span>
+            ))}
+            .
+          </>
+        )}
       </p>
     </ProsePage>
   );

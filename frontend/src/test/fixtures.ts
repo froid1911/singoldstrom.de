@@ -108,9 +108,9 @@ export const meta: Meta = {
   ],
   sources: [
     { key: 'kba', name: 'Pkw mit Elektroantrieb (Gemeinden)', publisher: 'Kraftfahrt-Bundesamt', url: 'https://www.kba.de', license: 'DL-DE-BY-2.0', importKey: 'evShare' },
-    { key: 'mastr', name: 'Marktstammdatenregister', publisher: 'Bundesnetzagentur', url: 'https://www.marktstammdatenregister.de', license: 'DL-DE-BY-2.0', importKey: 'mastr' },
-    { key: 'charging', name: 'Ladesäulenregister', publisher: 'Bundesnetzagentur', url: 'https://www.bundesnetzagentur.de', license: 'CC BY 4.0', importKey: 'charging' },
-    { key: 'open-meteo', name: 'Open-Meteo', publisher: 'Open-Meteo.com', url: 'https://open-meteo.com', license: 'CC BY 4.0', importKey: 'irradiance' },
+    { key: 'mastr', name: 'Marktstammdatenregister', publisher: 'Bundesnetzagentur', url: 'https://www.marktstammdatenregister.de', license: 'DL-DE-BY-2.0', importKey: 'mastr', modified: true, dataStatusLabel: 'Anlagen', dataStatusFormat: 'date' },
+    { key: 'charging', name: 'Ladesäulenregister', publisher: 'Bundesnetzagentur', url: 'https://www.bundesnetzagentur.de', license: 'CC BY 4.0', importKey: 'charging', modified: true },
+    { key: 'open-meteo', name: 'Open-Meteo', publisher: 'Open-Meteo.com', url: 'https://open-meteo.com', license: 'CC BY 4.0', importKey: 'irradiance', dataStatusLabel: 'Einstrahlung', dataStatusFormat: 'datetime' },
     {
       key: 'satellite',
       name: 'Satellitendaten EUMETSAT LSA SAF',

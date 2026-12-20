@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Source\Definition;
 
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
 use App\Source\SourceDelivery;
@@ -21,10 +22,12 @@ final readonly class ReferenceYearSource implements DataSource
     {
         return new SourceDescriptor(
             key: 'referenceYear',
-            name: 'Referenzjahr für den Jahresrückblick (Open-Meteo-Archiv)',
-            publisher: 'Open-Meteo.com',
-            url: 'https://open-meteo.com',
-            license: 'CC BY 4.0',
+            attribution: new SourceAttribution(
+                name: 'Referenzjahr für den Jahresrückblick (Open-Meteo-Archiv)',
+                publisher: 'Open-Meteo.com',
+                url: 'https://open-meteo.com',
+                license: 'CC BY 4.0',
+            ),
             priority: 10,
             showInCatalog: false,
             statusKind: SourceStatusKind::ReferenceYear,

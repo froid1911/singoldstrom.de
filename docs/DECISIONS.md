@@ -283,8 +283,10 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   die Verbrauchsauflösung liefert `ConsumptionResolution` mit `available|missing|failed`. Das Frontend
   nutzt einen gemeinsamen Query-Client mit In-Flight-Deduplizierung und einem Polling-Timer je URL;
   Footer-Quellen kommen aus dem zentralen `/api/meta`-Katalog; bei Ladefehlern gibt es keinen zweiten
-  statischen Quellenkatalog im Frontend. Die Quelleneinträge tragen `importKey` und `inFooter`; auch
-  `/ueber` und `/daten` beziehen Zuordnungen, Quellen und Lizenzen aus `/api/meta`.
+  statischen Quellenkatalog im Frontend. Die Quelleneinträge tragen `importKey`, `inFooter`, `modified`,
+  `dataStatusLabel` und `dataStatusFormat`; auch `/ueber`, `/daten` und der Datenstand im Footer beziehen
+  Zuordnungen, Quellen und Lizenzen aus `/api/meta`. Quellen-Deskriptoren bündeln Attribution und
+  Katalog-Metadaten in `SourceAttribution` und `SourceCatalogMeta`.
 - **Response-DTOs und Ladesäulen-Cluster:** `bin/console app:api:contract` erzeugt zusätzlich pro
   Objekt-Schema eine PHP-DTO-Klasse unter `src/Api/Dto`. Die antwortbildenden Provider-Methoden geben
   diese DTOs direkt aus; Controller liefern sie ohne erneute Array-Konvertierung. `AbstractDto`

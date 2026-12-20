@@ -6,6 +6,7 @@ namespace App\Source\Definition;
 
 use App\Enum\ImportType;
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
 use App\Source\SourceDelivery;
@@ -25,10 +26,12 @@ final readonly class WeatherSource implements DataSource
     {
         return new SourceDescriptor(
             key: 'weather',
-            name: 'Temperatur (Open-Meteo)',
-            publisher: 'Open-Meteo.com',
-            url: 'https://open-meteo.com',
-            license: 'CC BY 4.0',
+            attribution: new SourceAttribution(
+                name: 'Temperatur (Open-Meteo)',
+                publisher: 'Open-Meteo.com',
+                url: 'https://open-meteo.com',
+                license: 'CC BY 4.0',
+            ),
             priority: 70,
             showInCatalog: false,
             importType: ImportType::Weather,

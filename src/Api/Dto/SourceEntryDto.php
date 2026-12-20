@@ -16,6 +16,9 @@ final class SourceEntryDto extends AbstractDto
     public string $license;
     public ?string $importKey = null;
     public ?bool $inFooter = null;
+    public ?bool $modified = null;
+    public ?string $dataStatusLabel = null;
+    public ?string $dataStatusFormat = null;
 
     /**
      * @param array<string, mixed> $data

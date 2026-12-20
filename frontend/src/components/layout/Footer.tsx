@@ -27,7 +27,7 @@ export function Footer({ dataStatus, extraSources, consumptionSource }: FooterPr
               catalogSources.map((source) => (
                 <li key={source.key}>
                   {source.name}: <a className="underline hover:text-white" href={source.url}>{source.publisher}</a>, {source.license}
-                  {['mastr', 'charging'].includes(source.key) ? ', Daten verändert' : ''}
+                  {source.modified ? ', Daten verändert' : ''}
                 </li>
               ))
             ) : (

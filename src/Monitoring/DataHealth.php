@@ -94,7 +94,7 @@ final readonly class DataHealth
 
         return [
             'Die '
-                . ($source->healthPolicy?->label ?? $source->name)
+                . ($source->healthPolicy?->label ?? $source->attribution->name)
                 . ' wurde seit über '
                 . $this->maxCronAgeMinutes
                 . ' Minuten nicht aktualisiert.',

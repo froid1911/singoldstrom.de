@@ -6,6 +6,9 @@ namespace App\Api;
 
 use App\Consumption\ConsumptionData;
 use App\Consumption\ConsumptionSourceRegistry;
+use App\Source\SourceAttribution;
+use App\Source\SourceCatalogMeta;
+use App\Source\SourceDescriptor;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -24,21 +27,35 @@ final readonly class ConsumptionMeta
     ) {}
 
     /**
-     * @return list<array{key: string, name: string, publisher: string, url: string, license: string, inFooter?: false}>
+     * @return list<array{
+     *     key: string,
+     *     name: string,
+     *     publisher: string,
+     *     url: string,
+     *     license: string,
+     *     importKey?: string,
+     *     inFooter?: false,
+     *     modified?: true,
+     *     dataStatusLabel?: string,
+     *     dataStatusFormat?: 'date'|'datetime'
+     * }>
      */
     public function sources(ConsumptionData $data): array
     {
         $sources = [
-            [
-                'key' => 'consumption',
-                'name' => null === $data->dataYear
-                    ? 'Stromverbrauch (' . $data->qualityLabel() . ')'
-                    : 'Stromverbrauch (Datenstand ' . $data->dataYear . ')',
-                'publisher' => $data->publisher,
-                'url' => $data->sourceUrl ?? '',
-                'license' => $data->license,
-                'inFooter' => false,
-            ],
+            new SourceDescriptor(
+                key: 'consumption',
+                attribution: new SourceAttribution(
+                    name: null === $data->dataYear
+                        ? 'Stromverbrauch (' . $data->qualityLabel() . ')'
+                        : 'Stromverbrauch (Datenstand ' . $data->dataYear . ')',
+                    publisher: $data->publisher,
+                    url: $data->sourceUrl ?? '',
+                    license: $data->license,
+                ),
+                showInCatalog: false,
+                catalog: new SourceCatalogMeta(inFooter: false),
+            )->catalogEntry(),
             $this->catalog->loadProfiles(),
         ];
         if (null !== $data->population) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Source\Definition;
 
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
 use App\Source\SourceDelivery;
@@ -24,10 +25,12 @@ final readonly class EnergyChartsSource implements DataSource
     {
         return new SourceDescriptor(
             key: 'energy-charts',
-            name: 'Börsenstrompreise und Erneuerbaren-Anteil',
-            publisher: 'Bundesnetzagentur | SMARD.de und Fraunhofer ISE, über Energy-Charts',
-            url: 'https://www.energy-charts.info',
-            license: 'CC BY 4.0',
+            attribution: new SourceAttribution(
+                name: 'Börsenstrompreise und Erneuerbaren-Anteil',
+                publisher: 'Bundesnetzagentur | SMARD.de und Fraunhofer ISE, über Energy-Charts',
+                url: 'https://www.energy-charts.info',
+                license: 'CC BY 4.0',
+            ),
             priority: 50,
             statusKeyOverride: 'prices',
             statusLabelOverride: 'Strompreise und Erneuerbaren-Anteil (Energy-Charts)',

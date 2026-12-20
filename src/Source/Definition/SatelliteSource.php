@@ -6,8 +6,10 @@ namespace App\Source\Definition;
 
 use App\Enum\ImportType;
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
+use App\Source\SourceCatalogMeta;
 use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
 use Override;
@@ -21,12 +23,14 @@ final readonly class SatelliteSource implements DataSource
     {
         return new SourceDescriptor(
             key: 'satellite',
-            name: 'Satellitendaten EUMETSAT LSA SAF',
-            publisher: 'EUMETSAT, über Open-Meteo.com',
-            url: 'https://lsa-saf.eumetsat.int',
-            license: 'CC BY 4.0 (Open-Meteo)',
+            attribution: new SourceAttribution(
+                name: 'Satellitendaten EUMETSAT LSA SAF',
+                publisher: 'EUMETSAT, über Open-Meteo.com',
+                url: 'https://lsa-saf.eumetsat.int',
+                license: 'CC BY 4.0 (Open-Meteo)',
+            ),
             priority: 60,
-            metaImportKey: ImportType::Irradiance,
+            catalog: new SourceCatalogMeta(importKey: ImportType::Irradiance),
             capabilities: new SourceCapabilities(delivery: SourceDelivery::Cron, cadence: SourceCadence::Minutes15),
         );
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Source\Definition;
 
 use App\Source\DataSource;
+use App\Source\SourceAttribution;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
 use App\Source\SourceDescriptor;
@@ -20,10 +21,12 @@ final readonly class BerlinOpenDataSource implements DataSource
     {
         return new SourceDescriptor(
             key: 'berlin-open-data',
-            name: 'Berlin Open Data – Postleitzahlen und Bezirksgrenzen',
-            publisher: 'Amt für Statistik Berlin-Brandenburg / GDI Berlin',
-            url: 'https://daten.berlin.de',
-            license: 'CC BY 3.0 DE',
+            attribution: new SourceAttribution(
+                name: 'Berlin Open Data – Postleitzahlen und Bezirksgrenzen',
+                publisher: 'Amt für Statistik Berlin-Brandenburg / GDI Berlin',
+                url: 'https://daten.berlin.de',
+                license: 'CC BY 3.0 DE',
+            ),
             priority: 20,
             capabilities: new SourceCapabilities(scope: SourceScope::Regional, cadence: SourceCadence::Static),
         );

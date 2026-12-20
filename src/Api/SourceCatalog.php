@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Consumption\PopulationFile;
+use App\Source\SourceAttribution;
+use App\Source\SourceCatalogMeta;
 use App\Source\SourceDescriptor;
 use App\Source\SourceRegistry;
+use LogicException;
 
 /**
  * Single backend catalog of public sources, publishers, URLs and licences used by /api/meta and /ueber.
@@ -19,7 +22,18 @@ final readonly class SourceCatalog
     ) {}
 
     /**
-     * @return list<array{key: string, name: string, publisher: string, url: string, license: string, importKey?: string}>
+     * @return list<array{
+     *     key: string,
+     *     name: string,
+     *     publisher: string,
+     *     url: string,
+     *     license: string,
+     *     importKey?: string,
+     *     inFooter?: false,
+     *     modified?: true,
+     *     dataStatusLabel?: string,
+     *     dataStatusFormat?: 'date'|'datetime'
+     * }>
      */
     public function globalSources(): array
     {
@@ -30,22 +44,42 @@ final readonly class SourceCatalog
     }
 
     /**
-     * @return array{key: string, name: string, publisher: string, url: string, license: string, inFooter: false}
+     * @return array{
+     *     key: string,
+     *     name: string,
+     *     publisher: string,
+     *     url: string,
+     *     license: string,
+     *     importKey?: string,
+     *     inFooter?: false,
+     *     modified?: true,
+     *     dataStatusLabel?: string,
+     *     dataStatusFormat?: 'date'|'datetime'
+     * }
      */
     public function loadProfiles(): array
     {
-        return [
-            'key' => 'load-profiles',
-            'name' => 'Standardlastprofile Strom 2025 (H25, G25)',
-            'publisher' => 'BDEW',
-            'url' => 'https://www.bdew.de/energie/standardlastprofile-strom/',
-            'license' => 'Nutzung freigegeben',
-            'inFooter' => false,
-        ];
+        $source = $this->sources->find('load-profiles');
+        if (null === $source) {
+            throw new LogicException('Load profile source descriptor is missing.');
+        }
+
+        return $source->catalogEntry();
     }
 
     /**
-     * @return array{key: string, name: string, publisher: string, url: string, license: string, inFooter: false}|null
+     * @return array{
+     *     key: string,
+     *     name: string,
+     *     publisher: string,
+     *     url: string,
+     *     license: string,
+     *     importKey?: string,
+     *     inFooter?: false,
+     *     modified?: true,
+     *     dataStatusLabel?: string,
+     *     dataStatusFormat?: 'date'|'datetime'
+     * }|null
      */
     public function population(): ?array
     {
@@ -54,13 +88,16 @@ final readonly class SourceCatalog
             return null;
         }
 
-        return [
-            'key' => 'population',
-            'name' => $source['name'],
-            'publisher' => $source['publisher'],
-            'url' => $source['url'],
-            'license' => $source['license'],
-            'inFooter' => false,
-        ];
+        return new SourceDescriptor(
+            key: 'population',
+            attribution: new SourceAttribution(
+                name: $source['name'],
+                publisher: $source['publisher'],
+                url: $source['url'],
+                license: $source['license'],
+            ),
+            showInCatalog: false,
+            catalog: new SourceCatalogMeta(inFooter: false),
+        )->catalogEntry();
     }
 }
