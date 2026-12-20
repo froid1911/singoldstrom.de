@@ -13,8 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class StorageExtractor
 {
     public function __construct(
-        private DistrictResolver $districtResolver,
-        private MunicipalityFilter $filter,
         private StorageCapacities $capacities,
         #[Autowire('%app.mastr.min_kwp_for_coordinates%')]
         private float $minKwForCoordinates,
@@ -23,14 +21,20 @@ final readonly class StorageExtractor
     /**
      * @param array<string, string> $locationToPv
      */
-    public function extract(string $directory, CatalogMapper $mapper, ExtractResult $result, array $locationToPv): void
-    {
+    public function extract(
+        string $directory,
+        CatalogMapper $mapper,
+        ExtractResult $result,
+        array $locationToPv,
+        ExtractionScope $scope,
+    ): void {
+        $filter = $scope->filter;
         /** @var array<string, array<string, string>> $units */
         $units = [];
         foreach (XmlElementStream::files($directory, 'EinheitenStromSpeicher') as $file) {
-            foreach (XmlElementStream::read($file, 'EinheitStromSpeicher', $this->filter->mightMatch(...)) as $fields) {
+            foreach (XmlElementStream::read($file, 'EinheitStromSpeicher', $filter->mightMatch(...)) as $fields) {
                 $result->increment('storageScanned');
-                if (array_key_exists('EinheitMastrNummer', $fields) && $this->filter->matches($fields)) {
+                if (array_key_exists('EinheitMastrNummer', $fields) && $filter->matches($fields)) {
                     $units[$fields['EinheitMastrNummer']] = $fields;
                 }
             }
@@ -59,7 +63,7 @@ final readonly class StorageExtractor
                 status: $mapper->status($fields['EinheitBetriebsstatus'] ?? null),
                 postalCode: $fields['Postleitzahl'] ?? '',
                 city: $fields['Ort'] ?? '',
-                district: $this->districtResolver->resolve($fields['Ort'] ?? null),
+                district: $scope->districts->resolve($fields['Ort'] ?? null),
                 linkedPvUnitNumber: $locationToPv[$location] ?? null,
                 latitude: $withCoordinates ? XmlElementStream::float($fields, 'Breitengrad') : null,
                 longitude: $withCoordinates ? XmlElementStream::float($fields, 'Laengengrad') : null,

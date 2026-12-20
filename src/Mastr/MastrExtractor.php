@@ -24,7 +24,6 @@ final readonly class MastrExtractor
      */
     public function __construct(
         private CatalogMapper $catalogMapper,
-        private MunicipalityFilter $filter,
         private StorageExtractor $storageExtractor,
         private PvUnitRecordFactory $recordFactory,
         private OperatorDirectory $operators,
@@ -36,7 +35,7 @@ final readonly class MastrExtractor
         private array $municipalOperators = [],
     ) {}
 
-    public function extract(string $directory): ExtractResult
+    public function extract(string $directory, ExtractionScope $scope): ExtractResult
     {
         $catalog = $this->loadCatalog($directory);
         $mapper = $this->catalogMapper->withCatalog($catalog);
@@ -44,10 +43,10 @@ final readonly class MastrExtractor
         $this->comparison->start($result);
 
         $municipal = $this->operators->confirmOrganisations($directory, $catalog, $this->municipalOperators, $result);
-        $locationToPv = $this->extractSolar($directory, $mapper, $result, $municipal);
-        $this->storageExtractor->extract($directory, $mapper, $result, $locationToPv);
-        $this->hydroExtractor->extract($directory, $mapper, $result);
-        $this->generationExtractor->extract($directory, $mapper, $result, $municipal);
+        $locationToPv = $this->extractSolar($directory, $mapper, $result, $municipal, $scope);
+        $this->storageExtractor->extract($directory, $mapper, $result, $locationToPv, $scope);
+        $this->hydroExtractor->extract($directory, $mapper, $result, $scope);
+        $this->generationExtractor->extract($directory, $mapper, $result, $municipal, $scope);
         $this->operatorAssigner->assign($directory, $catalog, $result);
 
         return $result;
@@ -61,9 +60,11 @@ final readonly class MastrExtractor
         $catalog = [];
         foreach (XmlElementStream::files($directory, 'Katalogwerte') as $file) {
             foreach (XmlElementStream::read($file, 'Katalogwert') as $fields) {
-                if (array_key_exists('Id', $fields) && array_key_exists('Wert', $fields)) {
-                    $catalog[$fields['Id']] = $fields['Wert'];
+                if (!(array_key_exists('Id', $fields) && array_key_exists('Wert', $fields))) {
+                    continue;
                 }
+
+                $catalog[$fields['Id']] = $fields['Wert'];
             }
         }
 
@@ -80,23 +81,25 @@ final readonly class MastrExtractor
         CatalogMapper $mapper,
         ExtractResult $result,
         array $municipal,
+        ExtractionScope $scope,
     ): array {
         $locationToPv = [];
+        $filter = $scope->filter;
         foreach (XmlElementStream::files($directory, 'EinheitenSolar') as $file) {
-            foreach ($this->comparison->solarUnits($file, $this->filter, $mapper, $result) as $fields) {
+            foreach ($this->comparison->solarUnits($file, $filter, $mapper, $result) as $fields) {
                 $result->increment('solarScanned');
-                $match = $this->filter->classify($fields);
+                $match = $filter->classify($fields);
                 $result->increment(match ($match) {
                     MunicipalityFilter::BY_KEY => 'solarMatchedByKey',
                     MunicipalityFilter::BY_POSTAL_CODE => 'solarMatchedByPostalCodeOnly',
                     MunicipalityFilter::POSTAL_CODE_OTHER_KEY => 'solarPostalCodeWithOtherKey',
                     MunicipalityFilter::NONE => 'solarOther',
                 });
-                if (!$this->filter->matches($fields)) {
+                if (!$filter->matches($fields)) {
                     continue;
                 }
 
-                $record = $this->recordFactory->create($fields, $mapper, $municipal);
+                $record = $this->recordFactory->create($fields, $mapper, $municipal, $scope->districts);
                 $result->pvUnits[] = $record;
                 $result->rememberOperator($fields);
                 if (null !== $record->municipal) {

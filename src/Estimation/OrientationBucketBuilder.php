@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Estimation;
 
 use App\Entity\OrientationBucket;
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Enum\ImportStatus;
 use App\Enum\ImportType;
@@ -27,8 +28,12 @@ final readonly class OrientationBucketBuilder
     #[AsEventListener]
     public function onImportFinished(ImportFinishedEvent $event): void
     {
-        if (ImportType::Mastr === $event->run->type && ImportStatus::Success === $event->run->status) {
-            $this->rebuild();
+        if (
+            ImportType::MASTR === $event->run->type
+            && ImportStatus::Success === $event->run->status
+            && null !== $event->run->place
+        ) {
+            $this->rebuild($event->run->place);
         }
     }
 
@@ -37,7 +42,7 @@ final readonly class OrientationBucketBuilder
      *
      * @return list<OrientationBucket>
      */
-    public function aggregate(array $units): array
+    public function aggregate(array $units, Place $place): array
     {
         /** @var array<string, array{plane: PlaneOfArray, kwp: float, units: int}> $buckets */
         $buckets = [];
@@ -53,6 +58,7 @@ final readonly class OrientationBucketBuilder
 
         return array_values(array_map(
             static fn(array $bucket): OrientationBucket => new OrientationBucket(
+                $place,
                 $bucket['plane']->azimuth,
                 $bucket['plane']->tilt,
                 $bucket['plane']->factor,
@@ -63,12 +69,15 @@ final readonly class OrientationBucketBuilder
         ));
     }
 
-    public function rebuild(): int
+    public function rebuild(Place $place): int
     {
-        $buckets = $this->aggregate($this->pvUnits->findOperating());
+        $buckets = $this->aggregate($this->pvUnits->findOperating($place), $place);
 
-        $this->entityManager->wrapInTransaction(function () use ($buckets): void {
-            $this->entityManager->createQuery('DELETE FROM ' . OrientationBucket::class . ' b')->execute();
+        $this->entityManager->wrapInTransaction(function () use ($buckets, $place): void {
+            $this->entityManager
+                ->createQuery('DELETE FROM ' . OrientationBucket::class . ' b WHERE b.place = :place')
+                ->setParameter('place', $place)
+                ->execute();
             foreach ($buckets as $bucket) {
                 $this->entityManager->persist($bucket);
             }

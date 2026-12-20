@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Market;
 
 use App\Entity\MarketDay;
+use App\Entity\Place;
 use App\Market\MarketDayFigures;
+use App\Place\PlaceResolver;
 use App\Repository\MarketDayRepository;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -14,6 +16,14 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class MarketDayRepositoryTest extends KernelTestCase
 {
+    private static function defaultPlace(): Place
+    {
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+
+        return $resolver->defaultPlace();
+    }
+
     private static function local(string $date): DateTimeImmutable
     {
         return new DateTimeImmutable($date, new DateTimeZone('Europe/Berlin'));
@@ -23,7 +33,7 @@ final class MarketDayRepositoryTest extends KernelTestCase
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
         static::assertInstanceOf(EntityManagerInterface::class, $em);
-        $day = new MarketDay(self::local($date), new DateTimeImmutable($computedAt));
+        $day = new MarketDay(self::local($date), new DateTimeImmutable($computedAt), self::defaultPlace());
         $day->record(new MarketDayFigures(1000.0, $valueEur, 4, 200.0, 1.0, 96), new DateTimeImmutable($computedAt));
         $em->persist($day);
         $em->flush();
@@ -45,7 +55,7 @@ final class MarketDayRepositoryTest extends KernelTestCase
         self::store('2026-11-30', 10.0, '2026-12-01 00:15 UTC');
         self::store('2026-12-01', 20.0, '2026-12-02 00:15 UTC');
 
-        $days = self::repository()->findFrom(self::local('2026-12-01'));
+        $days = self::repository()->findFrom(self::defaultPlace(), self::local('2026-12-01'));
 
         static::assertSame(
             ['2026-12-01', '2026-12-19'],
@@ -60,16 +70,18 @@ final class MarketDayRepositoryTest extends KernelTestCase
         self::store('2026-12-18', 20.0, '2026-12-19 00:15 UTC');
         self::store('2026-12-19', 30.0, '2026-12-19 10:00 UTC');
 
-        static::assertSame(20.0, self::repository()->findOneByDate(self::local('2026-12-18'))?->valueEur);
-        static::assertNull(self::repository()->findOneByDate(self::local('2026-12-17')));
-        static::assertSame('2026-12-19 10:00', self::repository()->findLatestComputedAt()?->format('Y-m-d H:i'));
+        $place = self::defaultPlace();
+        static::assertSame(20.0, self::repository()->findOneByDate($place, self::local('2026-12-18'))?->valueEur);
+        static::assertNull(self::repository()->findOneByDate($place, self::local('2026-12-17')));
+        static::assertSame('2026-12-19 10:00', self::repository()->findLatestComputedAt($place)?->format('Y-m-d H:i'));
     }
 
     public function testEmptyTable(): void
     {
         static::bootKernel();
 
-        static::assertNull(self::repository()->findLatestComputedAt());
-        static::assertSame([], self::repository()->findFrom(self::local('2026-01-01')));
+        $place = self::defaultPlace();
+        static::assertNull(self::repository()->findLatestComputedAt($place));
+        static::assertSame([], self::repository()->findFrom($place, self::local('2026-01-01')));
     }
 }

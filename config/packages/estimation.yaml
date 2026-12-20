@@ -1,0 +1,99 @@
+# Ertragsschätzung, Marktwerte, Szenario, Rückblick und CO₂-Faktoren.
+parameters:
+    # Ertragsschätzung
+    app.estimation.performance_ratio: 0.80
+    # Fehlende Ausrichtung/Neigung im MaStR → Süd, 30°
+    app.estimation.fallback_azimuth: 0
+    app.estimation.fallback_tilt: 30
+    # Nachgeführte Anlagen: Süd, 35°, Mehrertrag-Faktor
+    app.estimation.tracked_tilt: 35
+    app.estimation.tracked_factor: 1.2
+    # „Jetzt grün laden“, wenn die aktuelle Schätzung mindestens diesen Anteil des heutigen Maximums erreicht
+    app.estimation.green_threshold: 0.6
+    # Nachkorrektur vergangener Werte mit Satellitendaten (Open-Meteo Satellite Radiation API), einmal pro Stunde.
+    # Wettermodelle übersehen Hochnebel; leer = aus. MSG: 15-Minuten-Raster, 1–2 h Verzögerung
+    app.estimation.satellite_model: 'eumetsat_lsa_saf_msg'
+    # Bei HTTP 429 (Minutenlimit der geteilten IP beim Hoster) oder 503 (Open-Meteo überlastet), beides typisch zur
+    # vollen Viertelstunde: einmal so viele Sekunden warten und erneut abfragen; 0 = kein zweiter Versuch
+    app.estimation.retry_seconds: 70
+
+    # „Beste Zeit für Strom“: Gewichte des Gesamtwerts (Erneuerbaren-Anteil im Netz, Börsenpreis, lokale PV)
+    app.best_times.weight_renewable: 0.5
+    app.best_times.weight_price: 0.3
+    app.best_times.weight_pv: 0.2
+    # Länge des empfohlenen Zeitfensters in Stunden
+    app.best_times.window_hours: 3
+    # Day-Ahead-Preise erscheinen gegen 13 Uhr; ab dann wird auf die Werte für morgen gewartet
+    app.best_times.publish_hour: 13
+    # Erneuerbaren-Prognose auffrischen, wenn der letzte Abruf älter ist (Stunden)
+    app.best_times.refresh_hours: 3
+    # Ab dieser Stunde meldet das Monitoring fehlende Preise für morgen
+    app.best_times.stale_hour: 15
+    # Signale älter als so viele Tage werden gelöscht
+    app.best_times.retention_days: 35
+    # Postleitzahl für die Stromampel von Energy-Charts (meldet zusätzlich regionale Netzengpässe)
+    app.best_times.postal_code: '86830'
+
+    # Marktwert des Sonnenstroms: Tage, deren Erzeugung zu weniger als diesem Anteil einen Preis hat, gelten als
+    # unvollständig
+    app.market.min_priced_share: 0.95
+    # Neu berechnet werden heute und so viele Vortage (die Satellitenkorrektur überschreibt die letzten 24–48 h)
+    app.market.recompute_days: 2
+
+    # Tageswerte (daily_generation): Der Cron baut heute und so viele Vortage neu (die Satellitenkorrektur
+    # überschreibt die letzten 24–48 h)
+    app.daily.recompute_days: 2
+    # Höchstens so viele Tage je Aufruf von /api/internal/daily/rebuild (Zeitlimit beim Shared Hosting)
+    app.daily.max_rebuild_days: 62
+    # Rekorde: Meilensteine „erster Tag über X MWh“
+    app.records.milestones_mwh: [50, 100, 150]
+
+    # Ertrag je kWp der städtischen Anlagen, solange keine Referenzdatei (app:scenario:build-reference) vorliegt
+    app.municipal.fallback_specific_yield: 950
+    # Referenzjahr für Szenario-Regler und Jahresertrag (eingecheckt, ohne externe Calls zur Laufzeit)
+    app.scenario.reference_file: '%kernel.project_dir%/config/scenario/reference-2025.json'
+    # Ortsbezogene Referenzjahre für andere Orte werden bei Bedarf gebaut und hier gecacht
+    app.scenario.generated_directory: '%kernel.project_dir%/var/scenario'
+    # Optionale echte Jahresverbräuche (MWh) je PLZ oder Gebietsschlüssel; überschreibt Berlin WFS, KomET und die
+    # bundesweite Schätzung. Fehlt ein Eintrag, gilt die aufgelöste Quelle bzw. der Regler im Gedankenspiel
+    app.scenario.consumption_mwh: []
+    # Jahresrückblick: Verzeichnis der Referenzjahr-Dateien reference-JJJJ.json (app:scenario:build-reference)
+    app.review.directory: '%kernel.project_dir%/config/scenario'
+    # Vom Server selbst gebaute Referenzjahre (ab dem build_from_day. Januar für das Vorjahr, im Cron der Einstrahlung);
+    # var/ ist vom FTP-Deploy ausgenommen, die Dateien bleiben also erhalten. Eingecheckte Dateien haben Vorrang
+    app.review.generated_directory: '%kernel.project_dir%/var/review'
+    app.review.build_from_day: 8
+    # Szenario-Regler: Wirkungsgrad eines vollen Lade-/Entladezyklus der gedachten Stadtbatterie
+    app.scenario.round_trip_efficiency: 0.9
+    # Szenario-Regler: gedachtes Windrad. In Schwabmünchen steht keines; allgemeine Kurve einer Schwachwindanlage,
+    # keine Herstellerangabe. Windgeschwindigkeit in 100 m Höhe (Open-Meteo-Archiv), mit dem Potenzgesetz
+    # (shear_exponent) auf Nabenhöhe umgerechnet. Unter cut_in_ms und ab cut_out_ms keine Leistung, dazwischen
+    # kubischer Anstieg bis rated_ms, darüber Nennleistung. loss_factor: pauschal für Stillstand, Leitungsverluste
+    # und Abschaltungen (Schall, Schatten, Fledermäuse). Nach einer Änderung das Referenzjahr neu bauen
+    app.scenario.wind.turbine_kw: 5500.0
+    app.scenario.wind.hub_height_m: 160.0
+    app.scenario.wind.max_turbines: 5
+    app.scenario.wind.shear_exponent: 0.2
+    app.scenario.wind.cut_in_ms: 3.0
+    app.scenario.wind.rated_ms: 11.0
+    app.scenario.wind.cut_out_ms: 25.0
+    app.scenario.wind.loss_factor: 0.85
+    # Einordnung der Volllaststunden, die das Modell für das Referenzjahr ergibt (steht auf /methodik hinter der Zahl).
+    # Gehört zum Referenzjahr: nach einem Neubau mit anderem Jahr anpassen oder auf null setzen
+    app.scenario.wind.note: 'Das ist vorsichtig gerechnet: Der Energie-Atlas Bayern nennt für moderne Anlagen in Bayern rund 2.000 Volllaststunden im Jahr, und 2025 war ein windschwaches Jahr. Gegen Messungen am Ort ist der Wert nicht geprüft.'
+
+    # Umrechnungen unter der Live-Zahl: Energie je Einheit (kWh) mit Quelle; Texte im Frontend (lib/equivalents.ts)
+    app.equivalents:
+        - { key: 'household_day', kwh: 8.2, source: 'Annahme: Durchschnittshaushalt mit 3.000 kWh im Jahr (vom Betreiber am 19.12.2026 bestätigt)' }
+        - { key: 'ev_100km', kwh: 18.0, source: 'ADAC Ecotest, Mittelwert inkl. Ladeverluste' }
+        - { key: 'coffee', kwh: 0.025, source: 'Annahme, Größenordnung für eine Tasse aus dem Vollautomaten' }
+        - { key: 'phone_charge', kwh: 0.015, source: 'Annahme, Größenordnung für eine volle Smartphone-Ladung' }
+
+    # Vermiedenes CO₂: durchschnittlicher Emissionsfaktor des deutschen Strommixes (Umweltbundesamt). Wert und Jahr
+    # aus der aktuellen UBA-Veröffentlichung eintragen, nicht schätzen; solange null, blendet die Seite alles CO₂-Bezogene aus
+    # Direkter CO₂-Emissionsfaktor des Stromverbrauchs, ohne Vorketten und ohne Stromhandelssaldo; 2025 ist eine Hochrechnung
+    # Jährlich mit der neuen UBA-Ausgabe aktualisieren: Das UBA korrigiert Vorjahreswerte nachträglich (2024: erst 363, jetzt 353 g/kWh)
+    app.co2.factor_g_per_kwh: 344.0
+    app.co2.year: 2025
+    app.co2.source: 'Umweltbundesamt, Climate Change 16/2026: Entwicklung der spezifischen Treibhausgas-Emissionen des deutschen Strommix in den Jahren 1990 – 2025 (Hochrechnung)'
+    app.co2.url: 'https://www.umweltbundesamt.de/system/files/medien/11850/publikationen/2026-03/16_2026_CC.pdf'

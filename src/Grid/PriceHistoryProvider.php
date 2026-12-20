@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Grid;
 
 use App\Api\LocalTime;
+use App\Entity\Place;
 use App\Market\MarketProvider;
+use App\Place\PlaceResolver;
 use App\Repository\GenerationEstimateRepository;
 use App\Repository\GridSignalRepository;
 use DateTimeImmutable;
@@ -35,6 +37,7 @@ final readonly class PriceHistoryProvider
         /** Share of the day's maximum above which the estimated PV output marks a field */
         #[Autowire('%app.grid.price_sun_threshold%')]
         private float $sunThreshold,
+        private PlaceResolver $places,
     ) {}
 
     /**
@@ -43,69 +46,30 @@ final readonly class PriceHistoryProvider
      *
      * @return array{unit: string, from: string, to: string, min: ?float, max: ?float, steps: list<float>, summary: array{average: ?float, cheapestHour: ?array{date: string, hour: int, price: float}, dearestHour: ?array{date: string, hour: int, price: float}, negativeHours: float}, typicalDay: array{slots: list<?float>, today: list<?float>}, sun: array{threshold: float}, days: list<array{date: string, kind: string, weekday: int, average: ?float, min: ?float, max: ?float, slots: list<?float>, hours: list<?float>, sunSlots: list<int>, sunHours: list<int>}>, attribution: string}
      */
-    public function history(): array
+    public function history(?Place $place = null): array
     {
+        $place ??= $this->places->defaultPlace();
         $today = $this->time->today();
         $tomorrow = $today->modify('+1 day');
         $first = $today->modify(sprintf('-%d days', $this->days - 1));
         [$from] = $this->time->dayRange($first);
         [, $to] = $this->time->dayRange($tomorrow);
 
-        $byDate = [];
-        foreach ($this->signals->findPricedBetween($from, $to) as $signal) {
-            $price = $signal->priceEurMwh;
-            if (null === $price) {
-                continue;
-            }
-            $byDate[$signal->timestamp->setTimezone($this->time->zone)->format('Y-m-d')][] = [
-                $signal->timestamp,
-                $price,
-            ];
-        }
-
-        $powerByDate = [];
-        foreach ($this->estimates->findBetween($from, $to) as $estimate) {
-            $powerByDate[$estimate->timestamp->setTimezone($this->time->zone)->format('Y-m-d')][] = [
-                $estimate->timestamp,
-                $estimate->estimatedKw,
-            ];
-        }
+        $byDate = $this->pricesByDate($place, $from, $to);
+        $powerByDate = $this->powerByDate($place, $from, $to);
 
         $todayDate = $today->format('Y-m-d');
         $days = [];
         $window = [];
         for ($day = $tomorrow; $day >= $first; $day = $day->modify('-1 day')) {
-            $date = $day->format('Y-m-d');
-            $slots = self::slots($byDate[$date] ?? [], $this->time->zone);
-            $range = PriceStatistics::range($slots);
-            $isTomorrow = $day > $today;
-            if ($isTomorrow && null === $range['min']) {
+            $row = $this->dayRow($day, $today, $todayDate, $byDate, $powerByDate);
+            if (null === $row) {
                 continue;
             }
-            if (!$isTomorrow) {
-                $window[$date] = $slots;
+            if (!$row['isTomorrow']) {
+                $window[$row['date']] = $row['slots'];
             }
-            $power = self::quarterHours($powerByDate[$date] ?? [], $this->time->zone);
-            $days[] = [
-                'date' => $date,
-                'kind' => match (true) {
-                    $isTomorrow => self::KIND_TOMORROW,
-                    $date === $todayDate => self::KIND_TODAY,
-                    default => self::KIND_PAST,
-                },
-                'weekday' => (int) $day->format('N'),
-                'average' => PriceStatistics::mean($slots),
-                'min' => $range['min'],
-                'max' => $range['max'],
-                'slots' => $slots,
-                'hours' => PriceStatistics::hours($slots),
-                'sunSlots' => PriceStatistics::above($power, $this->sunThreshold),
-                'sunHours' => PriceStatistics::above(
-                    PriceStatistics::hours($power),
-                    $this->sunThreshold,
-                    PriceStatistics::peak($power),
-                ),
-            ];
+            $days[] = $row['data'];
         }
         $all = PriceStatistics::range(array_merge(...array_values($window)));
 
@@ -124,6 +88,91 @@ final readonly class PriceHistoryProvider
             'sun' => ['threshold' => $this->sunThreshold],
             'days' => $days,
             'attribution' => MarketProvider::ATTRIBUTION,
+        ];
+    }
+
+    /**
+     * @return array<string, list<array{DateTimeImmutable, float}>>
+     */
+    private function pricesByDate(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        $byDate = [];
+        foreach ($this->signals->findPricedBetween($place, $from, $to) as $signal) {
+            $price = $signal->priceEurMwh;
+            if (null !== $price) {
+                $byDate[$signal->timestamp->setTimezone($this->time->zone)->format('Y-m-d')][] = [
+                    $signal->timestamp,
+                    $price,
+                ];
+            }
+        }
+
+        return $byDate;
+    }
+
+    /**
+     * @return array<string, list<array{DateTimeImmutable, float}>>
+     */
+    private function powerByDate(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        $byDate = [];
+        foreach ($this->estimates->findBetween($place, $from, $to) as $estimate) {
+            $byDate[$estimate->timestamp->setTimezone($this->time->zone)->format('Y-m-d')][] = [
+                $estimate->timestamp,
+                $estimate->estimatedKw,
+            ];
+        }
+
+        return $byDate;
+    }
+
+    /**
+     * @param array<string, list<array{DateTimeImmutable, float}>> $byDate
+     * @param array<string, list<array{DateTimeImmutable, float}>> $powerByDate
+     *
+     * @return array{isTomorrow: bool, date: string, slots: list<?float>, data: array{date: string, kind: string, weekday: int, average: ?float, min: ?float, max: ?float, slots: list<?float>, hours: list<?float>, sunSlots: list<int>, sunHours: list<int>}}|null
+     */
+    private function dayRow(
+        DateTimeImmutable $day,
+        DateTimeImmutable $today,
+        string $todayDate,
+        array $byDate,
+        array $powerByDate,
+    ): ?array {
+        $date = $day->format('Y-m-d');
+        $slots = self::slots($byDate[$date] ?? [], $this->time->zone);
+        $range = PriceStatistics::range($slots);
+        $isTomorrow = $day > $today;
+        if ($isTomorrow && null === $range['min']) {
+            return null;
+        }
+        $power = self::quarterHours($powerByDate[$date] ?? [], $this->time->zone);
+        $kind = match (true) {
+            $isTomorrow => self::KIND_TOMORROW,
+            $date === $todayDate => self::KIND_TODAY,
+            default => self::KIND_PAST,
+        };
+
+        return [
+            'isTomorrow' => $isTomorrow,
+            'date' => $date,
+            'slots' => $slots,
+            'data' => [
+                'date' => $date,
+                'kind' => $kind,
+                'weekday' => (int) $day->format('N'),
+                'average' => PriceStatistics::mean($slots),
+                'min' => $range['min'],
+                'max' => $range['max'],
+                'slots' => $slots,
+                'hours' => PriceStatistics::hours($slots),
+                'sunSlots' => PriceStatistics::above($power, $this->sunThreshold),
+                'sunHours' => PriceStatistics::above(
+                    PriceStatistics::hours($power),
+                    $this->sunThreshold,
+                    PriceStatistics::peak($power),
+                ),
+            ],
         ];
     }
 

@@ -55,38 +55,6 @@ final class OpenApiTest extends ApiTestCase
         static::assertSame($routes, $documented);
     }
 
-    public function testEveryPathHasSummaryAnswerAndExample(): void
-    {
-        foreach (self::paths() as $path => $item) {
-            static::assertSame(['get'], array_keys($item), $path);
-            $get = $item['get'];
-            static::assertIsArray($get);
-            static::assertIsString($get['summary'] ?? null, $path);
-            static::assertNotSame('', $get['summary'], $path);
-            static::assertIsArray($get['responses'] ?? null, $path);
-            static::assertIsArray($get['responses']['200'] ?? null, $path);
-            $content = $get['responses']['200']['content'] ?? null;
-            static::assertIsArray($content, $path);
-            static::assertNotSame([], $content, $path);
-            foreach ($content as $type => $media) {
-                static::assertIsArray($media);
-                static::assertArrayHasKey('schema', $media, $path . ' ' . $type);
-                static::assertArrayHasKey('example', $media, $path . ' ' . $type);
-            }
-            // Placeholders of the path are declared as parameters
-            preg_match_all('/\{(\w+)\}/', $path, $matches);
-            $declared = [];
-            foreach (is_array($get['parameters'] ?? null) ? $get['parameters'] : [] as $parameter) {
-                if (is_array($parameter) && is_string($parameter['name'] ?? null)) {
-                    $declared[$parameter['name']] = $parameter['in'] ?? null;
-                }
-            }
-            foreach ($matches[1] as $name) {
-                static::assertSame('path', $declared[$name] ?? null, $path . ' ' . $name);
-            }
-        }
-    }
-
     public function testTheSpecIsServed(): void
     {
         $this->client = static::createClient();

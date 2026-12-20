@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Import;
 
 use App\Energy\CarrierClassifier;
+use App\Entity\Place;
 use App\Import\EntitySynchronizer;
 use App\Import\GenerationUnitImporter;
 use App\Repository\GenerationUnitRepository;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
@@ -49,7 +51,7 @@ final class GenerationUnitImporterTest extends TestCase
                 ['mastrNumber' => 'SEE900000000904'],
                 ['mastrNumber' => 'SEE900000000905', 'carrier' => 'not a carrier'],
             ],
-        ]));
+        ]), self::place());
 
         static::assertCount(3, $logger->records);
         static::assertSame(
@@ -78,6 +80,11 @@ final class GenerationUnitImporterTest extends TestCase
             $logger,
         );
 
-        $importer->store($importer->parse([]));
+        $importer->store($importer->parse([]), self::place());
+    }
+
+    private static function place(): Place
+    {
+        return new Place('86830', 'Schwabmünchen', 48.1789, 10.7578, new DateTimeImmutable('2026-12-20 12:00:00'));
     }
 }

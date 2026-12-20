@@ -40,6 +40,8 @@ final class ConsumptionEstimator
         private readonly float $commercialBandShare,
         #[Autowire('%app.timezone%')]
         string $timezone,
+        #[Autowire('%app.city.state%')]
+        private readonly string $defaultState = 'Bayern',
     ) {
         $this->zone = new DateTimeZone($timezone);
     }
@@ -54,29 +56,83 @@ final class ConsumptionEstimator
      */
     public function kw(DateTimeImmutable $timestamp): float
     {
+        return $this->calculate(
+            $this->householdsMwh,
+            $this->commercialMwh,
+            $this->municipalMwh,
+            $this->commercialBandShare,
+            $timestamp,
+            $this->defaultState,
+            'Bayern' === $this->defaultState,
+        );
+    }
+
+    /**
+     * @param DateTimeImmutable $timestamp end of the quarter hour (the value covers the 15 minutes before)
+     */
+    public function kwFor(ConsumptionData $data, DateTimeImmutable $timestamp): float
+    {
+        return $this->calculate(
+            $data->householdsMwh,
+            $data->commercialMwh,
+            $data->municipalMwh,
+            $data->commercialBandShare ?? $this->commercialBandShare,
+            $timestamp,
+            $data->state,
+            $data->assumptionDay,
+        );
+    }
+
+    private function calculate(
+        float $householdsMwh,
+        float $commercialMwh,
+        float $municipalMwh,
+        float $commercialBandShare,
+        DateTimeImmutable $timestamp,
+        ?string $state,
+        bool $bavarianAssumption,
+    ): float {
         $local = $timestamp->modify('-15 minutes')->setTimezone($this->zone);
         $year = (int) $local->format('Y');
         $slot = ((int) $local->format('G') * 4) + intdiv((int) $local->format('i'), 15);
 
-        $households = $this->share('H25', $local, $slot) * $this->householdsMwh;
-        $g25Mwh = $this->municipalMwh + ($this->commercialMwh * (1 - $this->commercialBandShare));
-        $commercial = $this->share('G25', $local, $slot) * $g25Mwh;
+        $households = $this->share('H25', $local, $slot, $state, $bavarianAssumption) * $householdsMwh;
+        $g25Mwh = $municipalMwh + ($commercialMwh * (1 - $commercialBandShare));
+        $commercial = $this->share('G25', $local, $slot, $state, $bavarianAssumption) * $g25Mwh;
         $days = (int) new DateTimeImmutable(sprintf('%d-12-31', $year))->format('z') + 1;
-        $band = ($this->commercialMwh * $this->commercialBandShare) / ($days * 96);
+        $band = ($commercialMwh * $commercialBandShare) / ($days * 96);
 
         // MWh per quarter hour → kW
         return ($households + $commercial + $band) * 1000 * 4;
     }
 
     /** Share of the annual consumption that falls into this quarter hour */
-    private function share(string $profile, DateTimeImmutable $local, int $slot): float
-    {
-        return $this->raw($profile, $local, $slot) * $this->normalisation($profile, (int) $local->format('Y'));
+    private function share(
+        string $profile,
+        DateTimeImmutable $local,
+        int $slot,
+        ?string $state,
+        bool $bavarianAssumption,
+    ): float {
+        return (
+            $this->raw($profile, $local, $slot, $state, $bavarianAssumption)
+            * $this->normalisation($profile, (int) $local->format('Y'), $state, $bavarianAssumption)
+        );
     }
 
-    private function raw(string $profile, DateTimeImmutable $local, int $slot): float
-    {
-        $value = $this->profiles->value($profile, (int) $local->format('n'), $this->dayTypes->resolve($local), $slot);
+    private function raw(
+        string $profile,
+        DateTimeImmutable $local,
+        int $slot,
+        ?string $state,
+        bool $bavarianAssumption,
+    ): float {
+        $value = $this->profiles->value(
+            $profile,
+            (int) $local->format('n'),
+            $this->dayTypes->resolve($local, $state, $bavarianAssumption),
+            $slot,
+        );
 
         return $value * $this->dynamisation($profile, (int) $local->format('z') + 1);
     }
@@ -108,9 +164,9 @@ final class ConsumptionEstimator
     }
 
     /** 1 / (sum of all raw quarter hour values of the year); computed once per profile and year */
-    private function normalisation(string $profile, int $year): float
+    private function normalisation(string $profile, int $year, ?string $state, bool $bavarianAssumption): float
     {
-        $key = $profile . '/' . $year;
+        $key = $profile . '/' . $year . '/' . ($state ?? '') . '/' . (int) $bavarianAssumption;
         $cached = $this->normalisation[$key] ?? null;
         if (null !== $cached) {
             return $cached;
@@ -120,8 +176,11 @@ final class ConsumptionEstimator
         $day = new DateTimeImmutable(sprintf('%d-01-01', $year), $this->zone);
         while ((int) $day->format('Y') === $year) {
             $sum +=
-                $this->daySum($profile, (int) $day->format('n'), $this->dayTypes->resolve($day))
-                * $this->dynamisation($profile, (int) $day->format('z') + 1);
+                $this->daySum(
+                    $profile,
+                    (int) $day->format('n'),
+                    $this->dayTypes->resolve($day, $state, $bavarianAssumption),
+                ) * $this->dynamisation($profile, (int) $day->format('z') + 1);
             $day = $day->modify('+1 day');
         }
 

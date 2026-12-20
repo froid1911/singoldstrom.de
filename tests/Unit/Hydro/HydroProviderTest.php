@@ -9,6 +9,7 @@ use App\Consumption\ConsumptionEstimator;
 use App\Consumption\DayTypeResolver;
 use App\Consumption\LoadProfiles;
 use App\Entity\HydroUnit;
+use App\Entity\Place;
 use App\Hydro\HydroConfig;
 use App\Hydro\HydroProvider;
 use App\Repository\HydroUnitRepository;
@@ -22,7 +23,11 @@ final class HydroProviderTest extends TestCase
 
     private static function unit(string $number, float $netKw): HydroUnit
     {
-        $unit = new HydroUnit($number, new DateTimeImmutable('2026-12-17 UTC'));
+        $unit = new HydroUnit(
+            $number,
+            new DateTimeImmutable('2026-12-17 UTC'),
+            new Place('86830', 'Schwabmünchen', 48.1789, 10.7578, new DateTimeImmutable('2026-12-17 UTC')),
+        );
         new ReflectionProperty(HydroUnit::class, 'netKw')->setValue($unit, $netKw);
 
         return $unit;

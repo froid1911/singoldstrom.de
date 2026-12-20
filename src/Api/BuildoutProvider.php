@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\BuildoutYearDto;
+use App\Entity\Place;
 use App\Enum\UnitStatus;
 use App\Repository\PvUnitRepository;
 use App\Repository\StorageUnitRepository;
@@ -19,24 +21,35 @@ final readonly class BuildoutProvider
         private PvUnitRepository $pvUnits,
         private StorageUnitRepository $storageUnits,
         private ChargingProvider $charging,
+        private PlaceFleet $fleet,
         private LocalTime $time,
     ) {}
 
     /**
-     * @return list<array{year: int, addedKwp: float, cumulativeKwp: float, addedUnits: int, cumulativeUnits: int, addedStorageKwh: float, cumulativeStorageKwh: float, addedChargingKw: float, cumulativeChargingKw: float, addedChargePoints: int, cumulativeChargePoints: int}>
+     * @return list<BuildoutYearDto>
      */
-    public function years(): array
+    public function years(Place $place): array
     {
+        $last = (int) $this->time->now()->format('Y');
+        $aggregate = $this->fleet->buildout($place, $last);
+        if (null !== $aggregate) {
+            $charging = $this->charging->byYear($place);
+
+            return array_map(static fn(array $row): BuildoutYearDto => BuildoutYearDto::fromArray([
+                ...$row,
+                ...self::chargingYear($charging, $row['year']),
+            ]), $aggregate);
+        }
         /** @var list<array{from: int, to: ?int, value: float}> $pv */
         $pv = [];
-        foreach ($this->pvUnits->findAll() as $unit) {
+        foreach ($this->pvUnits->findAllForPlace($place) as $unit) {
             $span = $this->span($unit->status, $unit->commissionedAt, $unit->decommissionedAt);
             if (null !== $span) {
                 $pv[] = [...$span, 'value' => $unit->grossKwp];
             }
         }
         $storage = [];
-        foreach ($this->storageUnits->findAll() as $unit) {
+        foreach ($this->storageUnits->findAllForPlace($place) as $unit) {
             $span = $this->span($unit->status, $unit->commissionedAt, $unit->decommissionedAt);
             if (null !== $span) {
                 $storage[] = [...$span, 'value' => $unit->usableKwh];
@@ -47,11 +60,10 @@ final readonly class BuildoutProvider
         }
 
         $first = min(array_column($pv, 'from'));
-        $last = (int) $this->time->now()->format('Y');
-        $charging = $this->charging->byYear();
+        $charging = $this->charging->byYear($place);
         $years = [];
         for ($year = $first; $year <= $last; $year++) {
-            $years[] = [
+            $years[] = BuildoutYearDto::fromArray([
                 'year' => $year,
                 'addedKwp' => round(self::added($pv, $year), 1),
                 'cumulativeKwp' => round(self::cumulative($pv, $year), 1),
@@ -60,7 +72,7 @@ final readonly class BuildoutProvider
                 'addedStorageKwh' => round(self::added($storage, $year), 1),
                 'cumulativeStorageKwh' => round(self::cumulative($storage, $year), 1),
                 ...self::chargingYear($charging, $year),
-            ];
+            ]);
         }
 
         return $years;

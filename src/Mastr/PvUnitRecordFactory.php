@@ -13,7 +13,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class PvUnitRecordFactory
 {
     public function __construct(
-        private DistrictResolver $districtResolver,
         #[Autowire('%app.mastr.min_kwp_for_coordinates%')]
         private float $minKwpForCoordinates,
     ) {}
@@ -22,8 +21,12 @@ final readonly class PvUnitRecordFactory
      * @param array<string, string> $fields
      * @param array<string, true> $municipalOperators confirmed municipal operators (organisations only)
      */
-    public function create(array $fields, CatalogMapper $mapper, array $municipalOperators = []): PvUnitRecord
-    {
+    public function create(
+        array $fields,
+        CatalogMapper $mapper,
+        array $municipalOperators,
+        DistrictResolver $districtResolver,
+    ): PvUnitRecord {
         $grossKwp = XmlElementStream::float($fields, 'Bruttoleistung') ?? 0.0;
         $withCoordinates = $grossKwp >= $this->minKwpForCoordinates;
 
@@ -40,7 +43,7 @@ final readonly class PvUnitRecordFactory
             usage: $mapper->usage($fields['Nutzungsbereich'] ?? null),
             postalCode: $fields['Postleitzahl'] ?? '',
             city: $fields['Ort'] ?? '',
-            district: $this->districtResolver->resolve($fields['Ort'] ?? null),
+            district: $districtResolver->resolve($fields['Ort'] ?? null),
             municipalityKey: $fields['Gemeindeschluessel'] ?? '',
             latitude: $withCoordinates ? XmlElementStream::float($fields, 'Breitengrad') : null,
             longitude: $withCoordinates ? XmlElementStream::float($fields, 'Laengengrad') : null,

@@ -7,7 +7,6 @@ namespace App\Weather;
 use DateTimeImmutable;
 use DateTimeZone;
 use RuntimeException;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -21,28 +20,27 @@ final readonly class WeatherClient
 
     public function __construct(
         private HttpClientInterface $httpClient,
-        #[Autowire('%app.city.latitude%')]
-        private float $latitude,
-        #[Autowire('%app.city.longitude%')]
-        private float $longitude,
     ) {}
 
     /**
      * @return array<int, float> unix timestamp (start of hour, UTC) => °C
      */
-    public function forecast(int $pastDays = 2, int $forecastDays = 2): array
+    public function forecast(float $latitude, float $longitude, int $pastDays = 2, int $forecastDays = 2): array
     {
-        return $this->fetch(self::FORECAST, ['past_days' => $pastDays, 'forecast_days' => $forecastDays]);
+        return $this->fetch(self::FORECAST, $latitude, $longitude, [
+            'past_days' => $pastDays,
+            'forecast_days' => $forecastDays,
+        ]);
     }
 
     /**
      * @return array<int, float> unix timestamp (start of hour, UTC) => °C
      */
-    public function archive(DateTimeImmutable $from, DateTimeImmutable $to): array
+    public function archive(float $latitude, float $longitude, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $utc = new DateTimeZone('UTC');
 
-        return $this->fetch(self::ARCHIVE, [
+        return $this->fetch(self::ARCHIVE, $latitude, $longitude, [
             'start_date' => $from->setTimezone($utc)->format('Y-m-d'),
             'end_date' => $to->setTimezone($utc)->format('Y-m-d'),
         ]);
@@ -53,12 +51,12 @@ final readonly class WeatherClient
      *
      * @return array<int, float>
      */
-    private function fetch(string $url, array $range): array
+    private function fetch(string $url, float $latitude, float $longitude, array $range): array
     {
         $data = $this->httpClient->request('GET', $url, [
             'query' => [
-                'latitude' => $this->latitude,
-                'longitude' => $this->longitude,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
                 'hourly' => self::VARIABLE,
                 'timezone' => 'GMT',
                 ...$range,

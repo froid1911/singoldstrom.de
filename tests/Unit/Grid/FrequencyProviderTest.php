@@ -149,14 +149,16 @@ final class FrequencyProviderTest extends TestCase
         try {
             $provider->frequency();
             static::fail('Expected FrequencyUnavailableException');
-        } catch (FrequencyUnavailableException) {
+        } catch (FrequencyUnavailableException $exception) {
+            static::assertSame('No current grid frequency', $exception->getMessage());
         }
         $this->clock->sleep(5);
 
         try {
             $provider->frequency();
             static::fail('Expected FrequencyUnavailableException');
-        } catch (FrequencyUnavailableException) {
+        } catch (FrequencyUnavailableException $exception) {
+            static::assertSame('No current grid frequency', $exception->getMessage());
         }
 
         static::assertCount(1, $this->urls);

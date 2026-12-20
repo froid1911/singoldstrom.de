@@ -28,10 +28,14 @@ final class SatelliteIrradianceClientTest extends TestCase
             return new MockResponse($fixture);
         });
 
-        $series = new SatelliteIrradianceClient($client, 48.1789, 10.7578, 'eumetsat_lsa_saf_msg')->fetch([
-            'south' => new PlaneOfArray(0, 30),
-            'east' => new PlaneOfArray(-90, 13),
-        ]);
+        $series = new SatelliteIrradianceClient($client, 'eumetsat_lsa_saf_msg')->fetch(
+            [
+                'south' => new PlaneOfArray(0, 30),
+                'east' => new PlaneOfArray(-90, 13),
+            ],
+            48.1789,
+            10.7578,
+        );
 
         static::assertCount(2, $urls);
         static::assertStringStartsWith(SatelliteIrradianceClient::ENDPOINT, $urls[0]);
@@ -49,10 +53,8 @@ final class SatelliteIrradianceClientTest extends TestCase
 
     public function testEmptyModelDisablesTheCorrection(): void
     {
-        static::assertTrue(
-            new SatelliteIrradianceClient(new MockHttpClient(), 48.0, 10.0, 'eumetsat_lsa_saf_msg')->isEnabled(),
-        );
-        static::assertFalse(new SatelliteIrradianceClient(new MockHttpClient(), 48.0, 10.0, '')->isEnabled());
+        static::assertTrue(new SatelliteIrradianceClient(new MockHttpClient(), 'eumetsat_lsa_saf_msg')->isEnabled());
+        static::assertFalse(new SatelliteIrradianceClient(new MockHttpClient(), '')->isEnabled());
     }
 
     public function testRateLimitReportsTheReasonFromTheResponseBody(): void
@@ -69,9 +71,13 @@ final class SatelliteIrradianceClientTest extends TestCase
             'Open-Meteo HTTP 429: Hourly API request limit exceeded. Please try again in the next hour.',
         );
 
-        new SatelliteIrradianceClient($client, 48.0, 10.0, 'eumetsat_lsa_saf_msg')->fetch([
-            'south' => new PlaneOfArray(0, 30),
-        ]);
+        new SatelliteIrradianceClient($client, 'eumetsat_lsa_saf_msg')->fetch(
+            [
+                'south' => new PlaneOfArray(0, 30),
+            ],
+            48.0,
+            10.0,
+        );
     }
 
     public function testRequestsThePlanesOneAfterAnother(): void
@@ -85,11 +91,15 @@ final class SatelliteIrradianceClientTest extends TestCase
         });
 
         try {
-            new SatelliteIrradianceClient($client, 48.0, 10.0, 'eumetsat_lsa_saf_msg')->fetch([
-                'south' => new PlaneOfArray(0, 30),
-                'east' => new PlaneOfArray(-90, 30),
-                'west' => new PlaneOfArray(90, 30),
-            ]);
+            new SatelliteIrradianceClient($client, 'eumetsat_lsa_saf_msg')->fetch(
+                [
+                    'south' => new PlaneOfArray(0, 30),
+                    'east' => new PlaneOfArray(-90, 30),
+                    'west' => new PlaneOfArray(90, 30),
+                ],
+                48.0,
+                10.0,
+            );
             static::fail('Expected an exception');
         } catch (RuntimeException $exception) {
             static::assertSame('Open-Meteo HTTP 400: Invalid tilt', $exception->getMessage());

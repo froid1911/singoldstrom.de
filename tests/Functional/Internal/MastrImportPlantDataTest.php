@@ -6,11 +6,13 @@ namespace App\Tests\Functional\Internal;
 
 use App\Entity\GenerationUnit;
 use App\Entity\HydroUnit;
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Entity\StorageUnit;
 use App\Enum\EnergyCarrier;
 use App\Enum\UnitStatus;
 use App\Import\MastrImporter;
+use App\Place\PlaceResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -19,6 +21,14 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class MastrImportPlantDataTest extends KernelTestCase
 {
+    private static function defaultPlace(): Place
+    {
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+
+        return $resolver->defaultPlace();
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -39,7 +49,7 @@ final class MastrImportPlantDataTest extends KernelTestCase
     {
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        static::assertTrue(MastrImporter::isSuccess($importer->import($payload)));
+        static::assertTrue(MastrImporter::isSuccess($importer->import($payload, self::defaultPlace())));
         self::em()->clear();
     }
 
@@ -149,7 +159,7 @@ final class MastrImportPlantDataTest extends KernelTestCase
         $payload['generationUnits'] = self::generationUnits();
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        $run = $importer->import($payload);
+        $run = $importer->import($payload, self::defaultPlace());
         static::assertTrue(MastrImporter::isSuccess($run));
         static::assertStringContainsString('3 other generation units', (string) $run->message);
         self::em()->clear();
@@ -202,12 +212,12 @@ final class MastrImportPlantDataTest extends KernelTestCase
 
         $payload = self::payload();
         $payload['generationUnits'] = 'nope';
-        $run = $importer->import($payload);
+        $run = $importer->import($payload, self::defaultPlace());
         static::assertFalse(MastrImporter::isSuccess($run));
         static::assertSame('"generationUnits" must be a list.', $run->message);
 
         $payload['generationUnits'] = [['carrier' => 'wind']];
-        $run = $importer->import($payload);
+        $run = $importer->import($payload, self::defaultPlace());
         static::assertFalse(MastrImporter::isSuccess($run));
         static::assertStringStartsWith('Invalid record: ', (string) $run->message);
     }

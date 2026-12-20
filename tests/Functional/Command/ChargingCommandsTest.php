@@ -33,6 +33,35 @@ final class ChargingCommandsTest extends KernelTestCase
         unlink($output);
     }
 
+    public function testExtractAllWritesNdjson(): void
+    {
+        $output = sys_get_temp_dir() . '/charging-all-' . uniqid() . '.ndjson';
+        $tester = $this->tester('app:charging:extract');
+        $tester->execute([
+            'source' => self::FIXTURES . '/ladesaeulenregister.csv',
+            '--output' => $output,
+            '--all' => true,
+        ]);
+
+        $tester->assertCommandIsSuccessful();
+        $lines = file($output, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        static::assertIsArray($lines);
+        static::assertCount(6, $lines);
+        $meta = json_decode($lines[0], true, flags: JSON_THROW_ON_ERROR);
+        static::assertTrue($meta['meta']['national']);
+        static::assertNull($meta['meta']['plz']);
+        static::assertSame(5, $meta['meta']['scanned']);
+        $stations = array_map(
+            static fn(string $line): mixed => json_decode($line, true, flags: JSON_THROW_ON_ERROR),
+            array_slice($lines, 1),
+        );
+        static::assertSame(
+            ['900001', '900002', '900003', '900004', '900006'],
+            array_map(static fn(mixed $station): string => (string) $station['externalId'], $stations),
+        );
+        unlink($output);
+    }
+
     public function testExtractWithDownload(): void
     {
         $kernel = static::bootKernel();

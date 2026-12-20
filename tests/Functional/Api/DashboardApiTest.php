@@ -76,13 +76,25 @@ final class DashboardApiTest extends ApiTestCase
         self::mockOpenMeteo();
         $updater = static::getContainer()->get(IrradianceUpdater::class);
         static::assertInstanceOf(IrradianceUpdater::class, $updater);
-        $run = $updater->update();
+        $run = $updater->update(self::defaultPlace());
         // The cron survives; only the daily figures fail
         static::assertSame(ImportStatus::Success, $run->status);
         static::assertStringContainsString('daily figures failed', (string) $run->message);
         $data = $this->get('/api/summary');
 
-        static::assertSame(['nowKw' => null, 'shareNow' => null, 'shareToday' => null], $data['consumption']);
+        static::assertSame(
+            [
+                'nowKw' => null,
+                'shareNow' => null,
+                'shareToday' => null,
+                'source' => null,
+                'quality' => null,
+                'qualityLabel' => null,
+                'sourceName' => null,
+                'dataYear' => null,
+            ],
+            $data['consumption'],
+        );
         static::assertSame(5, $data['pv']['unitCount']);
         static::assertGreaterThan(200.0, $data['live']['currentKw']);
     }
@@ -175,7 +187,7 @@ final class DashboardApiTest extends ApiTestCase
         }
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        $importer->import($payload);
+        $importer->import($payload, self::defaultPlace());
 
         $changes = $this->get('/api/buildout')['latestChanges'];
         static::assertIsArray($changes);
@@ -251,11 +263,14 @@ final class DashboardApiTest extends ApiTestCase
         static::assertSame('success', $data['imports']['mastr']['lastStatus']);
         static::assertSame('success', $data['imports']['irradiance']['lastStatus']);
         static::assertNull($data['imports']['charging']['lastRunAt']);
-        static::assertCount(9, $data['sources']);
+        static::assertCount(12, $data['sources']);
         static::assertContains('kba', array_column($data['sources'], 'key'));
+        static::assertContains('geonames', array_column($data['sources'], 'key'));
+        static::assertContains('berlin-open-data', array_column($data['sources'], 'key'));
         static::assertNull($data['imports']['evShare']['lastRunAt']);
         static::assertContains('energy-charts', array_column($data['sources'], 'key'));
         static::assertContains('energy-charts-grid', array_column($data['sources'], 'key'));
+        static::assertContains('wind', array_column($data['sources'], 'key'));
         static::assertContains('Netzfrequenz und Strommix Deutschland', array_column($data['sources'], 'name'));
         static::assertSame(
             ['weightRenewable' => 0.5, 'weightPrice' => 0.3, 'weightPv' => 0.2, 'windowHours' => 3],
@@ -265,6 +280,7 @@ final class DashboardApiTest extends ApiTestCase
         static::assertContains('consumption', array_column($data['sources'], 'key'));
         static::assertContains('load-profiles', array_column($data['sources'], 'key'));
         static::assertSame(76_500.0, $data['assumptions']['consumption']['annualMwh']);
+        static::assertSame('Bayern', $data['place']['state']);
         static::assertSame(0.5, $data['assumptions']['consumption']['commercialBandShare']);
         static::assertSame(2022, $data['assumptions']['consumption']['dataYear']);
         static::assertSame(0.44, $data['assumptions']['consumption']['reportRenewableShare']);

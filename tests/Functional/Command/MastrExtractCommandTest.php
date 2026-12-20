@@ -124,6 +124,6 @@ final class MastrExtractCommandTest extends KernelTestCase
         $tester->execute(['source' => $this->dir, '--output' => $this->dir . '/out.json']);
 
         static::assertSame(1, $tester->getStatusCode());
-        static::assertStringContainsString('municipality_key', $tester->getDisplay());
+        static::assertStringContainsString('No solar units found for the place', $tester->getDisplay());
     }
 }

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Plants;
 
 use App\Import\MastrImporter;
+use App\Tests\Functional\EstimationTestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-final class PlantsApiTest extends WebTestCase
+final class PlantsApiTest extends EstimationTestCase
 {
     private KernelBrowser $client;
 
@@ -26,7 +26,7 @@ final class PlantsApiTest extends WebTestCase
             true,
             flags: JSON_THROW_ON_ERROR,
         );
-        $unit = static fn(string $number, float $kwp, string $location, bool $organisation, ?float $lat): array => [
+        $unit = static fn(string $number, float $kwp, string $location, ?string $operatorName, ?float $lat): array => [
             'mastrNumber' => $number,
             'grossKwp' => $kwp,
             'commissionedAt' => '2022-05-01',
@@ -38,14 +38,14 @@ final class PlantsApiTest extends WebTestCase
             'municipalityKey' => '09772200',
             'latitude' => $lat,
             'longitude' => null === $lat ? null : 10.76,
-            'operatorOrganisation' => $organisation,
-            'operatorName' => $organisation ? 'Fiktiv Logistik GmbH' : null,
+            'operatorOrganisation' => null !== $operatorName,
+            'operatorName' => $operatorName,
         ];
         static::assertIsArray($payload['pvUnits']);
-        $payload['pvUnits'][] = $unit('SEE900000000301', 120.0, 'building', true, 48.171);
-        $payload['pvUnits'][] = $unit('SEE900000000302', 35.0, 'building', false, 48.172);
-        $payload['pvUnits'][] = $unit('SEE900000000303', 400.0, 'ground', false, 48.173);
-        $payload['pvUnits'][] = $unit('SEE900000000304', 20.0, 'building', true, null);
+        $payload['pvUnits'][] = $unit('SEE900000000301', 120.0, 'building', 'Fiktiv Logistik GmbH', 48.171);
+        $payload['pvUnits'][] = $unit('SEE900000000302', 35.0, 'building', null, 48.172);
+        $payload['pvUnits'][] = $unit('SEE900000000303', 400.0, 'ground', null, 48.173);
+        $payload['pvUnits'][] = $unit('SEE900000000304', 20.0, 'building', 'Fiktiv Logistik GmbH', null);
         static::assertIsArray($payload['storageUnits']);
         static::assertIsArray($payload['storageUnits'][1]);
         $payload['storageUnits'][1] = [...$payload['storageUnits'][1], 'latitude' => 48.174, 'longitude' => 10.77];
@@ -85,7 +85,11 @@ final class PlantsApiTest extends WebTestCase
 
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        static::assertTrue(MastrImporter::isSuccess($importer->import($payload, skipPlausibilityCheck: true)));
+        static::assertTrue(MastrImporter::isSuccess($importer->import(
+            $payload,
+            self::defaultPlace(),
+            skipPlausibilityCheck: true,
+        )));
     }
 
     /**
@@ -234,12 +238,17 @@ final class PlantsApiTest extends WebTestCase
             'grossKw' => 35.0,
             'netKw' => 35.0,
             'status' => 'operating',
+            'postalCode' => '86830',
             'latitude' => 48.183,
             'longitude' => 10.78,
         ]];
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        static::assertTrue(MastrImporter::isSuccess($importer->import($payload, skipPlausibilityCheck: true)));
+        static::assertTrue(MastrImporter::isSuccess($importer->import(
+            $payload,
+            self::defaultPlace(),
+            skipPlausibilityCheck: true,
+        )));
 
         // One private unit: its capacity alone would describe a single household
         static::assertSame(['units' => 1, 'kw' => null], $this->plants()['aggregate']['generation']);

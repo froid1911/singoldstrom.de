@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Place\GeocodingFailed;
+use App\Place\PlaceResolver;
 use App\Plants\PlantProvider;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -28,13 +31,30 @@ final readonly class PlantsListCommand
 
     public function __construct(
         private PlantProvider $plants,
+        private PlaceResolver $places,
     ) {}
 
-    public function __invoke(SymfonyStyle $io): int
-    {
-        $collection = $this->plants->featureCollection();
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Option(description: 'Postal code of the place (default: the default place)')]
+        string $plz = '',
+    ): int {
+        try {
+            $place = '' === $plz ? $this->places->defaultPlace() : $this->places->findOrCreate($plz);
+        } catch (GeocodingFailed $exception) {
+            $io->error($exception->getMessage());
+
+            return Command::FAILURE;
+        }
+        if (null === $place) {
+            $io->error(sprintf('PLZ %s wurde nicht gefunden.', $plz));
+
+            return Command::FAILURE;
+        }
+
+        $collection = $this->plants->featureCollection($place);
         $rows = [];
-        foreach ($this->plants->points() as $plant) {
+        foreach ($this->plants->points($place) as $plant) {
             $rows[] = [
                 self::LABELS[$plant['kind']->value] ?? $plant['kind']->value,
                 self::number($plant['kw']) . ' kW',
@@ -57,7 +77,8 @@ final readonly class PlantsListCommand
             'MaStR-Nr.',
             'Koordinaten',
         ], $rows);
-        $aggregate = $collection['aggregate'];
+        /** @var array{pv: array{units: int, kw: float}, storage: array{units: int, kw: float, kwh: float}, hydro: array{units: int, kw: float}} $aggregate */
+        $aggregate = $collection->aggregate;
         $io->text(sprintf(
             '%d Anlagen einzeln. Ortsteile gibt es im MaStR nicht; alles andere zählt im Aggregat.',
             count($rows),

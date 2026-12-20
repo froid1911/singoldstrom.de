@@ -42,7 +42,7 @@ final class GridApiTest extends ApiTestCase
     private static function price(string $time, float $eurMwh): void
     {
         $at = new DateTimeImmutable($time);
-        $signal = new GridSignal($at, $at);
+        $signal = new GridSignal($at, $at, self::defaultPlace());
         $signal->recordPrice($eurMwh, $at);
         self::em()->persist($signal);
     }
@@ -166,6 +166,7 @@ final class GridApiTest extends ApiTestCase
         foreach ($power as $time => $kw) {
             self::em()->persist(
                 new GenerationEstimate(
+                    self::defaultPlace(),
                     new DateTimeImmutable('2026-12-17 ' . $time . ' UTC'),
                     $kw,
                     100.0,

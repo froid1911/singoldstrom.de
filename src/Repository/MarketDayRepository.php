@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\MarketDay;
+use App\Entity\Place;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -25,34 +26,40 @@ class MarketDayRepository extends ServiceEntityRepository
     /**
      * @return list<MarketDay> ordered by date, from inclusive
      */
-    public function findFrom(DateTimeImmutable $from): array
+    public function findFrom(Place $place, DateTimeImmutable $from): array
     {
         /** @var list<MarketDay> */
         return $this
             ->createQueryBuilder('d')
-            ->where('d.date >= :from')
+            ->where('d.place = :place')
+            ->andWhere('d.date >= :from')
+            ->setParameter('place', $place)
             ->setParameter('from', $from, Types::DATE_IMMUTABLE)
             ->orderBy('d.date', 'ASC')
             ->getQuery()
             ->getResult();
     }
 
-    public function findOneByDate(DateTimeImmutable $date): ?MarketDay
+    public function findOneByDate(Place $place, DateTimeImmutable $date): ?MarketDay
     {
         /** @var MarketDay|null */
         return $this
             ->createQueryBuilder('d')
-            ->where('d.date = :date')
+            ->where('d.place = :place')
+            ->andWhere('d.date = :date')
+            ->setParameter('place', $place)
             ->setParameter('date', $date, Types::DATE_IMMUTABLE)
             ->getQuery()
             ->getOneOrNullResult();
     }
 
-    public function findLatestComputedAt(): ?DateTimeImmutable
+    public function findLatestComputedAt(Place $place): ?DateTimeImmutable
     {
         /** @var MarketDay|null $latest */
         $latest = $this
             ->createQueryBuilder('d')
+            ->where('d.place = :place')
+            ->setParameter('place', $place)
             ->orderBy('d.computedAt', 'DESC')
             ->setMaxResults(1)
             ->getQuery()

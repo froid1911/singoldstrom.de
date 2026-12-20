@@ -64,7 +64,7 @@
                   "installedKwp": 780.8,
                   "selfSufficiencyNow": 0.0197,
                   "selfSufficiencyToday": 0.0036,
-                  "priceCtKwh": 6.0,
+                  "priceCtKwh": 6,
                   "trafficLight": "green",
                   "attribution": "Singoldstrom (Schätzung aus Marktstammdatenregister und Open-Meteo). Börsenstrompreise: Bundesnetzagentur | SMARD.de (CC BY 4.0) via Energy-Charts"
                 }
@@ -112,20 +112,20 @@
                   "pv": {
                     "installedKwp": 780.8,
                     "unitCount": 5,
-                    "addedKwpThisYear": 0.0,
+                    "addedKwpThisYear": 0,
                     "addedUnitsThisYear": 0
                   },
                   "storage": {
                     "capacityKwh": 24.6,
                     "unitCount": 3,
-                    "addedKwhThisYear": 0.0,
+                    "addedKwhThisYear": 0,
                     "addedUnitsThisYear": 0
                   },
                   "charging": {
                     "stationCount": 0,
                     "chargePointCount": 0,
                     "fastChargePointCount": 0,
-                    "totalPowerKw": 0.0,
+                    "totalPowerKw": 0,
                     "addedChargePointsThisYear": 0
                   },
                   "live": {
@@ -201,32 +201,32 @@
                   "points": [
                     {
                       "time": "2026-12-17T00:00:00+01:00",
-                      "kw": 0.0,
+                      "kw": 0,
                       "forecast": false
                     },
                     {
                       "time": "2026-12-17T00:15:00+01:00",
-                      "kw": 0.0,
+                      "kw": 0,
                       "forecast": false
                     },
                     {
                       "time": "2026-12-17T00:30:00+01:00",
-                      "kw": 0.0,
+                      "kw": 0,
                       "forecast": false
                     }
                   ],
                   "previous": [
                     {
                       "time": "2026-12-16T00:00:00+01:00",
-                      "kw": 0.0
+                      "kw": 0
                     },
                     {
                       "time": "2026-12-16T00:15:00+01:00",
-                      "kw": 0.0
+                      "kw": 0
                     },
                     {
                       "time": "2026-12-16T00:30:00+01:00",
-                      "kw": 0.0
+                      "kw": 0
                     }
                   ],
                   "totals": {
@@ -269,36 +269,36 @@
                       "cumulativeKwp": 4.5,
                       "addedUnits": 1,
                       "cumulativeUnits": 1,
-                      "addedStorageKwh": 0.0,
-                      "cumulativeStorageKwh": 0.0,
-                      "addedChargingKw": 0.0,
-                      "cumulativeChargingKw": 0.0,
+                      "addedStorageKwh": 0,
+                      "cumulativeStorageKwh": 0,
+                      "addedChargingKw": 0,
+                      "cumulativeChargingKw": 0,
                       "addedChargePoints": 0,
                       "cumulativeChargePoints": 0
                     },
                     {
                       "year": 2009,
-                      "addedKwp": 0.0,
+                      "addedKwp": 0,
                       "cumulativeKwp": 4.5,
                       "addedUnits": 0,
                       "cumulativeUnits": 1,
-                      "addedStorageKwh": 0.0,
-                      "cumulativeStorageKwh": 0.0,
-                      "addedChargingKw": 0.0,
-                      "cumulativeChargingKw": 0.0,
+                      "addedStorageKwh": 0,
+                      "cumulativeStorageKwh": 0,
+                      "addedChargingKw": 0,
+                      "cumulativeChargingKw": 0,
                       "addedChargePoints": 0,
                       "cumulativeChargePoints": 0
                     },
                     {
                       "year": 2010,
-                      "addedKwp": 0.0,
+                      "addedKwp": 0,
                       "cumulativeKwp": 4.5,
                       "addedUnits": 0,
                       "cumulativeUnits": 1,
-                      "addedStorageKwh": 0.0,
-                      "cumulativeStorageKwh": 0.0,
-                      "addedChargingKw": 0.0,
-                      "cumulativeChargingKw": 0.0,
+                      "addedStorageKwh": 0,
+                      "cumulativeStorageKwh": 0,
+                      "addedChargingKw": 0,
+                      "cumulativeChargingKw": 0,
                       "addedChargePoints": 0,
                       "cumulativeChargePoints": 0
                     }
@@ -601,7 +601,7 @@
                       },
                       "properties": {
                         "kind": "thermal",
-                        "kw": 600.0,
+                        "kw": 600,
                         "kwh": null,
                         "commissioned": "2015-03",
                         "name": "Fiktiv Wärme GmbH",
@@ -622,7 +622,7 @@
                       },
                       "properties": {
                         "kind": "hydro",
-                        "kw": 160.0,
+                        "kw": 160,
                         "kwh": null,
                         "commissioned": "1952-06",
                         "name": "Stadt Musterstadt",
@@ -639,16 +639,16 @@
                     },
                     "storage": {
                       "units": 3,
-                      "kw": 18.0,
+                      "kw": 18,
                       "kwh": 24.6
                     },
                     "hydro": {
                       "units": 1,
-                      "kw": 12.0
+                      "kw": 12
                     },
                     "generation": {
                       "units": 3,
-                      "kw": 133.0
+                      "kw": 133
                     }
                   }
                 }
@@ -797,20 +797,20 @@
                       "name": "PV Grundschule",
                       "kwp": 749.5,
                       "commissionedYear": 2021,
-                      "estimatedAnnualKwh": 712030.0
+                      "estimatedAnnualKwh": 712030
                     }
                   ],
                   "generationUnits": [
                     {
                       "name": "BHKW Kläranlage",
-                      "kw": 50.0,
+                      "kw": 50,
                       "commissionedYear": 2020,
                       "fuel": "Klärgas",
                       "renewable": true
                     },
                     {
                       "name": "BHKW Freibad",
-                      "kw": 100.0,
+                      "kw": 100,
                       "commissionedYear": 2019,
                       "fuel": "Erdgas",
                       "renewable": false
@@ -819,9 +819,9 @@
                   "totals": {
                     "count": 1,
                     "kwp": 749.5,
-                    "estimatedAnnualKwh": 712030.0
+                    "estimatedAnnualKwh": 712030
                   },
-                  "specificYieldKwhPerKwp": 950.0,
+                  "specificYieldKwhPerKwp": 950,
                   "specificYieldSource": "config"
                 }
               }
@@ -912,16 +912,16 @@
                     "trackedTilt": 35,
                     "trackedFactor": 1.2,
                     "greenThreshold": 0.6,
-                    "fallbackShare": 0.0,
+                    "fallbackShare": 0,
                     "location": {
                       "latitude": 48.1789,
                       "longitude": 10.7578
                     },
                     "consumption": {
-                      "householdsMwh": 17300.0,
-                      "commercialMwh": 56800.0,
-                      "municipalMwh": 2400.0,
-                      "annualMwh": 76500.0,
+                      "householdsMwh": 17300,
+                      "commercialMwh": 56800,
+                      "municipalMwh": 2400,
+                      "annualMwh": 76500,
                       "commercialBandShare": 0.5,
                       "dataYear": 2022,
                       "reportRenewableShare": 0.44
@@ -937,7 +937,7 @@
                     },
                     "scenario": {
                       "roundTripEfficiency": 0.9,
-                      "fallbackSpecificYield": 950.0
+                      "fallbackSpecificYield": 950
                     }
                   },
                   "equivalents": [
@@ -948,7 +948,7 @@
                     },
                     {
                       "key": "ev_100km",
-                      "kwh": 18.0,
+                      "kwh": 18,
                       "source": "ADAC Ecotest, Mittelwert inkl. Ladeverluste"
                     },
                     {
@@ -958,7 +958,7 @@
                     }
                   ],
                   "co2": {
-                    "gramsPerKwh": 400.0,
+                    "gramsPerKwh": 400,
                     "year": 2024,
                     "source": "Umweltbundesamt, Entwicklung der spezifischen Treibhausgas-Emissionen des deutschen Strommix",
                     "url": "https://www.umweltbundesamt.de/publikationen"
@@ -1023,25 +1023,25 @@
                         {
                           "start": "2026-12-17T00:00:00+01:00",
                           "score": 0.2,
-                          "renewableShare": 40.0,
-                          "priceEurMwh": 120.0,
-                          "pvKw": 0.0,
+                          "renewableShare": 40,
+                          "priceEurMwh": 120,
+                          "pvKw": 0,
                           "trafficLight": "yellow"
                         },
                         {
                           "start": "2026-12-17T01:00:00+01:00",
                           "score": 0.2,
-                          "renewableShare": 40.0,
-                          "priceEurMwh": 120.0,
-                          "pvKw": 0.0,
+                          "renewableShare": 40,
+                          "priceEurMwh": 120,
+                          "pvKw": 0,
                           "trafficLight": "yellow"
                         },
                         {
                           "start": "2026-12-17T02:00:00+01:00",
                           "score": 0.2,
-                          "renewableShare": 40.0,
-                          "priceEurMwh": 120.0,
-                          "pvKw": 0.0,
+                          "renewableShare": 40,
+                          "priceEurMwh": 120,
+                          "pvKw": 0,
                           "trafficLight": "yellow"
                         }
                       ]
@@ -1061,25 +1061,25 @@
                         {
                           "start": "2026-12-18T00:00:00+01:00",
                           "score": 0.2,
-                          "renewableShare": 40.0,
-                          "priceEurMwh": 120.0,
-                          "pvKw": 0.0,
+                          "renewableShare": 40,
+                          "priceEurMwh": 120,
+                          "pvKw": 0,
                           "trafficLight": null
                         },
                         {
                           "start": "2026-12-18T01:00:00+01:00",
                           "score": 0.2,
-                          "renewableShare": 40.0,
-                          "priceEurMwh": 120.0,
-                          "pvKw": 0.0,
+                          "renewableShare": 40,
+                          "priceEurMwh": 120,
+                          "pvKw": 0,
                           "trafficLight": null
                         },
                         {
                           "start": "2026-12-18T02:00:00+01:00",
                           "score": 0.2,
-                          "renewableShare": 40.0,
-                          "priceEurMwh": 120.0,
-                          "pvKw": 0.0,
+                          "renewableShare": 40,
+                          "priceEurMwh": 120,
+                          "pvKw": 0,
                           "trafficLight": null
                         }
                       ]
@@ -1147,9 +1147,9 @@
                     "complete": false,
                     "energyKwh": 403.2,
                     "valueEur": 35.11,
-                    "negativeHours": 0.0,
-                    "negativeEnergyKwh": 0.0,
-                    "pricedShare": 1.0
+                    "negativeHours": 0,
+                    "negativeEnergyKwh": 0,
+                    "pricedShare": 1
                   },
                   "days": [
                     {
@@ -1157,9 +1157,9 @@
                       "complete": false,
                       "energyKwh": 403.2,
                       "valueEur": 35.11,
-                      "negativeHours": 0.0,
-                      "negativeEnergyKwh": 0.0,
-                      "pricedShare": 1.0
+                      "negativeHours": 0,
+                      "negativeEnergyKwh": 0,
+                      "pricedShare": 1
                     }
                   ],
                   "months": [
@@ -1167,8 +1167,8 @@
                       "month": "2026-12",
                       "energyKwh": 403.2,
                       "valueEur": 35.11,
-                      "negativeHours": 0.0,
-                      "negativeEnergyKwh": 0.0,
+                      "negativeHours": 0,
+                      "negativeEnergyKwh": 0,
                       "days": 1
                     }
                   ],
@@ -1236,40 +1236,40 @@
                   "unit": "ct/kWh",
                   "from": "2026-11-18",
                   "to": "2026-12-17",
-                  "min": 6.0,
-                  "max": 12.0,
+                  "min": 6,
+                  "max": 12,
                   "steps": [
-                    0.0,
-                    5.0,
-                    10.0,
-                    15.0,
-                    20.0,
-                    30.0
+                    0,
+                    5,
+                    10,
+                    15,
+                    20,
+                    30
                   ],
                   "summary": {
-                    "average": 11.0,
+                    "average": 11,
                     "cheapestHour": {
                       "date": "2026-12-17",
                       "hour": 13,
-                      "price": 6.0
+                      "price": 6
                     },
                     "dearestHour": {
                       "date": "2026-12-17",
                       "hour": 0,
-                      "price": 12.0
+                      "price": 12
                     },
-                    "negativeHours": 0.0
+                    "negativeHours": 0
                   },
                   "typicalDay": {
                     "slots": [
-                      12.0,
-                      12.0,
-                      12.0
+                      12,
+                      12,
+                      12
                     ],
                     "today": [
-                      12.0,
-                      12.0,
-                      12.0
+                      12,
+                      12,
+                      12
                     ]
                   },
                   "sun": {
@@ -1280,18 +1280,18 @@
                       "date": "2026-12-17",
                       "kind": "today",
                       "weekday": 4,
-                      "average": 11.0,
-                      "min": 6.0,
-                      "max": 12.0,
+                      "average": 11,
+                      "min": 6,
+                      "max": 12,
                       "slots": [
-                        12.0,
-                        12.0,
-                        12.0
+                        12,
+                        12,
+                        12
                       ],
                       "hours": [
-                        12.0,
-                        12.0,
-                        12.0
+                        12,
+                        12,
+                        12
                       ],
                       "sunSlots": [
                         48,
@@ -1382,25 +1382,25 @@
                 },
                 "example": {
                   "timestamp": "2026-12-18T23:45:00+01:00",
-                  "totalMw": 4000.0,
-                  "renewableShare": 1.0,
+                  "totalMw": 4000,
+                  "renewableShare": 1,
                   "groups": [
                     {
                       "key": "solar",
                       "label": "Sonne",
-                      "mw": 1000.0,
+                      "mw": 1000,
                       "share": 0.25
                     },
                     {
                       "key": "hydro",
                       "label": "Wasser",
-                      "mw": 0.0,
-                      "share": 0.0
+                      "mw": 0,
+                      "share": 0
                     },
                     {
                       "key": "wind",
                       "label": "Wind",
-                      "mw": 3000.0,
+                      "mw": 3000,
                       "share": 0.75
                     }
                   ],
@@ -1622,36 +1622,36 @@
                 "example": {
                   "today": {
                     "date": "2026-12-17",
-                    "meanC": 2.0,
-                    "minC": 2.0,
-                    "maxC": 2.0,
+                    "meanC": 2,
+                    "minC": 2,
+                    "maxC": 2,
                     "copFloor": 4.2,
                     "copRadiator": 2.8,
-                    "degreeDays": 18.0
+                    "degreeDays": 18
                   },
                   "tomorrow": {
                     "date": "2026-12-18",
-                    "meanC": 2.0,
-                    "minC": 2.0,
-                    "maxC": 2.0,
+                    "meanC": 2,
+                    "minC": 2,
+                    "maxC": 2,
                     "copFloor": 4.2,
                     "copRadiator": 2.8,
-                    "degreeDays": 18.0
+                    "degreeDays": 18
                   },
                   "monthToDate": {
                     "from": "2026-12-01",
                     "to": "2026-12-16",
-                    "degreeDays": 256.0,
-                    "previousYear": 260.0,
+                    "degreeDays": 256,
+                    "previousYear": 260,
                     "changePercent": -1.5
                   },
                   "assumptions": {
                     "carnotEfficiency": 0.45,
-                    "flowTempFloor": 35.0,
-                    "flowTempRadiator": 55.0,
-                    "maxCop": 7.0,
-                    "indoorTemp": 20.0,
-                    "heatingLimit": 15.0
+                    "flowTempFloor": 35,
+                    "flowTempRadiator": 55,
+                    "maxCop": 7,
+                    "indoorTemp": 20,
+                    "heatingLimit": 15
                   }
                 }
               }
@@ -2304,6 +2304,84 @@
         }
       }
     },
+    "/api/wind": {
+      "get": {
+        "summary": "Windschätzung für das Gebiet: installierte Leistung und geschätzte Erzeugung aus der Windprognose",
+        "description": "Die installierte Windleistung stammt aus dem Marktstammdatenregister, die Windgeschwindigkeit in 100 m Höhe aus der Open-Meteo-Prognose (DWD ICON-Modelle). Die Leistung folgt einer allgemeinen Kennlinie und ist eine Schätzung, keine gemessene Erzeugung.",
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "capacityKw": {
+                      "type": "number"
+                    },
+                    "units": {
+                      "type": "integer"
+                    },
+                    "nowKw": {
+                      "type": ["number", "null"]
+                    },
+                    "shareOfCapacity": {
+                      "type": ["number", "null"]
+                    },
+                    "consumptionShare": {
+                      "type": ["number", "null"]
+                    },
+                    "asOf": {
+                      "type": ["string", "null"]
+                    },
+                    "day": {
+                      "type": "object"
+                    },
+                    "assumptions": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "example": {
+                  "capacityKw": 12000,
+                  "units": 3,
+                  "nowKw": 3100,
+                  "shareOfCapacity": 0.258,
+                  "consumptionShare": 0.08,
+                  "asOf": "2026-12-20T11:00:00+01:00",
+                  "day": {
+                    "date": "2026-12-20",
+                    "points": [
+                      {
+                        "time": "2026-12-20T00:00:00+01:00",
+                        "kw": 1800
+                      }
+                    ],
+                    "kwhSoFar": 31000
+                  },
+                  "assumptions": {
+                    "curve": {
+                      "turbineKw": 5500,
+                      "hubHeightM": 160,
+                      "maxTurbines": 5,
+                      "shearExponent": 0.2,
+                      "cutInMs": 3,
+                      "ratedMs": 11,
+                      "cutOutMs": 25,
+                      "lossFactor": 0.85
+                    },
+                    "dataHeightM": 100,
+                    "maxAgeMinutes": 180,
+                    "source": "Open-Meteo (DWD ICON)",
+                    "license": "CC BY 4.0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "summary": "Diese Beschreibung der API",
@@ -2332,6 +2410,284 @@
                     "title": "Singoldstrom API"
                   },
                   "paths": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places": {
+      "get": {
+        "summary": "Orte",
+        "description": "Standardort und bekannte Orte",
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "places": [
+                    {
+                      "plz": "86830",
+                      "name": "Schwabmünchen",
+                      "displayName": "Schwabmünchen",
+                      "isDefault": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/search": {
+      "get": {
+        "summary": "Ortssuche",
+        "description": "Suche nach Ort, Bezirk, Gebiet oder PLZ",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Suchtext, mindestens zwei Zeichen",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "q": "Berlin",
+                  "results": [
+                    {
+                      "kind": "area",
+                      "key": "stadt-berlin",
+                      "name": "Berlin",
+                      "displayName": "Berlin",
+                      "level": "city",
+                      "isDefault": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/quick-picks": {
+      "get": {
+        "summary": "Schnellwahl",
+        "description": "Vom Server gelieferte Schnellwahl-Orte",
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "quickPicks": [
+                    {
+                      "key": "de",
+                      "name": "Deutschland"
+                    },
+                    {
+                      "key": "stadt-berlin",
+                      "name": "Berlin"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/nearby": {
+      "get": {
+        "summary": "Ort in der Nähe",
+        "description": "Nächstgelegener Ort zu Koordinaten",
+        "parameters": [
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "place": {
+                    "plz": "86830",
+                    "name": "Schwabmünchen",
+                    "displayName": "Schwabmünchen",
+                    "isDefault": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/{plz}": {
+      "get": {
+        "summary": "Ort nach PLZ",
+        "description": "Details und Datenverfügbarkeit eines Ortes",
+        "parameters": [
+          {
+            "name": "plz",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "plz": "10317",
+                  "name": "Berlin",
+                  "displayName": "Berlin-Lichtenberg",
+                  "dataAvailable": true,
+                  "aliases": []
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/areas/{key}": {
+      "get": {
+        "summary": "Gebiet",
+        "description": "Details eines Gebiets (Stadt, Bezirk, Bundesland oder Deutschland)",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "kind": "area",
+                  "key": "stadt-berlin",
+                  "name": "Berlin",
+                  "displayName": "Berlin",
+                  "level": "city",
+                  "isDefault": false,
+                  "plzCount": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/places/{plz}/refresh": {
+      "post": {
+        "summary": "Ort aktualisieren",
+        "description": "Lädt die Daten eines Ortes neu",
+        "parameters": [
+          {
+            "name": "plz",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/areas/{key}/refresh": {
+      "post": {
+        "summary": "Gebiet aktualisieren",
+        "description": "Lädt die Daten eines Gebiets neu",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "status": "ok"
                 }
               }
             }

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Mastr\CatalogMapper;
+use App\Mastr\ExtractionScope;
 use App\Mastr\MastrExtractor;
 use App\Mastr\MunicipalityFilter;
 use App\Mastr\OperatorDirectory;
 use App\Mastr\XmlElementStream;
+use App\Place\PlaceConfig;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -27,7 +30,7 @@ final readonly class MastrOperatorsCommand
     public function __construct(
         private MastrExtractor $extractor,
         private CatalogMapper $catalogMapper,
-        private MunicipalityFilter $filter,
+        private PlaceConfig $places,
         private OperatorDirectory $operators,
     ) {}
 
@@ -35,15 +38,26 @@ final readonly class MastrOperatorsCommand
         SymfonyStyle $io,
         #[Argument(description: 'Export ZIP or directory with the unpacked XML files')]
         string $source,
+        #[Option(description: 'Places file from GET /api/internal/places (default: app.city.*)')]
+        string $placesFile = '',
+        #[Option(description: 'PLZ from the places file (default: the first entry)')]
+        string $plz = '',
     ): int {
         if (!file_exists($source)) {
             $io->error(sprintf('Source not found: %s', $source));
 
             return Command::FAILURE;
         }
+        try {
+            $scope = ExtractionScope::fromDefinition($this->places->load($placesFile, $plz));
+        } catch (\RuntimeException $exception) {
+            $io->error($exception->getMessage());
+
+            return Command::FAILURE;
+        }
 
         $catalog = $this->extractor->loadCatalog($source);
-        $totals = $this->operatingUnitsByOperator($source, $this->catalogMapper->withCatalog($catalog));
+        $totals = $this->operatingUnitsByOperator($source, $this->catalogMapper->withCatalog($catalog), $scope->filter);
         $found = $this->operators->lookup($source, $catalog, array_map(strval(...), array_keys($totals)));
 
         $rows = [];
@@ -64,15 +78,15 @@ final readonly class MastrOperatorsCommand
     /**
      * @return array<string, array{units: int, kwp: float}> operator number => operating units, largest first
      */
-    private function operatingUnitsByOperator(string $source, CatalogMapper $mapper): array
+    private function operatingUnitsByOperator(string $source, CatalogMapper $mapper, MunicipalityFilter $filter): array
     {
         $totals = [];
         foreach (XmlElementStream::files($source, 'EinheitenSolar') as $file) {
-            foreach (XmlElementStream::read($file, 'EinheitSolar', $this->filter->mightMatch(...)) as $fields) {
+            foreach (XmlElementStream::read($file, 'EinheitSolar', $filter->mightMatch(...)) as $fields) {
                 $operator = $fields['AnlagenbetreiberMastrNummer'] ?? '';
                 if (
                     '' === $operator
-                    || !$this->filter->matches($fields)
+                    || !$filter->matches($fields)
                     || !$mapper->status($fields['EinheitBetriebsstatus'] ?? null)->counts()
                 ) {
                     continue;

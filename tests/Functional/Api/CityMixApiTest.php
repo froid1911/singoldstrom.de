@@ -47,7 +47,7 @@ final class CityMixApiTest extends ApiTestCase
         $payload['generationUnits'] = $units;
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        static::assertTrue(MastrImporter::isSuccess($importer->import($payload)));
+        static::assertTrue(MastrImporter::isSuccess($importer->import($payload, self::defaultPlace())));
     }
 
     /**

@@ -93,9 +93,11 @@ final readonly class CsvHeader
     {
         $columns = [];
         foreach ($normalized as $index => $cell) {
-            if (1 === preg_match('/^steckertypen\d+$/', $cell)) {
-                $columns[] = $index;
+            if (1 !== preg_match('/^steckertypen\d+$/', $cell)) {
+                continue;
             }
+
+            $columns[] = $index;
         }
 
         return $columns;

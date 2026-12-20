@@ -1,0 +1,18 @@
+{
+  "total_count": 13,
+  "results": [
+    {"ort":"Würzburg","sektor":"Gewerbe","abrechnungsjahr":"2022","energiemenge":3650729,"kommunal":["kommunal"]},
+    {"ort":"Würzburg","sektor":"Gewerbe","abrechnungsjahr":"2022","energiemenge":69322699,"kommunal":["nicht kommunal"]},
+    {"ort":"Würzburg","sektor":"Haushalt","abrechnungsjahr":"2022","energiemenge":55869,"kommunal":["kommunal"]},
+    {"ort":"Würzburg","sektor":"Haushalt","abrechnungsjahr":"2022","energiemenge":133192843,"kommunal":["nicht kommunal"]},
+    {"ort":"Würzburg","sektor":"Heizstrom","abrechnungsjahr":"2022","energiemenge":7558,"kommunal":["kommunal"]},
+    {"ort":"Würzburg","sektor":"Heizstrom","abrechnungsjahr":"2022","energiemenge":958148,"kommunal":["nicht kommunal"]},
+    {"ort":"Würzburg","sektor":"Industrie","abrechnungsjahr":"2022","energiemenge":3470141,"kommunal":["kommunal"]},
+    {"ort":"Würzburg","sektor":"Industrie","abrechnungsjahr":"2022","energiemenge":378156648,"kommunal":["nicht kommunal"]},
+    {"ort":"Würzburg","sektor":"Landwirtschaft","abrechnungsjahr":"2022","energiemenge":61771,"kommunal":["kommunal"]},
+    {"ort":"Würzburg","sektor":"Landwirtschaft","abrechnungsjahr":"2022","energiemenge":499305,"kommunal":["nicht kommunal"]},
+    {"ort":"Würzburg","sektor":"Straßenbeleuchtung","abrechnungsjahr":"2022","energiemenge":71482,"kommunal":["kommunal"]},
+    {"ort":"Würzburg","sektor":"Straßenbeleuchtung","abrechnungsjahr":"2022","energiemenge":null,"kommunal":["nicht kommunal"]},
+    {"ort":"Würzburg","sektor":"Haushalt","abrechnungsjahr":"2021","energiemenge":100000000,"kommunal":["nicht kommunal"]}
+  ]
+}

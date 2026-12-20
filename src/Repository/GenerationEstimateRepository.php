@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\GenerationEstimate;
+use App\Entity\Place;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -24,12 +25,14 @@ class GenerationEstimateRepository extends ServiceEntityRepository
     /**
      * @return list<GenerationEstimate> ordered by time, from inclusive, to exclusive
      */
-    public function findBetween(DateTimeImmutable $from, DateTimeImmutable $to): array
+    public function findBetween(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         /** @var list<GenerationEstimate> */
         return $this
             ->createQueryBuilder('g')
-            ->where('g.timestamp >= :from AND g.timestamp < :to')
+            ->where('g.place = :place')
+            ->andWhere('g.timestamp >= :from AND g.timestamp < :to')
+            ->setParameter('place', $place)
             ->setParameter('from', self::utc($from), Types::DATETIME_IMMUTABLE)
             ->setParameter('to', self::utc($to), Types::DATETIME_IMMUTABLE)
             ->orderBy('g.timestamp', 'ASC')
@@ -40,22 +43,24 @@ class GenerationEstimateRepository extends ServiceEntityRepository
     /**
      * @return array<int, GenerationEstimate> indexed by unix timestamp
      */
-    public function findIndexedBetween(DateTimeImmutable $from, DateTimeImmutable $to): array
+    public function findIndexedBetween(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $indexed = [];
-        foreach ($this->findBetween($from, $to) as $estimate) {
+        foreach ($this->findBetween($place, $from, $to) as $estimate) {
             $indexed[$estimate->timestamp->getTimestamp()] = $estimate;
         }
 
         return $indexed;
     }
 
-    public function findLatestUntil(DateTimeImmutable $now): ?GenerationEstimate
+    public function findLatestUntil(Place $place, DateTimeImmutable $now): ?GenerationEstimate
     {
         /** @var GenerationEstimate|null */
         return $this
             ->createQueryBuilder('g')
-            ->where('g.timestamp <= :now')
+            ->where('g.place = :place')
+            ->andWhere('g.timestamp <= :now')
+            ->setParameter('place', $place)
             ->setParameter('now', self::utc($now), Types::DATETIME_IMMUTABLE)
             ->orderBy('g.timestamp', 'DESC')
             ->setMaxResults(1)
@@ -63,9 +68,9 @@ class GenerationEstimateRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    public function findFirstTimestamp(): ?DateTimeImmutable
+    public function findFirstTimestamp(Place $place): ?DateTimeImmutable
     {
-        $first = $this->findOneBy([], ['timestamp' => 'ASC']);
+        $first = $this->findOneBy(['place' => $place], ['timestamp' => 'ASC']);
 
         return $first?->timestamp;
     }

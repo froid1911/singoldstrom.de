@@ -7,6 +7,7 @@ namespace App\Review;
 use App\Scenario\ReferenceYear;
 use DateTimeImmutable;
 use DateTimeZone;
+use Exception;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -63,6 +64,32 @@ final readonly class ReferenceYearFiles
                 $year,
             )
         );
+    }
+
+    /** Build time of the newest usable reference file, or null when none exists. */
+    public function latestGeneratedAt(): ?DateTimeImmutable
+    {
+        $years = $this->years();
+        $year = $years[0] ?? null;
+        if (null === $year) {
+            return null;
+        }
+        foreach ([sprintf('%s/reference-%d.json', $this->directory, $year), $this->generatedPath($year)] as $file) {
+            if (!is_file($file)) {
+                continue;
+            }
+            $raw = json_decode((string) file_get_contents($file), true);
+            if (!is_array($raw) || ($raw['year'] ?? null) !== $year || !is_string($raw['generatedAt'] ?? null)) {
+                continue;
+            }
+            try {
+                return new DateTimeImmutable($raw['generatedAt']);
+            } catch (Exception) {
+                continue;
+            }
+        }
+
+        return null;
     }
 
     /** Unix timestamp of 1 January 00:00 UTC */

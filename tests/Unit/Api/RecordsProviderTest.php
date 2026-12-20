@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Api;
 use App\Api\RecordsProvider;
 use App\Daily\DailyFigures;
 use App\Entity\DailyGeneration;
+use App\Tests\Support\TestPlace;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
@@ -19,7 +20,11 @@ final class RecordsProviderTest extends TestCase
         int $green = 0,
         bool $corrected = false,
     ): DailyGeneration {
-        $row = new DailyGeneration(new DateTimeImmutable($date), new DateTimeImmutable('2026-12-19'));
+        $row = new DailyGeneration(
+            new DateTimeImmutable($date),
+            new DateTimeImmutable('2026-12-19'),
+            TestPlace::default(),
+        );
         $noon = new DateTimeImmutable($date . ' 11:00 UTC')->getTimestamp();
         $row->apply(
             new DailyFigures(

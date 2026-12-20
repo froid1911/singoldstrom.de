@@ -47,7 +47,7 @@ final class GridSignalUpdaterTest extends EstimationTestCase
         static::bootKernel();
         self::mockEnergyCharts();
 
-        static::assertSame('grid signals updated', self::updater()->updateIfDue());
+        static::assertSame('grid signals updated', self::updater()->updateIfDue(self::defaultPlace()));
 
         $signal = self::repository()->findOneBy(['timestamp' => new DateTimeImmutable('2026-12-17 11:00 UTC')]);
         static::assertInstanceOf(GridSignal::class, $signal);
@@ -77,7 +77,7 @@ final class GridSignalUpdaterTest extends EstimationTestCase
             ]);
         }));
 
-        self::updater()->updateIfDue();
+        self::updater()->updateIfDue(self::defaultPlace());
 
         // Date-only bounds may be read as UTC or as exclusive: one day of margin on each side covers both local days
         static::assertStringContainsString('start=2026-12-16', $urls[0]);
@@ -97,7 +97,7 @@ final class GridSignalUpdaterTest extends EstimationTestCase
             return self::energyChartsResponse($url);
         }));
 
-        static::assertSame('grid signals updated', self::updater()->updateIfDue());
+        static::assertSame('grid signals updated', self::updater()->updateIfDue(self::defaultPlace()));
 
         $signalUrls = array_values(array_filter($urls, static fn(string $url): bool => str_contains(
             $url,
@@ -120,7 +120,7 @@ final class GridSignalUpdaterTest extends EstimationTestCase
 
         static::assertSame(
             'grid signals updated, traffic light failed: Energy-Charts HTTP 503 on /signal',
-            self::updater()->updateIfDue(),
+            self::updater()->updateIfDue(self::defaultPlace()),
         );
 
         $signal = self::repository()->findOneBy(['timestamp' => new DateTimeImmutable('2026-12-17 11:00 UTC')]);
@@ -135,10 +135,13 @@ final class GridSignalUpdaterTest extends EstimationTestCase
         static::mockTime(self::NOW);
         static::bootKernel();
         self::mockEnergyCharts();
-        self::updater()->updateIfDue();
+        self::updater()->updateIfDue(self::defaultPlace());
 
         self::em()->clear();
-        static::assertEquals(new DateTimeImmutable(self::NOW), self::repository()->findLatestFetchedAt());
+        static::assertEquals(
+            new DateTimeImmutable(self::NOW),
+            self::repository()->findLatestFetchedAt(self::defaultPlace()),
+        );
     }
 
     public function testNotDueRightAfterAFetchBeforeThePublishHour(): void
@@ -146,11 +149,11 @@ final class GridSignalUpdaterTest extends EstimationTestCase
         static::mockTime(self::NOW); // 12:00 local
         static::bootKernel();
         self::mockEnergyCharts();
-        self::updater()->updateIfDue();
+        self::updater()->updateIfDue(self::defaultPlace());
 
         static::mockTime('2026-12-17 11:15:00 UTC');
-        static::assertFalse(self::updater()->isDue());
-        static::assertSame('', self::updater()->updateIfDue());
+        static::assertFalse(self::updater()->isDue(self::defaultPlace()));
+        static::assertSame('', self::updater()->updateIfDue(self::defaultPlace()));
     }
 
     public function testDueAfterThePublishHourWhileTomorrowHasNoPrice(): void
@@ -158,10 +161,10 @@ final class GridSignalUpdaterTest extends EstimationTestCase
         static::mockTime('2026-12-18 11:00:00 UTC'); // fixture covers 17.–18.12.; nothing for 19.12.
         static::bootKernel();
         self::mockEnergyCharts();
-        self::updater()->updateIfDue();
+        self::updater()->updateIfDue(self::defaultPlace());
 
         static::mockTime('2026-12-18 12:15:00 UTC'); // 13:15 local
-        static::assertTrue(self::updater()->isDue());
+        static::assertTrue(self::updater()->isDue(self::defaultPlace()));
     }
 
     public function testDueAgainAfterTheRefreshInterval(): void
@@ -169,10 +172,10 @@ final class GridSignalUpdaterTest extends EstimationTestCase
         static::mockTime(self::NOW);
         static::bootKernel();
         self::mockEnergyCharts();
-        self::updater()->updateIfDue();
+        self::updater()->updateIfDue(self::defaultPlace());
 
         static::mockTime('2026-12-17 14:00:00 UTC');
-        static::assertTrue(self::updater()->isDue());
+        static::assertTrue(self::updater()->isDue(self::defaultPlace()));
     }
 
     public function testFailureIsReportedNotThrown(): void
@@ -181,7 +184,10 @@ final class GridSignalUpdaterTest extends EstimationTestCase
         static::bootKernel();
         self::mockEnergyCharts(new MockHttpClient(new MockResponse('', ['http_code' => 503])));
 
-        static::assertStringStartsWith('grid signals failed: Energy-Charts HTTP 503', self::updater()->updateIfDue());
+        static::assertStringStartsWith(
+            'grid signals failed: Energy-Charts HTTP 503',
+            self::updater()->updateIfDue(self::defaultPlace()),
+        );
         static::assertSame(0, self::repository()->count());
     }
 
@@ -194,12 +200,13 @@ final class GridSignalUpdaterTest extends EstimationTestCase
             new GridSignal(
                 new DateTimeImmutable('2026-11-10 10:00 UTC'),
                 new DateTimeImmutable('2026-11-10 09:00 UTC'),
+                self::defaultPlace(),
             ),
         );
         $em->flush();
         self::mockEnergyCharts();
 
-        self::updater()->updateIfDue();
+        self::updater()->updateIfDue(self::defaultPlace());
 
         static::assertNull(
             self::repository()->findOneBy(['timestamp' => new DateTimeImmutable('2026-11-10 10:00 UTC')]),
@@ -252,7 +259,7 @@ final class GridSignalUpdaterTest extends EstimationTestCase
         $priceUrls = [];
         self::mockEnergyCharts(self::historyClient($priceUrls));
 
-        static::assertSame('grid signals updated', self::updater()->updateIfDue());
+        static::assertSame('grid signals updated', self::updater()->updateIfDue(self::defaultPlace()));
 
         static::assertCount(2, $priceUrls);
         static::assertStringContainsString('start=2026-11-16', $priceUrls[1]);
@@ -272,7 +279,7 @@ final class GridSignalUpdaterTest extends EstimationTestCase
             $day < new DateTimeImmutable('2026-12-17');
             $day = $day->modify('+1 day')
         ) {
-            $signal = new GridSignal($day, $day);
+            $signal = new GridSignal($day, $day, self::defaultPlace());
             $signal->recordPrice(70.0, $day);
             $em->persist($signal);
         }
@@ -280,7 +287,7 @@ final class GridSignalUpdaterTest extends EstimationTestCase
         $priceUrls = [];
         self::mockEnergyCharts(self::historyClient($priceUrls));
 
-        self::updater()->updateIfDue();
+        self::updater()->updateIfDue(self::defaultPlace());
 
         static::assertCount(1, $priceUrls);
     }
@@ -294,7 +301,7 @@ final class GridSignalUpdaterTest extends EstimationTestCase
 
         static::assertSame(
             'grid signals updated, price history failed: Energy-Charts HTTP 503 on /price',
-            self::updater()->updateIfDue(),
+            self::updater()->updateIfDue(self::defaultPlace()),
         );
 
         $signal = self::repository()->findOneBy(['timestamp' => new DateTimeImmutable('2026-12-17 11:00 UTC')]);

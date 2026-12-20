@@ -15,7 +15,7 @@ final class MastrOperatorAndHydroTest extends TestCase
     public function testCarriesTheOperatorTypeAndOnlyNamesOfOrganisations(): void
     {
         // Fixture catalog: 518 = Organisation, 517 = Natürliche Person
-        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES);
+        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES, MastrExtractorTest::scope());
         $pv = [];
         foreach ($result->pvUnits as $unit) {
             $pv[$unit->mastrNumber] = $unit;
@@ -41,7 +41,7 @@ final class MastrOperatorAndHydroTest extends TestCase
 
     public function testExtractsHydroUnitsOfTheMunicipality(): void
     {
-        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES);
+        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES, MastrExtractorTest::scope());
         $hydro = [];
         foreach ($result->hydroUnits as $unit) {
             $hydro[$unit->mastrNumber] = $unit;

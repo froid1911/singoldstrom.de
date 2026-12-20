@@ -1,0 +1,8 @@
+parameters:
+    # Erneuerbar oder fossil: Entscheidend ist der Energieträger aus dem MaStR, nicht der Anlagentyp (BHKW, KWK).
+    # Werte von App\Enum\EnergyCarrier. „biomass“ schließt Biogas, Klärgas und Deponiegas ein (im MaStR Hauptbrennstoffe
+    # des Energieträgers Biomasse). Was in keiner Liste steht („other_gas“, „other“), gilt als unbekannt: Es zählt nie
+    # als erneuerbar und wird beim Import geloggt. Live-Werte, Eigenversorgungsquote, vermiedenes CO₂ und Rekorde
+    # zählen nur erneuerbare Erzeugung; die Zuordnung steht auf /methodik
+    app.energy.renewable_carriers: ['solar', 'hydro', 'wind', 'biomass']
+    app.energy.fossil_carriers: ['natural_gas', 'mineral_oil', 'hard_coal', 'lignite', 'non_biogenic_waste']

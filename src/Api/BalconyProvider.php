@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\BalconyDto;
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Enum\PvLocation;
 use App\Enum\UnitStatus;
@@ -18,17 +20,22 @@ final readonly class BalconyProvider
 {
     public function __construct(
         private PvUnitRepository $pvUnits,
+        private PlaceFleet $fleet,
         private LocalTime $time,
         #[Autowire('%app.mastr.ticker_min_group%')]
         private int $minGroup,
     ) {}
 
-    /**
-     * @return array{units: int, kwp: ?float, shareOfUnits: float, addedThisYear: int, minGroup: int, byYear: list<array{year: int, added: int, addedKwp: ?float}>}
-     */
-    public function balcony(): array
+    public function balcony(Place $place): BalconyDto
     {
-        $all = $this->pvUnits->findAll();
+        $aggregate = $this->fleet->aggregate($place);
+        if (null !== $aggregate) {
+            return BalconyDto::fromArray(new AggregateBalcony($this->minGroup)->balcony(
+                $aggregate,
+                (int) $this->time->now()->format('Y'),
+            ));
+        }
+        $all = $this->pvUnits->findAllForPlace($place);
         $operating = array_values(array_filter(
             $all,
             static fn(PvUnit $unit): bool => UnitStatus::Operating === $unit->status,
@@ -44,7 +51,7 @@ final readonly class BalconyProvider
             }
         }
 
-        return [
+        return BalconyDto::fromArray([
             'units' => count($balcony),
             'kwp' => $this->totalHidden($balcony, $years)
                 ? null
@@ -53,15 +60,20 @@ final readonly class BalconyProvider
             'addedThisYear' => $this->row($years[$current] ?? null)['added'],
             'minGroup' => $this->minGroup,
             'byYear' => $byYear,
-        ];
+        ]);
     }
 
     /**
      * @return array{added: int, addedKwp: ?float}
      */
-    public function addedInYear(int $year): array
+    public function addedInYear(Place $place, int $year): array
     {
-        return $this->row(self::years($this->pvUnits->findAll())[$year] ?? null);
+        $aggregate = $this->fleet->aggregate($place);
+        if (null !== $aggregate) {
+            return new AggregateBalcony($this->minGroup)->addedInYear($aggregate, $year);
+        }
+
+        return $this->row(self::years($this->pvUnits->findAllForPlace($place))[$year] ?? null);
     }
 
     /**

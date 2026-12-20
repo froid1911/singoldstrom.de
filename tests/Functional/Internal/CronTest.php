@@ -9,10 +9,13 @@ use App\Entity\GridForecast;
 use App\Entity\GridSignal;
 use App\Entity\ImportRun;
 use App\Entity\OrientationBucket;
+use App\Entity\Place;
+use App\Entity\PlaceAggregate;
 use App\Enum\ImportStatus;
 use App\Enum\ImportType;
 use App\Tests\Functional\EstimationTestCase;
 use App\Tests\Functional\EvShare\EvShareUpdaterTest;
+use App\Tests\Support\ConsumptionFixture;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\Clock;
@@ -50,15 +53,21 @@ final class CronTest extends EstimationTestCase
         static::assertCount(5, $buckets);
     }
 
-    public function testCronRequiresToken(): void
+    public function testConsumptionCronWarmsBothSources(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/api/internal/cron/irradiance?token=wrong');
+        $client->disableReboot();
+        ConsumptionFixture::mockBerlin(static::getContainer());
+        ConsumptionFixture::mockKomet(static::getContainer());
+
+        $client->request('GET', '/api/internal/cron/consumption?token=wrong');
         static::assertResponseStatusCodeSame(401);
 
-        // The import token does not open cron endpoints
-        $client->request('GET', '/api/internal/cron/irradiance?token=test-import-token');
-        static::assertResponseStatusCodeSame(401);
+        $client->request('GET', '/api/internal/cron/consumption?token=test-cron-token');
+        static::assertResponseIsSuccessful();
+        $data = json_decode((string) $client->getResponse()->getContent(), true);
+        static::assertSame('success', $data['status']);
+        static::assertSame(['berlin-open-data' => 'ok', 'uba-komet' => 'ok'], $data['sources']);
     }
 
     public function testCronStoresEstimatesIdempotently(): void
@@ -109,7 +118,7 @@ final class CronTest extends EstimationTestCase
 
         $run = self::em()
             ->getRepository(ImportRun::class)
-            ->findOneBy(['type' => ImportType::Irradiance], ['id' => 'DESC']);
+            ->findOneBy(['type' => ImportType::IRRADIANCE], ['id' => 'DESC']);
         static::assertInstanceOf(ImportRun::class, $run);
         static::assertSame(ImportStatus::Failed, $run->status);
     }
@@ -307,7 +316,7 @@ final class CronTest extends EstimationTestCase
     {
         $run = self::em()
             ->getRepository(ImportRun::class)
-            ->findOneBy(['type' => ImportType::Irradiance], ['id' => 'DESC']);
+            ->findOneBy(['type' => ImportType::IRRADIANCE], ['id' => 'DESC']);
         static::assertInstanceOf(ImportRun::class, $run);
 
         return $run;
@@ -338,6 +347,75 @@ final class CronTest extends EstimationTestCase
         static::assertResponseStatusCodeSame(502);
     }
 
+    public function testCronCompletesDeferredAggregatePlacesOnly(): void
+    {
+        static::mockTime(self::NOW);
+        $client = static::createClient();
+        $client->disableReboot();
+        self::mockOpenMeteo();
+
+        $em = self::em();
+        $deferred = new Place(
+            '01067',
+            'Dresden',
+            51.05,
+            13.74,
+            new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
+            state: 'Sachsen',
+        );
+        $unchanged = new Place(
+            '01069',
+            'Dresden-Altstadt',
+            51.04,
+            13.73,
+            new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
+            state: 'Sachsen',
+        );
+        $em->persist($deferred);
+        $em->persist($unchanged);
+        $em->persist(new PlaceAggregate('01067', ['pv' => ['buckets' => []]], new DateTimeImmutable(self::NOW)));
+        $em->persist(new PlaceAggregate('01069', ['pv' => ['buckets' => []]], new DateTimeImmutable(self::NOW)));
+        $em->persist(new OrientationBucket($deferred, 0, 30, 1.0, 100.0, 1));
+        $em->persist(new OrientationBucket($unchanged, 0, 30, 1.0, 100.0, 1));
+        $deferredRun = new ImportRun(
+            ImportType::IRRADIANCE,
+            new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
+            $deferred,
+        );
+        $deferredRun->succeed(
+            1,
+            new DateTimeImmutable('2026-12-17 10:00:01 UTC'),
+            '1 estimates, auxiliary updates deferred',
+        );
+        $em->persist($deferredRun);
+        $unchangedRun = new ImportRun(
+            ImportType::IRRADIANCE,
+            new DateTimeImmutable('2026-12-17 10:00:00 UTC'),
+            $unchanged,
+        );
+        $unchangedRun->succeed(
+            1,
+            new DateTimeImmutable('2026-12-17 10:00:01 UTC'),
+            '1 estimates, grid signals updated, market days updated, daily figures updated',
+        );
+        $em->persist($unchangedRun);
+        $em->flush();
+
+        $client->request('GET', '/api/internal/cron/irradiance?token=test-cron-token');
+        static::assertResponseIsSuccessful();
+
+        $runs = self::em()->getRepository(ImportRun::class);
+        $latestDeferred = $runs->findOneBy(['type' => ImportType::IRRADIANCE, 'place' => $deferred], ['id' => 'DESC']);
+        static::assertInstanceOf(ImportRun::class, $latestDeferred);
+        static::assertStringNotContainsString('auxiliary updates deferred', (string) $latestDeferred->message);
+        static::assertStringContainsString('daily figures updated', (string) $latestDeferred->message);
+        $latestUnchanged = $runs->findOneBy(['type' => ImportType::IRRADIANCE, 'place' => $unchanged], [
+            'id' => 'DESC',
+        ]);
+        static::assertInstanceOf(ImportRun::class, $latestUnchanged);
+        static::assertSame($unchangedRun->id, $latestUnchanged->id);
+    }
+
     public function testWeatherFailureDoesNotChangeTheIrradianceResponse(): void
     {
         static::mockTime(self::NOW);
@@ -352,7 +430,7 @@ final class CronTest extends EstimationTestCase
         $data = json_decode((string) $client->getResponse()->getContent(), true);
         static::assertIsArray($data);
         static::assertSame('success', $data['status']);
-        $weather = self::em()->getRepository(ImportRun::class)->findOneBy(['type' => ImportType::Weather]);
+        $weather = self::em()->getRepository(ImportRun::class)->findOneBy(['type' => ImportType::WEATHER]);
         static::assertInstanceOf(ImportRun::class, $weather);
         static::assertSame(ImportStatus::Failed, $weather->status);
     }

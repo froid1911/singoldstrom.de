@@ -15,13 +15,17 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: GridSignalRepository::class)]
 #[ORM\Table(name: 'grid_signal')]
-#[ORM\UniqueConstraint(name: 'uniq_grid_signal_timestamp', columns: ['timestamp'])]
+#[ORM\UniqueConstraint(name: 'uniq_grid_signal_timestamp', columns: ['place_id', 'timestamp'])]
 class GridSignal
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     public private(set) ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Place::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public private(set) Place $place;
 
     #[ORM\Column(type: Types::FLOAT, nullable: true)]
     public private(set) ?float $priceEurMwh = null;
@@ -39,7 +43,10 @@ class GridSignal
         public private(set) DateTimeImmutable $timestamp,
         #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
         public private(set) DateTimeImmutable $fetchedAt,
-    ) {}
+        Place $place,
+    ) {
+        $this->place = $place;
+    }
 
     public function recordPrice(float $price, DateTimeImmutable $at): void
     {

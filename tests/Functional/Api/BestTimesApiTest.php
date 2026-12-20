@@ -136,7 +136,7 @@ final class BestTimesApiTest extends EstimationTestCase
         for ($quarter = 0; $quarter < 96; $quarter++) {
             $time = $start->modify(sprintf('+%d minutes', $quarter * 15));
             $late = $quarter >= 84; // 21:00–24:00 local
-            $signal = new GridSignal($time, $fetched);
+            $signal = new GridSignal($time, $fetched, self::defaultPlace());
             $signal->recordPrice($late ? 10.0 : 100.0, $fetched);
             $signal->recordRenewableShare($late ? 90.0 : 30.0, $fetched);
             $em->persist($signal);

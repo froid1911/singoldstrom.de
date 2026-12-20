@@ -40,24 +40,31 @@ final class TileProxyTest extends TestCase
         );
     }
 
-    public function testOnlyTilesAroundTheTownAreAllowed(): void
+    public function testOnlyGermanTilesAreAllowed(): void
     {
         $proxy = $this->proxy(new MockHttpClient());
         [$x, $y] = TileProxy::tile(48.1789, 10.7578, 14);
 
         static::assertTrue($proxy->allowed(14, $x, $y));
-        static::assertFalse($proxy->allowed(14, $x + 50, $y));
         static::assertFalse($proxy->allowed(10, 0, 0));
         static::assertFalse($proxy->allowed(19, $x, $y));
-        // Berlin
+        // Berlin is inside Germany and therefore allowed; New York is outside
         [$bx, $by] = TileProxy::tile(52.52, 13.405, 14);
-        static::assertFalse($proxy->allowed(14, $bx, $by));
+        static::assertTrue($proxy->allowed(14, $bx, $by));
+        // The map starts at zoom 10 for cities and can zoom out to 7 for federal states/Germany.
+        [$berlinX, $berlinY] = TileProxy::tile(52.52, 13.405, 10);
+        static::assertTrue($proxy->allowed(10, $berlinX, $berlinY));
+        [$germanyX, $germanyY] = TileProxy::tile(51.1, 10.4, 7);
+        static::assertTrue($proxy->allowed(7, $germanyX, $germanyY));
+        [$nx, $ny] = TileProxy::tile(40.7128, -74.006, 14);
+        static::assertFalse($proxy->allowed(14, $nx, $ny));
+        static::assertFalse($proxy->allowed(14, $x + 5000, $y));
     }
 
     public function testFetchesWithUserAgentAndCaches(): void
     {
         $requests = [];
-        $client = new MockHttpClient(static function (string $method, string $url, array $options) use (
+        $client = new MockHttpClient(static function (string $_method, string $url, array $options) use (
             &$requests,
         ): MockResponse {
             $requests[] = [$url, $options['headers'] ?? []];

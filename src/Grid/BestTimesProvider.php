@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Grid;
 
+use App\Api\Dto\BestTimesDto;
 use App\Api\LocalTime;
+use App\Entity\Place;
 use App\Enum\TrafficLight;
 use App\Repository\GenerationEstimateRepository;
 use App\Repository\GridSignalRepository;
@@ -27,10 +29,7 @@ final readonly class BestTimesProvider
         private LocalTime $time,
     ) {}
 
-    /**
-     * @return array{days: list<array<string, mixed>>, updatedAt: ?string, attribution: string}
-     */
-    public function bestTimes(): array
+    public function bestTimes(Place $place): BestTimesDto
     {
         $today = $this->time->today();
         $tomorrow = $today->modify('+1 day');
@@ -40,7 +39,7 @@ final readonly class BestTimesProvider
         $prices = [];
         $shares = [];
         $lights = [];
-        foreach ($this->signals->findBetween($from, $to) as $signal) {
+        foreach ($this->signals->findBetween($place, $from, $to) as $signal) {
             $prices[$signal->timestamp->getTimestamp()] = $signal->priceEurMwh;
             $shares[$signal->timestamp->getTimestamp()] = $signal->renewableShare;
             $light = null === $signal->trafficLight ? null : TrafficLight::fromSignal($signal->trafficLight);
@@ -50,7 +49,7 @@ final readonly class BestTimesProvider
             }
         }
         $pv = [];
-        foreach ($this->estimates->findBetween($from, $to) as $estimate) {
+        foreach ($this->estimates->findBetween($place, $from, $to) as $estimate) {
             $pv[$estimate->timestamp->getTimestamp()] = $estimate->estimatedKw;
         }
 
@@ -60,16 +59,16 @@ final readonly class BestTimesProvider
             0.0,
             ...array_map(static fn(array $hour): float => $hour['pvKw'], [...$todayHours, ...$tomorrowHours]),
         ]);
-        $latest = $this->signals->findLatestFetchedAt();
+        $latest = $this->signals->findLatestFetchedAt($place);
 
-        return [
+        return BestTimesDto::fromArray([
             'days' => [
-                $this->day($today, $todayHours, $lights, $pvPeak, $this->time->now(), false),
-                $this->day($tomorrow, $tomorrowHours, [], $pvPeak, null, true),
+                $this->day($today, $todayHours, $lights, $pvPeak, $this->time->now()),
+                $this->day($tomorrow, $tomorrowHours, [], $pvPeak, null),
             ],
             'updatedAt' => null === $latest ? null : $this->time->format($latest),
             'attribution' => self::ATTRIBUTION,
-        ];
+        ]);
     }
 
     /**
@@ -101,10 +100,9 @@ final readonly class BestTimesProvider
         array $lights,
         float $pvPeak,
         ?DateTimeImmutable $notBefore,
-        bool $mayBePending,
     ): array {
         $hasPrice = [] !== array_filter($hours, static fn(array $hour): bool => null !== $hour['price']);
-        if ($mayBePending && !$hasPrice) {
+        if (null === $notBefore && !$hasPrice) {
             return [
                 'date' => $day->format('Y-m-d'),
                 'pending' => true,

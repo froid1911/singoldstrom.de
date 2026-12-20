@@ -5,17 +5,19 @@ declare(strict_types=1);
 namespace App\Monitoring;
 
 use App\Api\LocalTime;
+use App\Entity\Place;
 use App\Enum\ImportStatus;
-use App\Enum\ImportType;
 use App\Repository\GridSignalRepository;
 use App\Repository\ImportRunRepository;
+use App\Source\SourceDescriptor;
+use App\Source\SourceHealthKind;
+use App\Source\SourceRegistry;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Decides whether the dashboard shows "Daten veraltet": a failed last import, a cron that has not
- * run for too long, MaStR/charging data older than two weeks, or missing day-ahead prices for tomorrow in the
- * afternoon.
+ * Decides whether the dashboard shows "Daten veraltet". Source coverage and labels come from the SourceRegistry;
+ * only the configured threshold groups remain in one place here.
  */
 final readonly class DataHealth
 {
@@ -24,6 +26,7 @@ final readonly class DataHealth
     public function __construct(
         private ImportRunRepository $importRuns,
         private ClockInterface $clock,
+        private SourceRegistry $sources,
         #[Autowire('%app.monitoring.max_cron_age_minutes%')]
         private int $maxCronAgeMinutes,
         private GridSignalRepository $gridSignals,
@@ -37,45 +40,92 @@ final readonly class DataHealth
     /**
      * @return list<string> human-readable German reasons, empty if everything is fine
      */
-    public function problems(): array
+    public function problems(Place $place): array
     {
         $problems = [];
         $now = $this->clock->now()->getTimestamp();
-
-        $irradiance = $this->importRuns->findLatestSuccessful(ImportType::Irradiance);
-        $irradianceAt = $irradiance?->finishedAt ?? $irradiance?->startedAt;
-        if (null === $irradianceAt || ($now - $irradianceAt->getTimestamp()) > ($this->maxCronAgeMinutes * 60)) {
-            $problems[] =
-                'Die Einstrahlung wurde seit über ' . $this->maxCronAgeMinutes . ' Minuten nicht aktualisiert.';
+        foreach ($this->sources->healthSources() as $source) {
+            $policy = $source->healthPolicy;
+            if (null === $policy) {
+                continue;
+            }
+            $problems = [
+                ...$problems,
+                ...match ($policy->kind) {
+                    SourceHealthKind::Irradiance => $this->irradianceProblems($source, $place, $now),
+                    SourceHealthKind::Prices => $this->priceProblems($place),
+                    SourceHealthKind::Import => $this->importProblems(
+                        $source->importType ?? throw new \LogicException('Health source without import type: '
+                        . $source->key),
+                        $policy->label,
+                        $now,
+                        $policy->maxAgeDays ?? self::MAX_IMPORT_AGE_DAYS,
+                        $policy->placeScoped ? $place : null,
+                    ),
+                    SourceHealthKind::EvShare => $this->importProblems(
+                        $source->importType ?? throw new \LogicException('Health source without import type: '
+                        . $source->key),
+                        $policy->label,
+                        $now,
+                        $policy->maxAgeDays ?? $this->evShareMaxAgeDays,
+                    ),
+                },
+            ];
         }
 
-        [$tomorrowFrom, $tomorrowTo] = $this->time->dayRange($this->time->today()->modify('+1 day'));
+        return $problems;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function irradianceProblems(SourceDescriptor $source, Place $place, int $now): array
+    {
+        $type = $source->importType ?? throw new \LogicException('Irradiance health source needs an import type.');
+        $irradiance = $this->importRuns->findLatestSuccessful($type, $place);
+        $irradianceAt = $irradiance->finishedAt ?? $irradiance?->startedAt;
         if (
-            (int) $this->time->now()->format('G') >= $this->priceStaleHour
-            && !$this->gridSignals->hasPriceBetween($tomorrowFrom, $tomorrowTo)
+            !($place->isDefault || null !== $irradiance)
+            || null !== $irradianceAt && ($now - $irradianceAt->getTimestamp()) <= ($this->maxCronAgeMinutes * 60)
         ) {
-            $problems[] = 'Die Strompreise für morgen fehlen.';
+            return [];
         }
 
         return [
-            ...$problems,
-            ...$this->importProblems(ImportType::Mastr, 'Anlagendaten', $now),
-            ...$this->importProblems(ImportType::Charging, 'Ladesäulendaten', $now),
-            // The KBA publishes quarterly
-            ...$this->importProblems(ImportType::EvShare, 'E-Auto-Daten', $now, $this->evShareMaxAgeDays),
+            'Die '
+                . ($source->healthPolicy->label ?? $source->attribution->name)
+                . ' wurde seit über '
+                . $this->maxCronAgeMinutes
+                . ' Minuten nicht aktualisiert.',
         ];
     }
 
     /**
      * @return list<string>
      */
-    private function importProblems(
-        ImportType $type,
-        string $label,
-        int $now,
-        int $maxAgeDays = self::MAX_IMPORT_AGE_DAYS,
-    ): array {
-        $latest = $this->importRuns->findLatest($type);
+    private function priceProblems(Place $place): array
+    {
+        [$tomorrowFrom, $tomorrowTo] = $this->time->dayRange($this->time->today()->modify('+1 day'));
+        $hasSignals = null !== $this->gridSignals->findLatestFetchedAt($place);
+        if (
+            !($place->isDefault || $hasSignals)
+            || (int) $this->time->now()->format('G') < $this->priceStaleHour
+            || $this->gridSignals->hasPriceBetween($place, $tomorrowFrom, $tomorrowTo)
+        ) {
+            return [];
+        }
+
+        return ['Die Strompreise für morgen fehlen.'];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function importProblems(string $type, string $label, int $now, int $maxAgeDays, ?Place $place = null): array
+    {
+        $latest = null === $place
+            ? $this->importRuns->findLatest($type)
+            : $this->importRuns->findLatestForPlace($type, $place);
         if (null === $latest) {
             return [];
         }
@@ -83,8 +133,10 @@ final readonly class DataHealth
             return ['Der letzte Import der ' . $label . ' ist fehlgeschlagen.'];
         }
 
-        $success = $this->importRuns->findLatestSuccessful($type);
-        $at = $success?->finishedAt ?? $success?->startedAt;
+        $success = null === $place
+            ? $this->importRuns->findLatestSuccessful($type)
+            : $this->importRuns->findLatestSuccessfulForPlace($type, $place);
+        $at = $success->finishedAt ?? $success?->startedAt;
         if (null !== $at && ($now - $at->getTimestamp()) > ($maxAgeDays * 86_400)) {
             return ['Die ' . $label . ' sind älter als ' . $maxAgeDays . ' Tage.'];
         }

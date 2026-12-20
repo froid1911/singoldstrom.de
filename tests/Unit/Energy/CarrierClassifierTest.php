@@ -20,7 +20,7 @@ final class CarrierClassifierTest extends TestCase
     private static function fromConfig(): CarrierClassifier
     {
         /** @var array{parameters: array<string, mixed>} $config */
-        $config = Yaml::parseFile(__DIR__ . '/../../../config/packages/singoldstrom.yaml');
+        $config = Yaml::parseFile(__DIR__ . '/../../../config/packages/energy.yaml');
         /** @var list<string> $renewable */
         $renewable = $config['parameters']['app.energy.renewable_carriers'];
         /** @var list<string> $fossil */

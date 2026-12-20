@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\HeatPump;
 
+use App\Api\Dto\HeatPumpDto;
 use App\Api\LocalTime;
+use App\Entity\Place;
 use App\Repository\WeatherHourRepository;
 use DateTimeImmutable;
 
@@ -25,22 +27,19 @@ final readonly class HeatPumpProvider
         private LocalTime $time,
     ) {}
 
-    /**
-     * @return array{today: Day|null, tomorrow: Day|null, monthToDate: MonthToDate|null, assumptions: array{carnotEfficiency: float, flowTempFloor: float, flowTempRadiator: float, maxCop: float, indoorTemp: float, heatingLimit: float}}
-     */
-    public function heatPump(): array
+    public function heatPump(Place $place): HeatPumpDto
     {
         $today = $this->time->today();
         $monthStart = $today->modify('first day of this month');
-        $days = $this->byLocalDay($monthStart, $today->modify('+2 days'));
-        $lastYear = $this->byLocalDay($monthStart->modify('-1 year'), $today->modify('-1 year'));
+        $days = $this->byLocalDay($place, $monthStart, $today->modify('+2 days'));
+        $lastYear = $this->byLocalDay($place, $monthStart->modify('-1 year'), $today->modify('-1 year'));
 
-        return [
+        return HeatPumpDto::fromArray([
             'today' => $this->day($today, $days),
             'tomorrow' => $this->day($today->modify('+1 day'), $days),
             'monthToDate' => $this->monthToDate($monthStart, $today, $days, $lastYear),
             'assumptions' => $this->model->assumptions(),
-        ];
+        ]);
     }
 
     /**
@@ -134,12 +133,12 @@ final readonly class HeatPumpProvider
     /**
      * @return array<string, list<float>> local Y-m-d => hourly temperatures, for local days [from, to)
      */
-    private function byLocalDay(DateTimeImmutable $fromLocalDay, DateTimeImmutable $toLocalDay): array
+    private function byLocalDay(Place $place, DateTimeImmutable $fromLocalDay, DateTimeImmutable $toLocalDay): array
     {
         [$start] = $this->time->dayRange($fromLocalDay);
         [$end] = $this->time->dayRange($toLocalDay);
         $days = [];
-        foreach ($this->rows->temperatures($start, $end) as $timestamp => $celsius) {
+        foreach ($this->rows->temperatures($place, $start, $end) as $timestamp => $celsius) {
             $days[new DateTimeImmutable('@' . $timestamp)
                 ->setTimezone($this->time->zone)
                 ->format('Y-m-d')][] = $celsius;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\GenerationUnit;
+use App\Entity\Place;
 use App\Enum\UnitStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -20,29 +21,44 @@ class GenerationUnitRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<GenerationUnit>
+     */
+    public function findAllForPlace(Place $place): array
+    {
+        return $this->findBy(['place' => $place]);
+    }
+
+    /**
      * @return array<string, GenerationUnit>
      */
-    public function findAllIndexedByNumber(): array
+    public function findAllIndexedByNumber(Place $place): array
     {
         /** @var array<string, GenerationUnit> */
-        return $this->createQueryBuilder('g', 'g.mastrNumber')->getQuery()->getResult();
+        return $this
+            ->createQueryBuilder('g', 'g.mastrNumber')
+            ->where('g.place = :place')
+            ->setParameter('place', $place)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
      * @return list<GenerationUnit>
      */
-    public function findOperating(): array
+    public function findOperating(Place $place): array
     {
-        return $this->findBy(['status' => UnitStatus::Operating]);
+        return $this->findBy(['place' => $place, 'status' => UnitStatus::Operating]);
     }
 
     /**
-     * Operating units of municipal operators, largest first.
-     *
      * @return list<GenerationUnit>
      */
-    public function findMunicipalOperating(): array
+    public function findMunicipalOperating(Place $place): array
     {
-        return $this->findBy(['status' => UnitStatus::Operating, 'municipal' => true], ['netKw' => 'DESC']);
+        return $this->findBy([
+            'place' => $place,
+            'municipal' => true,
+            'status' => UnitStatus::Operating,
+        ]);
     }
 }

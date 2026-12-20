@@ -1,0 +1,61 @@
+{
+ "meta": {
+  "generatedAt": "2026-12-14T03:00:00+00:00",
+  "source": "ladesaeulenregister.csv",
+  "plz": "10317",
+  "name": "Berlin",
+  "radiusKm": 5.0,
+  "scanned": 4
+ },
+ "stations": [
+  {
+   "externalId": "910001",
+   "operator": "Beispiel Energie GmbH",
+   "street": "Lichtenberger Straße 12",
+   "postalCode": "10317",
+   "city": "Berlin",
+   "latitude": 52.49765,
+   "longitude": 13.49041,
+   "totalPowerKw": 22.0,
+   "chargePointCount": 2,
+   "connectorTypes": [
+    "AC Typ 2 Steckdose"
+   ],
+   "type": "normal",
+   "commissionedAt": "2020-06-10"
+  },
+  {
+   "externalId": "910002",
+   "operator": "Muster Schnellladen GmbH",
+   "street": "Weitlingstraße 55",
+   "postalCode": "10317",
+   "city": "Berlin",
+   "latitude": 52.49825,
+   "longitude": 13.49125,
+   "totalPowerKw": 300.0,
+   "chargePointCount": 4,
+   "connectorTypes": [
+    "DC Kupplung Combo",
+    "DC CHAdeMO"
+   ],
+   "type": "fast",
+   "commissionedAt": "2024-02-01"
+  },
+  {
+   "externalId": "910003",
+   "operator": "Beispiel Energie GmbH",
+   "street": "Frankfurter Allee 120",
+   "postalCode": "10317",
+   "city": "Berlin",
+   "latitude": 52.4969,
+   "longitude": 13.4923,
+   "totalPowerKw": 44.0,
+   "chargePointCount": 2,
+   "connectorTypes": [
+    "AC Typ 2 Steckdose"
+   ],
+   "type": "normal",
+   "commissionedAt": "2022-09-15"
+  }
+ ]
+}

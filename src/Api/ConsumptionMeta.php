@@ -4,70 +4,113 @@ declare(strict_types=1);
 
 namespace App\Api;
 
-use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionData;
+use App\Consumption\ConsumptionSourceRegistry;
+use App\Source\SourceAttribution;
+use App\Source\SourceCatalogMeta;
+use App\Source\SourceDescriptor;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Sources and assumptions of the consumption estimate (part of /api/meta).
+ * Sources and assumptions of the consumption estimate (part of /api/meta). Works for local/city/state sources
+ * as well as for the nationwide population-based estimate.
  */
 final readonly class ConsumptionMeta
 {
     public function __construct(
-        private ConsumptionEstimator $consumption,
-        #[Autowire('%app.consumption.households_mwh%')]
-        private float $householdsMwh,
-        #[Autowire('%app.consumption.commercial_mwh%')]
-        private float $commercialMwh,
-        #[Autowire('%app.consumption.municipal_mwh%')]
-        private float $municipalMwh,
+        private SourceCatalog $catalog,
         #[Autowire('%app.consumption.commercial_band_share%')]
-        private float $commercialBandShare,
-        #[Autowire('%app.consumption.data_year%')]
-        private int $dataYear,
-        #[Autowire('%app.consumption.report_renewable_share%')]
-        private float $reportRenewableShare,
-        #[Autowire('%app.consumption.source_title%')]
-        private string $sourceTitle,
-        #[Autowire('%app.consumption.source_url%')]
-        private string $sourceUrl,
+        private float $defaultBandShare,
+        private ClockInterface $clock,
+        private ConsumptionSourceRegistry $sources,
     ) {}
 
     /**
-     * @return list<array{key: string, name: string, publisher: string, url: string, license: string}>
+     * @return list<array{
+     *     key: string,
+     *     name: string,
+     *     publisher: string,
+     *     url: string,
+     *     license: string,
+     *     importKey?: string,
+     *     inFooter?: false,
+     *     modified?: true,
+     *     dataStatusLabel?: string,
+     *     dataStatusFormat?: 'date'|'datetime'
+     * }>
      */
-    public function sources(): array
+    public function sources(ConsumptionData $data): array
     {
-        return [
-            [
-                'key' => 'consumption',
-                'name' => 'Stromverbrauch (Datenstand ' . $this->dataYear . ')',
-                'publisher' => $this->sourceTitle,
-                'url' => $this->sourceUrl,
-                'license' => 'Veröffentlichung der Stadt Schwabmünchen',
-            ],
-            [
-                'key' => 'load-profiles',
-                'name' => 'Standardlastprofile Strom 2025 (H25, G25)',
-                'publisher' => 'BDEW',
-                'url' => 'https://www.bdew.de/energie/standardlastprofile-strom/',
-                'license' => 'Nutzung freigegeben',
-            ],
+        $sources = [
+            new SourceDescriptor(
+                key: 'consumption',
+                attribution: new SourceAttribution(
+                    name: null === $data->dataYear
+                        ? 'Stromverbrauch (' . $data->qualityLabel() . ')'
+                        : 'Stromverbrauch (Datenstand ' . $data->dataYear . ')',
+                    publisher: $data->publisher,
+                    url: $data->sourceUrl ?? '',
+                    license: $data->license,
+                ),
+                showInCatalog: false,
+                catalog: new SourceCatalogMeta(inFooter: false),
+            )->catalogEntry(),
+            $this->catalog->loadProfiles(),
         ];
+        if (null !== $data->population) {
+            $population = $this->catalog->population();
+            if (null !== $population) {
+                $sources[] = $population;
+            }
+        }
+
+        return $sources;
     }
 
     /**
-     * @return array<string, float|int>
+     * @return array<string, float|int|string|bool|null|list<string>>
      */
-    public function assumptions(): array
+    public function assumptions(ConsumptionData $data): array
     {
         return [
-            'householdsMwh' => $this->householdsMwh,
-            'commercialMwh' => $this->commercialMwh,
-            'municipalMwh' => $this->municipalMwh,
-            'annualMwh' => $this->consumption->annualMwh(),
-            'commercialBandShare' => $this->commercialBandShare,
-            'dataYear' => $this->dataYear,
-            'reportRenewableShare' => $this->reportRenewableShare,
+            'householdsMwh' => round($data->householdsMwh, 1),
+            'commercialMwh' => round($data->commercialMwh, 1),
+            'municipalMwh' => round($data->municipalMwh, 1),
+            'annualMwh' => round($data->annualMwh(), 1),
+            'commercialBandShare' => $data->commercialBandShare ?? $this->defaultBandShare,
+            'dataYear' => $data->dataYear,
+            'reportRenewableShare' => $data->reportRenewableShare,
+            'source' => $data->sourceKey,
+            'quality' => $data->quality,
+            'qualityLabel' => $data->qualityLabel(),
+            'sourceName' => $data->sourceName,
+            'publisher' => $data->publisher,
+            'sourceUrl' => $data->sourceUrl,
+            'license' => $data->license,
+            'method' => $data->method,
+            'population' => $data->population,
+            'unreportedSectors' => $data->unreportedSectors,
+            'estimatedSectors' => $data->estimatedSectors,
+            'fetchedAt' => $data->fetchedAt,
+            'cacheStale' => $this->cacheStale($data),
         ];
+    }
+
+    private function cacheStale(ConsumptionData $data): ?bool
+    {
+        if (null === $data->fetchedAt) {
+            return null;
+        }
+        $descriptor = $this->sources->descriptor($data->sourceKey);
+        if (null === $descriptor || null === $descriptor->maxAgeDays) {
+            return null;
+        }
+        $timestamp = strtotime($data->fetchedAt);
+        if (false === $timestamp) {
+            return true;
+        }
+
+        return $timestamp < ($this->clock->now()->getTimestamp() - ($descriptor->maxAgeDays * 86400));
     }
 }

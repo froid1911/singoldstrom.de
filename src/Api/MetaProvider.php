@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\MetaDto;
+use App\Consumption\ConsumptionResolver;
 use App\Entity\ImportRun;
-use App\Enum\ImportType;
+use App\Entity\Place;
 use App\Estimation\OrientationMapper;
 use App\Hydro\HydroConfig;
 use App\Repository\ImportRunRepository;
 use App\Repository\PvUnitRepository;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use App\Source\SourceRegistry;
 
 /**
- * Sources, licences, data status and the assumptions of the estimate (shown on /methodik).
+ * Sources, licences, data status and the assumptions of the estimate (shown on /ueber).
  */
 final readonly class MetaProvider
 {
@@ -23,141 +25,107 @@ final readonly class MetaProvider
         private OrientationMapper $mapper,
         private LocalTime $time,
         private ConsumptionMeta $consumption,
+        private ConsumptionResolver $consumptionResolver,
+        private SourceCatalog $catalog,
+        private SourceRegistry $sources,
+        private PlaceFleet $fleet,
+        private MetaAssumptions $assumptions,
+        private EquivalentsMeta $equivalents,
+        private ScenarioAssumptions $scenarioAssumptions,
+        private Co2Factor $co2,
         private HydroConfig $hydro,
-        #[Autowire('%app.estimation.performance_ratio%')]
-        private float $performanceRatio,
-        #[Autowire('%app.estimation.fallback_azimuth%')]
-        private int $fallbackAzimuth,
-        #[Autowire('%app.estimation.fallback_tilt%')]
-        private int $fallbackTilt,
-        #[Autowire('%app.estimation.tracked_tilt%')]
-        private int $trackedTilt,
-        #[Autowire('%app.estimation.tracked_factor%')]
-        private float $trackedFactor,
-        #[Autowire('%app.estimation.green_threshold%')]
-        private float $greenThreshold,
-        #[Autowire('%app.city.latitude%')]
-        private float $latitude,
-        #[Autowire('%app.city.longitude%')]
-        private float $longitude,
-        #[Autowire('%app.best_times.weight_renewable%')]
-        private float $bestTimesWeightRenewable,
-        #[Autowire('%app.best_times.weight_price%')]
-        private float $bestTimesWeightPrice,
-        #[Autowire('%app.best_times.weight_pv%')]
-        private float $bestTimesWeightPv,
-        #[Autowire('%app.best_times.window_hours%')]
-        private int $bestTimesWindowHours,
-        #[Autowire('%app.market.min_priced_share%')]
-        private float $marketMinPricedShare,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function meta(): array
+    public function meta(Place $place): MetaDto
     {
-        $operating = $this->pvUnits->findOperating();
-        $total = 0.0;
-        $fallback = 0.0;
-        foreach ($operating as $unit) {
-            $total += $unit->grossKwp;
-            if ($this->mapper->isFallback($unit->orientation, $unit->tilt)) {
-                $fallback += $unit->grossKwp;
+        $consumption = $this->consumptionResolver->resolve($place);
+        $fallbackShare = $this->fleet->fallbackShare($place);
+        if (null === $fallbackShare) {
+            $operating = $this->pvUnits->findOperating($place);
+            $total = 0.0;
+            $fallback = 0.0;
+            foreach ($operating as $unit) {
+                $total += $unit->grossKwp;
+                if ($this->mapper->isFallback($unit->orientation, $unit->tilt)) {
+                    $fallback += $unit->grossKwp;
+                }
             }
+            $fallbackShare = $total > 0 ? round($fallback / $total, 4) : 0.0;
+        }
+        $imports = [];
+        foreach ($this->sources->metaImports() as $source) {
+            if (null === $source->importType) {
+                continue;
+            }
+            $imports[$source->key] = match (true) {
+                !$source->metaImportPlace => $this->runGlobal($source->importType),
+                $source->metaImportPlaceFallback => $this->runPlaceWithFallback($source->importType, $place),
+                default => $this->runPlace($source->importType, $place),
+            };
         }
 
-        return [
+        return MetaDto::fromArray([
+            'place' => $place->toArray(),
             'sources' => [
-                [
-                    'key' => 'mastr',
-                    'name' => 'Marktstammdatenregister',
-                    'publisher' => 'Bundesnetzagentur',
-                    'url' => 'https://www.marktstammdatenregister.de',
-                    'license' => 'Datenlizenz Deutschland – Namensnennung – Version 2.0',
-                ],
-                [
-                    'key' => 'charging',
-                    'name' => 'Ladesäulenregister',
-                    'publisher' => 'Bundesnetzagentur',
-                    'url' => 'https://www.bundesnetzagentur.de/ladesaeulenregister',
-                    'license' => 'CC BY 4.0',
-                ],
-                [
-                    'key' => 'open-meteo',
-                    'name' => 'Open-Meteo',
-                    'publisher' => 'Open-Meteo.com',
-                    'url' => 'https://open-meteo.com',
-                    'license' => 'CC BY 4.0',
-                ],
-                [
-                    'key' => 'satellite',
-                    'name' => 'Satellitendaten EUMETSAT LSA SAF',
-                    'publisher' => 'EUMETSAT, über Open-Meteo.com',
-                    'url' => 'https://lsa-saf.eumetsat.int',
-                    'license' => 'CC BY 4.0 (Open-Meteo)',
-                ],
-                [
-                    'key' => 'energy-charts',
-                    'name' => 'Börsenstrompreise und Erneuerbaren-Anteil',
-                    'publisher' => 'Bundesnetzagentur | SMARD.de und Fraunhofer ISE, über Energy-Charts',
-                    'url' => 'https://www.energy-charts.info',
-                    'license' => 'CC BY 4.0',
-                ],
-                [
-                    'key' => 'energy-charts-grid',
-                    'name' => 'Netzfrequenz und Strommix Deutschland',
-                    'publisher' => 'Fraunhofer ISE, über Energy-Charts',
-                    'url' => 'https://www.energy-charts.info',
-                    'license' => 'CC BY 4.0',
-                ],
-                [
-                    'key' => 'kba',
-                    'name' => 'Pkw mit Elektroantrieb (Gemeinden)',
-                    'publisher' => 'Kraftfahrt-Bundesamt',
-                    'url' => 'https://www.kba.de',
-                    'license' => 'Datenlizenz Deutschland – Namensnennung – Version 2.0',
-                ],
-                ...$this->consumption->sources(),
+                ...$this->catalog->globalSources(),
+                ...(null === $consumption ? [] : $this->consumption->sources($consumption)),
             ],
-            'imports' => [
-                'mastr' => $this->run(ImportType::Mastr),
-                'charging' => $this->run(ImportType::Charging),
-                'irradiance' => $this->run(ImportType::Irradiance),
-                'evShare' => $this->run(ImportType::EvShare),
-            ],
+            'imports' => $imports,
             'assumptions' => [
-                'performanceRatio' => $this->performanceRatio,
-                'fallbackAzimuth' => $this->fallbackAzimuth,
-                'fallbackTilt' => $this->fallbackTilt,
-                'trackedTilt' => $this->trackedTilt,
-                'trackedFactor' => $this->trackedFactor,
-                'greenThreshold' => $this->greenThreshold,
-                'fallbackShare' => $total > 0 ? round($fallback / $total, 4) : 0.0,
-                'location' => ['latitude' => $this->latitude, 'longitude' => $this->longitude],
-                'consumption' => $this->consumption->assumptions(),
+                'performanceRatio' => $this->assumptions->performanceRatio,
+                'fallbackAzimuth' => $this->assumptions->fallbackAzimuth,
+                'fallbackTilt' => $this->assumptions->fallbackTilt,
+                'trackedTilt' => $this->assumptions->trackedTilt,
+                'trackedFactor' => $this->assumptions->trackedFactor,
+                'greenThreshold' => $this->assumptions->greenThreshold,
+                'fallbackShare' => $fallbackShare,
+                'location' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
+                'consumption' => null === $consumption ? null : $this->consumption->assumptions($consumption),
                 'hydro' => $this->hydro->assumptions(),
-                'bestTimes' => [
-                    'weightRenewable' => $this->bestTimesWeightRenewable,
-                    'weightPrice' => $this->bestTimesWeightPrice,
-                    'weightPv' => $this->bestTimesWeightPv,
-                    'windowHours' => $this->bestTimesWindowHours,
-                ],
-                'market' => [
-                    'minPricedShare' => $this->marketMinPricedShare,
-                ],
+                'bestTimes' => $this->assumptions->bestTimes(),
+                'market' => $this->assumptions->market(),
+                'scenario' => $this->scenarioAssumptions->assumptions(),
             ],
-        ];
+            'equivalents' => $this->equivalents->equivalents(),
+            'co2' => $this->co2->meta(),
+        ]);
     }
 
     /**
      * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
      */
-    private function run(ImportType $type): array
+    private function runGlobal(string $type): array
     {
-        $latest = $this->importRuns->findLatest($type);
-        $success = $this->importRuns->findLatestSuccessful($type);
+        return $this->runResult($this->importRuns->findLatest($type), $this->importRuns->findLatestSuccessful($type));
+    }
 
+    /**
+     * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
+     */
+    private function runPlace(string $type, Place $place): array
+    {
+        return $this->runResult(
+            $this->importRuns->findLatest($type, $place),
+            $this->importRuns->findLatestSuccessful($type, $place),
+        );
+    }
+
+    /**
+     * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
+     */
+    private function runPlaceWithFallback(string $type, Place $place): array
+    {
+        return $this->runResult(
+            $this->importRuns->findLatestForPlace($type, $place),
+            $this->importRuns->findLatestSuccessfulForPlace($type, $place),
+        );
+    }
+
+    /**
+     * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
+     */
+    private function runResult(?ImportRun $latest, ?ImportRun $success): array
+    {
         return [
             'lastSuccessAt' => $this->date($success),
             'lastRunAt' => $this->date($latest),

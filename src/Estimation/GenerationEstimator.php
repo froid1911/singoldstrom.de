@@ -21,9 +21,11 @@ final class GenerationEstimator
         foreach ($buckets as $bucket) {
             $totalKwp += $bucket['kwp'];
             foreach ($bucket['series'] as $timestamp => $value) {
-                if (null !== $value) {
-                    $timestamps[$timestamp] = true;
+                if (null === $value) {
+                    continue;
                 }
+
+                $timestamps[$timestamp] = true;
             }
         }
         ksort($timestamps);

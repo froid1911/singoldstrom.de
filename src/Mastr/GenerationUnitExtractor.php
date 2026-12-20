@@ -30,7 +30,6 @@ final readonly class GenerationUnitExtractor
     ];
 
     public function __construct(
-        private MunicipalityFilter $filter,
         #[Autowire('%app.mastr.min_kwp_for_coordinates%')]
         private float $minKwForCoordinates,
         private CarrierClassifier $classifier,
@@ -43,12 +42,14 @@ final readonly class GenerationUnitExtractor
         string $directory,
         CatalogMapper $mapper,
         ExtractResult $result,
-        array $municipal = [],
+        array $municipal,
+        ExtractionScope $scope,
     ): void {
+        $filter = $scope->filter;
         foreach (self::FILES as $prefix => [$element, $fallback]) {
             foreach (XmlElementStream::files($directory, $prefix) as $file) {
-                foreach (XmlElementStream::read($file, $element, $this->filter->mightMatch(...)) as $fields) {
-                    if (!array_key_exists('EinheitMastrNummer', $fields) || !$this->filter->matches($fields)) {
+                foreach (XmlElementStream::read($file, $element, $filter->mightMatch(...)) as $fields) {
+                    if (!array_key_exists('EinheitMastrNummer', $fields) || !$filter->matches($fields)) {
                         continue;
                     }
                     $record = $this->record($fields, $mapper, $fallback, $municipal);

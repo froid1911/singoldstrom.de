@@ -15,7 +15,7 @@ final class ChargingImportTest extends WebTestCase
     {
         $client->request(
             'POST',
-            '/api/internal/import/charging',
+            '/api/internal/source/charging/sync',
             server: ['HTTP_AUTHORIZATION' => 'Bearer test-import-token', 'CONTENT_TYPE' => 'application/json'],
             content: $content,
         );

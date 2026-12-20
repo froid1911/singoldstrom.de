@@ -43,11 +43,11 @@ final readonly class AdminNotifier
         }
 
         $this->send(
-            'import-failed-' . $run->type->value,
-            sprintf('Singoldstrom: Import %s fehlgeschlagen', $run->type->value),
+            'import-failed-' . $run->type,
+            sprintf('Singoldstrom: Import %s fehlgeschlagen', $run->type),
             sprintf(
                 "Der Import %s vom %s ist fehlgeschlagen:\n\n%s",
-                $run->type->value,
+                $run->type,
                 $run->startedAt->format('d.m.Y H:i') . ' UTC',
                 (string) $run->message,
             ),

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Import\MastrImporter;
+use App\Place\GeocodingFailed;
+use App\Place\PlaceResolver;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -19,6 +21,7 @@ final readonly class MastrImportCommand
 {
     public function __construct(
         private MastrImporter $importer,
+        private PlaceResolver $places,
     ) {}
 
     public function __invoke(
@@ -27,6 +30,8 @@ final readonly class MastrImportCommand
         string $file,
         #[Option(description: 'Skip the plausibility check')]
         bool $force = false,
+        #[Option(description: 'Postal code of the place (default: the default place)')]
+        string $plz = '',
     ): int {
         $content = is_file($file) ? file_get_contents($file) : false;
         $payload = false === $content ? null : json_decode($content, true);
@@ -35,8 +40,20 @@ final readonly class MastrImportCommand
 
             return Command::FAILURE;
         }
+        try {
+            $place = '' === $plz ? $this->places->defaultPlace() : $this->places->findOrCreate($plz);
+        } catch (GeocodingFailed $exception) {
+            $io->error($exception->getMessage());
 
-        $run = $this->importer->import($payload, $force);
+            return Command::FAILURE;
+        }
+        if (null === $place) {
+            $io->error(sprintf('PLZ %s wurde nicht gefunden.', $plz));
+
+            return Command::FAILURE;
+        }
+
+        $run = $this->importer->import($payload, $place, $force);
         if (!MastrImporter::isSuccess($run)) {
             $io->error((string) $run->message);
 

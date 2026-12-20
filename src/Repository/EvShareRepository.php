@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\EvShare;
+use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -37,5 +38,19 @@ class EvShareRepository extends ServiceEntityRepository
     public function findAllOrdered(): array
     {
         return $this->findBy([], ['ags' => 'ASC', 'period' => 'ASC']);
+    }
+
+    public function latestFetchedAt(): ?DateTimeImmutable
+    {
+        $row = $this->findOneBy([], ['fetchedAt' => 'DESC']);
+
+        return $row?->fetchedAt;
+    }
+
+    public function latestFetchedAtFor(string $ags): ?DateTimeImmutable
+    {
+        $row = $this->findOneBy(['ags' => $ags], ['fetchedAt' => 'DESC']);
+
+        return $row?->fetchedAt;
     }
 }

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Export;
 
 use App\Api\BuildoutProvider;
+use App\Api\Dto\BuildoutYearDto;
 use App\Api\EvShareProvider;
 use App\Api\LocalTime;
 use App\Api\SegmentProvider;
+use App\Entity\Place;
 use App\Repository\DailyGenerationRepository;
 
 /**
@@ -31,21 +33,21 @@ final readonly class DataExport
     /**
      * @return array{body: string, license: string}|null null for an unknown name
      */
-    public function csv(string $name): ?array
+    public function csv(string $name, Place $place): ?array
     {
         return match ($name) {
-            'tagesertraege' => ['body' => $this->daily(), 'license' => self::CC_BY],
-            'zubau' => ['body' => $this->buildoutCsv(), 'license' => self::DL_DE_BY],
-            'nutzungsbereiche' => ['body' => $this->segmentsCsv(), 'license' => self::DL_DE_BY],
-            'e-auto-anteil' => ['body' => $this->evShareCsv(), 'license' => self::DL_DE_BY],
+            'tagesertraege' => ['body' => $this->daily($place), 'license' => self::CC_BY],
+            'zubau' => ['body' => $this->buildoutCsv($place), 'license' => self::DL_DE_BY],
+            'nutzungsbereiche' => ['body' => $this->segmentsCsv($place), 'license' => self::DL_DE_BY],
+            'e-auto-anteil' => ['body' => $this->evShareCsv($place), 'license' => self::DL_DE_BY],
             default => null,
         };
     }
 
-    private function daily(): string
+    private function daily(Place $place): string
     {
         $rows = [];
-        foreach ($this->days->findUntil($this->time->today()) as $day) {
+        foreach ($this->days->findUntil($place, $this->time->today()) as $day) {
             $rows[] = [
                 $day->day->format('Y-m-d'),
                 round($day->energyKwh, 1),
@@ -58,17 +60,17 @@ final readonly class DataExport
         return CsvWriter::write(['day', 'energy_kwh', 'peak_kw', 'green_minutes', 'satellite_corrected'], $rows);
     }
 
-    private function buildoutCsv(): string
+    private function buildoutCsv(Place $place): string
     {
-        $rows = array_map(static fn(array $year): array => [
-            $year['year'],
-            $year['addedUnits'],
-            $year['cumulativeUnits'],
-            round($year['addedKwp'], 1),
-            round($year['cumulativeKwp'], 1),
-            round($year['addedStorageKwh'], 1),
-            round($year['cumulativeStorageKwh'], 1),
-        ], $this->buildout->years());
+        $rows = array_map(static fn(BuildoutYearDto $year): array => [
+            $year->year,
+            $year->addedUnits,
+            $year->cumulativeUnits,
+            round($year->addedKwp, 1),
+            round($year->cumulativeKwp, 1),
+            round($year->addedStorageKwh, 1),
+            round($year->cumulativeStorageKwh, 1),
+        ], $this->buildout->years($place));
 
         return CsvWriter::write([
             'year',
@@ -81,12 +83,14 @@ final readonly class DataExport
         ], $rows);
     }
 
-    private function segmentsCsv(): string
+    private function segmentsCsv(Place $place): string
     {
-        $segments = $this->segments->segments();
+        $segments = $this->segments->segments($place);
         $rows = [];
+        /** @var array<string, list<array{key: string, kwp: float, units: int, share: float}>> $groups */
+        $groups = ['usage' => $segments->usage, 'location' => $segments->location];
         foreach (['usage', 'location'] as $group) {
-            foreach ($segments[$group] as $segment) {
+            foreach ($groups[$group] as $segment) {
                 $rows[] = [
                     $group,
                     $segment['key'],
@@ -100,12 +104,14 @@ final readonly class DataExport
         return CsvWriter::write(['group', 'segment', 'units', 'kwp', 'share'], $rows);
     }
 
-    private function evShareCsv(): string
+    private function evShareCsv(Place $place): string
     {
         $rows = [];
-        foreach ($this->evShare->evShare()['series'] as $series) {
-            foreach ($series['points'] as $point) {
-                $rows[] = [$series['name'], $series['ags'], $point['period'], $point['share']];
+        /** @var list<array{ags: string, name: string, points: list<array{period: string, share: float}>}> $series */
+        $series = $this->evShare->evShare($place)->series;
+        foreach ($series as $entry) {
+            foreach ($entry['points'] as $point) {
+                $rows[] = [$entry['name'], $entry['ags'], $point['period'], $point['share']];
             }
         }
 

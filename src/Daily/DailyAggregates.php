@@ -81,9 +81,11 @@ final class DailyAggregates
     {
         $sum = 0.0;
         foreach ($days as $day) {
-            if ((int) $day->day->format('Y') === $year) {
-                $sum += $day->energyKwh;
+            if ((int) $day->day->format('Y') !== $year) {
+                continue;
             }
+
+            $sum += $day->energyKwh;
         }
 
         return $sum;

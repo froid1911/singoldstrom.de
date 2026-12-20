@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Market;
 
 use App\Api\LocalTime;
+use App\Entity\Place;
 use App\Repository\GenerationEstimateRepository;
 use App\Repository\GridSignalRepository;
 use DateTimeImmutable;
@@ -36,10 +37,10 @@ final readonly class MarketDayUpdater
     /**
      * @return string suffix for the run message
      */
-    public function update(): string
+    public function update(Place $place): string
     {
         try {
-            $this->recompute();
+            $this->recompute($place);
         } catch (DbalException|RuntimeException $exception) {
             return 'market days failed: ' . $exception->getMessage();
         }
@@ -47,8 +48,12 @@ final readonly class MarketDayUpdater
         return 'market days updated';
     }
 
-    private function recompute(): void
+    private function recompute(Place $place): void
     {
+        $placeId = $place->id;
+        if (null === $placeId) {
+            throw new RuntimeException('Place must be saved before recomputing market days.');
+        }
         $now = $this->time->now()->setTimezone(new DateTimeZone('UTC'));
         $today = $this->time->today();
         /** @var array<string, MarketDayFigures> $figures keyed by local date */
@@ -58,7 +63,10 @@ final readonly class MarketDayUpdater
             [$from, $to] = $this->time->dayRange($day);
             // Today: only quarter hours that have begun (estimated actual output, no forecast)
             $until = $to > $now ? $now : $to;
-            $dayFigures = MarketDayCalculator::calculate($this->output($from, $until), $this->prices($from, $until));
+            $dayFigures = MarketDayCalculator::calculate(
+                $this->output($place, $from, $until),
+                $this->prices($place, $from, $until),
+            );
             if (0 === $dayFigures->pricedQuarterHours) {
                 continue;
             }
@@ -67,10 +75,15 @@ final readonly class MarketDayUpdater
         }
 
         $computedAt = $now->format('Y-m-d H:i:s');
-        $this->connection->transactional(static function (Connection $connection) use ($figures, $computedAt): void {
+        $this->connection->transactional(static function (Connection $connection) use (
+            $figures,
+            $computedAt,
+            $placeId,
+        ): void {
             foreach ($figures as $date => $dayFigures) {
-                $connection->delete('market_day', ['date' => $date]);
+                $connection->delete('market_day', ['place_id' => $placeId, 'date' => $date]);
                 $connection->insert('market_day', [
+                    'place_id' => $placeId,
                     'date' => $date,
                     'energy_kwh' => $dayFigures->energyKwh,
                     'value_eur' => $dayFigures->valueEur,
@@ -86,10 +99,10 @@ final readonly class MarketDayUpdater
     /**
      * @return array<int, float>
      */
-    private function output(DateTimeImmutable $from, DateTimeImmutable $to): array
+    private function output(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $output = [];
-        foreach ($this->estimates->findBetween($from, $to) as $estimate) {
+        foreach ($this->estimates->findBetween($place, $from, $to) as $estimate) {
             $output[$estimate->timestamp->getTimestamp()] = $estimate->estimatedKw;
         }
 
@@ -99,10 +112,10 @@ final readonly class MarketDayUpdater
     /**
      * @return array<int, float|null>
      */
-    private function prices(DateTimeImmutable $from, DateTimeImmutable $to): array
+    private function prices(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $prices = [];
-        foreach ($this->signals->findBetween($from, $to) as $signal) {
+        foreach ($this->signals->findBetween($place, $from, $to) as $signal) {
             $prices[$signal->timestamp->getTimestamp()] = $signal->priceEurMwh;
         }
 

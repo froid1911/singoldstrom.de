@@ -36,7 +36,7 @@ final class SolarShareApiTest extends ApiTestCase
     private static function estimate(string $time, float $kw): void
     {
         $at = new DateTimeImmutable($time);
-        self::em()->persist(new GenerationEstimate($at, $kw, 0.0, 'test', $at));
+        self::em()->persist(new GenerationEstimate(self::defaultPlace(), $at, $kw, 0.0, 'test', $at));
         self::em()->flush();
     }
 

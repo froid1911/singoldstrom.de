@@ -1,0 +1,14 @@
+[
+ {
+  "plz": "10317",
+  "name": "Berlin",
+  "district": "Lichtenberg",
+  "state": "Berlin",
+  "latitude": 52.4979352,
+  "longitude": 13.4907325,
+  "municipalityKey": null,
+  "postalCodes": [
+   "10317"
+  ]
+ }
+]

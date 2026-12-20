@@ -6,6 +6,8 @@ namespace App\Grid;
 
 use App\Api\LocalTime;
 use App\Consumption\ConsumptionEstimator;
+use App\Entity\Place;
+use App\Place\PlaceResolver;
 use App\Repository\GenerationEstimateRepository;
 use App\Repository\GridMixRepository;
 use RuntimeException;
@@ -29,6 +31,7 @@ final readonly class SolarShareProvider
         private LocalTime $time,
         #[Autowire('%app.grid.mix_max_age_hours%')]
         private int $maxAgeHours,
+        private ?PlaceResolver $places = null,
     ) {}
 
     /**
@@ -36,8 +39,9 @@ final readonly class SolarShareProvider
      *
      * @return array{timestamp: ?string, city: ?array{share: float}, germany: ?array{share: float}, source: string}
      */
-    public function share(): array
+    public function share(?Place $place = null): array
     {
+        $place ??= $this->places?->defaultPlace();
         $none = ['timestamp' => null, 'city' => null, 'germany' => null, 'source' => self::SOURCE];
         $mix = $this->mixes->findLatest();
         if (
@@ -52,8 +56,11 @@ final readonly class SolarShareProvider
         }
 
         // Energy-Charts stamps the start of a step, estimate and consumption its end
+        if (null === $place) {
+            return $none;
+        }
         $end = $mix->timestamp->modify(sprintf('+%d seconds', self::STEP_SECONDS));
-        $estimate = $this->estimates->findBetween($end, $end->modify('+1 second'))[0] ?? null;
+        $estimate = $this->estimates->findBetween($place, $end, $end->modify('+1 second'))[0] ?? null;
         if (null === $estimate) {
             return $none;
         }

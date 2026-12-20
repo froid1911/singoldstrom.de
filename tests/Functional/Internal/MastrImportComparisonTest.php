@@ -6,9 +6,11 @@ namespace App\Tests\Functional\Internal;
 
 use App\Entity\ComparisonCapacity;
 use App\Entity\ImportRun;
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Enum\ImportStatus;
 use App\Import\MastrImporter;
+use App\Place\PlaceResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -44,7 +46,12 @@ final class MastrImportComparisonTest extends KernelTestCase
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
 
-        return $importer->import([...$payload, ...$extra]);
+        $places = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $places);
+        $place = $places->defaultPlace();
+        static::assertInstanceOf(Place::class, $place);
+
+        return $importer->import([...$payload, ...$extra], $place);
     }
 
     /**

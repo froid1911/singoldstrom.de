@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Entity;
 
 use App\Entity\HydroUnit;
+use App\Entity\Place;
 use App\Enum\UnitStatus;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -50,7 +51,15 @@ final class HydroUnitTest extends TestCase
         ?string $decommissioned,
         bool $expected,
     ): void {
-        $unit = new HydroUnit('SEE1', new DateTimeImmutable('2026-12-17 UTC'));
+        $place = new Place(
+            '86830',
+            'Schwabmünchen',
+            48.18,
+            10.76,
+            new DateTimeImmutable('2026-12-17 UTC'),
+            isDefault: true,
+        );
+        $unit = new HydroUnit('SEE1', new DateTimeImmutable('2026-12-17 UTC'), $place);
         new ReflectionProperty(HydroUnit::class, 'status')->setValue($unit, $status);
         new ReflectionProperty(HydroUnit::class, 'commissionedAt')->setValue(
             $unit,

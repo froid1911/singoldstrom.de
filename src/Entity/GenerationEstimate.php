@@ -14,7 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: GenerationEstimateRepository::class)]
 #[ORM\Table(name: 'generation_estimate')]
-#[ORM\UniqueConstraint(name: 'uniq_generation_estimate_timestamp', columns: ['timestamp'])]
+#[ORM\UniqueConstraint(name: 'uniq_generation_estimate_timestamp', columns: ['place_id', 'timestamp'])]
 class GenerationEstimate
 {
     #[ORM\Id]
@@ -23,6 +23,9 @@ class GenerationEstimate
     public private(set) ?int $id = null;
 
     public function __construct(
+        #[ORM\ManyToOne(targetEntity: Place::class)]
+        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        public private(set) Place $place,
         #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
         public private(set) DateTimeImmutable $timestamp,
         #[ORM\Column(type: Types::FLOAT)]

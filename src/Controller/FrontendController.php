@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Place\PlaceQuickPicks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -14,14 +16,20 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class FrontendController extends AbstractController
 {
+    public function __construct(
+        #[Autowire('%app.city.name%')]
+        private readonly string $defaultPlaceName,
+        private readonly PlaceQuickPicks $quickPicks,
+    ) {}
+
     private const array PAGES = [
         'home' => [
-            'title' => 'Singoldstrom – Sonnenstrom in Schwabmünchen',
-            'description' => 'Wie viel Sonnenstrom erzeugt Schwabmünchen gerade? Geschätzte PV-Leistung, Ausbau von Photovoltaik und Speichern sowie alle öffentlichen Ladesäulen.',
+            'title' => 'Singoldstrom – Sonnenstrom vor Ort',
+            'description' => 'Wie viel Sonnenstrom wird vor Ort gerade erzeugt? Geschätzte PV-Leistung, Ausbau von Photovoltaik und Speichern sowie alle öffentlichen Ladesäulen.',
         ],
         'charging' => [
             'title' => 'Ladesäulen – Singoldstrom',
-            'description' => 'Alle öffentlichen Ladesäulen im Umkreis von 5 km um Schwabmünchen: Karte, Liste, Ladeleistung und Steckertypen laut Ladesäulenregister der Bundesnetzagentur.',
+            'description' => 'Alle öffentlichen Ladesäulen im gewählten Ort oder Umkreis: Karte, Liste, Ladeleistung und Steckertypen laut Ladesäulenregister der Bundesnetzagentur.',
         ],
         'about' => [
             'title' => 'Über das Projekt – Singoldstrom',
@@ -29,7 +37,7 @@ final class FrontendController extends AbstractController
         ],
         'methodology' => [
             'title' => 'Methodik – Singoldstrom',
-            'description' => 'Wie Singoldstrom die PV-Erzeugung in Schwabmünchen schätzt: Datenquellen, Annahmen und Grenzen.',
+            'description' => 'Wie Singoldstrom die PV-Erzeugung im gewählten Ort schätzt: Datenquellen, Annahmen und Grenzen.',
         ],
         'imprint' => [
             'title' => 'Impressum – Singoldstrom',
@@ -37,7 +45,7 @@ final class FrontendController extends AbstractController
         ],
         'scenario' => [
             'title' => 'Gedankenspiel: mehr Sonne, mehr Speicher – Singoldstrom',
-            'description' => 'Wie viel ihres Strombedarfs könnte Schwabmünchen mit mehr Solaranlagen und Speichern decken?',
+            'description' => 'Wie viel ihres Strombedarfs könnte Ihr Ort mit mehr Solaranlagen und Speichern decken?',
         ],
         'my-unit' => [
             'title' => 'Meine Anlage fehlt? – Singoldstrom',
@@ -45,15 +53,15 @@ final class FrontendController extends AbstractController
         ],
         'records' => [
             'title' => 'Rekorde – Singoldstrom',
-            'description' => 'Sonnenstrom-Rekorde in Schwabmünchen: ertragsreichster Tag, höchste Leistung, längste grüne Phase.',
+            'description' => 'Sonnenstrom-Rekorde im gewählten Ort: ertragsreichster Tag, höchste Leistung, längste grüne Phase.',
         ],
         'plants' => [
             'title' => 'Anlagenkarte – Singoldstrom',
-            'description' => 'Große Solaranlagen, Wasserkraft, Biogas, Blockheizkraftwerke, Batteriespeicher und Ladesäulen in Schwabmünchen auf einer Karte.',
+            'description' => 'Große Solaranlagen, Wasserkraft, Biogas, Blockheizkraftwerke, Batteriespeicher und Ladesäulen im gewählten Ort auf einer Karte.',
         ],
         'review' => [
             'title' => 'Jahresrückblick – Singoldstrom',
-            'description' => 'Ein Jahr Sonnenstrom in Schwabmünchen: Erzeugung je Monat, Zubau, CO₂ und E-Auto-Anteil.',
+            'description' => 'Ein Jahr Sonnenstrom: Erzeugung je Monat, Zubau, CO₂ und E-Auto-Anteil.',
         ],
         'status' => [
             'title' => 'Status – Singoldstrom',
@@ -87,6 +95,10 @@ final class FrontendController extends AbstractController
             'title' => 'Datenschutz – Singoldstrom',
             'description' => 'Datenschutzerklärung von Singoldstrom: keine Cookies, kein Tracking.',
         ],
+        'not-found' => [
+            'title' => 'Seite nicht gefunden – Singoldstrom',
+            'description' => 'Diese Seite gibt es nicht.',
+        ],
     ];
 
     /** Views without header, footer, manifest and service worker; not indexed, theme from the address only */
@@ -111,17 +123,34 @@ final class FrontendController extends AbstractController
     #[Route('/kiosk', name: 'kiosk', methods: ['GET'])]
     #[Route('/rueckblick', name: 'review', methods: ['GET'])]
     #[Route('/rueckblick/{year}', name: 'review-year', requirements: ['year' => '\d{4}'], methods: ['GET'])]
+    #[Route(
+        '/{path}',
+        name: 'not-found',
+        requirements: ['path' => '(?!(?:api|tiles)(?:/|$)).+'],
+        priority: -100,
+        methods: ['GET'],
+    )]
     public function page(Request $request): Response
     {
         $name = (string) $request->attributes->get('_route');
-        $page = self::PAGES['review-year' === $name ? 'review' : $name] ?? self::PAGES['home'];
+        $notFound = 'not-found' === $name;
+        $page = $notFound
+            ? self::PAGES['not-found']
+            : self::PAGES['review-year' === $name ? 'review' : $name] ?? self::PAGES['home'];
 
         $response = $this->render('app.html.twig', [
             'title' => $page['title'],
             'description' => $page['description'],
             'canonical' => $request->getSchemeAndHttpHost() . $request->getPathInfo(),
+            'defaultPlaceName' => $this->defaultPlaceName,
+            'quickPicks' => $this->quickPicks->all(),
             'bare' => in_array($name, self::BARE, true),
         ]);
+        if ($notFound) {
+            $response->setStatusCode(Response::HTTP_NOT_FOUND);
+
+            return $response;
+        }
         $response->setPublic();
         $response->setMaxAge(300);
 

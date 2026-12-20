@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Daily;
 
 use App\Api\LocalTime;
+use App\Consumption\ConsumptionData;
 use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionResolver;
 use App\Entity\GenerationEstimate;
+use App\Entity\Place;
 use App\Estimation\IrradianceUpdater;
 use App\Repository\GenerationEstimateRepository;
 use DateTimeImmutable;
@@ -29,6 +32,7 @@ final readonly class DailyGenerationBuilder
     public function __construct(
         private GenerationEstimateRepository $estimates,
         private ConsumptionEstimator $consumption,
+        private ConsumptionResolver $consumptionResolver,
         private Connection $connection,
         private LocalTime $time,
         #[Autowire('%app.daily.recompute_days%')]
@@ -38,19 +42,24 @@ final readonly class DailyGenerationBuilder
     /**
      * @return DailyFigures|null the stored figures, null if the day has no estimates (any old row is removed)
      */
-    public function rebuild(DateTimeImmutable $localDay): ?DailyFigures
+    public function rebuild(Place $place, DateTimeImmutable $localDay): ?DailyFigures
     {
+        $placeId = $place->id;
+        if (null === $placeId) {
+            throw new RuntimeException('Place must be saved before rebuilding daily generation.');
+        }
         $day = $localDay->setTimezone($this->time->zone)->setTime(0, 0);
         [$from, $to] = $this->time->dayRange($day);
         // A quarter hour has begun once its end is at most 15 minutes after now
         $until = $this->time->now()->modify('+15 minutes');
+        $consumption = $this->consumptionResolver->resolve($place);
         $quarters = [];
         if ($day <= $this->time->today()) {
-            foreach ($this->estimates->findBetween($from, $to) as $estimate) {
+            foreach ($this->estimates->findBetween($place, $from, $to) as $estimate) {
                 if ($estimate->timestamp > $until) {
                     break;
                 }
-                $quarters[] = $this->quarter($estimate);
+                $quarters[] = $this->quarter($estimate, $consumption);
             }
         }
 
@@ -61,12 +70,14 @@ final readonly class DailyGenerationBuilder
             $figures,
             $date,
             $updatedAt,
+            $placeId,
         ): void {
-            $connection->delete('daily_generation', ['day' => $date]);
+            $connection->delete('daily_generation', ['place_id' => $placeId, 'day' => $date]);
             if (null === $figures) {
                 return;
             }
             $connection->insert('daily_generation', [
+                'place_id' => $placeId,
                 'day' => $date,
                 'energy_kwh' => $figures->energyKwh,
                 'peak_kw' => $figures->peakKw,
@@ -95,11 +106,11 @@ final readonly class DailyGenerationBuilder
     /**
      * @return int number of days that have a row afterwards
      */
-    public function rebuildRange(DateTimeImmutable $from, DateTimeImmutable $to): int
+    public function rebuildRange(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         $count = 0;
         for ($day = $from; $day <= $to; $day = $day->modify('+1 day')) {
-            if (null === $this->rebuild($day)) {
+            if (null === $this->rebuild($place, $day)) {
                 continue;
             }
             ++$count;
@@ -113,11 +124,11 @@ final readonly class DailyGenerationBuilder
      *
      * @return string suffix for the run message
      */
-    public function updateRecent(): string
+    public function updateRecent(Place $place): string
     {
         $today = $this->time->today();
         try {
-            $this->rebuildRange($today->modify(sprintf('-%d days', $this->recomputeDays)), $today);
+            $this->rebuildRange($place, $today->modify(sprintf('-%d days', $this->recomputeDays)), $today);
         } catch (DbalException|RuntimeException $exception) {
             return 'daily figures failed: ' . $exception->getMessage();
         }
@@ -126,14 +137,18 @@ final readonly class DailyGenerationBuilder
     }
 
     /**
+     * @param ConsumptionData|null $consumption
+     *
      * @return array{timestamp: int, kw: float, consumptionKw: float, satellite: bool}
      */
-    private function quarter(GenerationEstimate $estimate): array
+    private function quarter(GenerationEstimate $estimate, ?ConsumptionData $consumption): array
     {
         return [
             'timestamp' => $estimate->timestamp->getTimestamp(),
             'kw' => $estimate->estimatedKw,
-            'consumptionKw' => $this->consumption->kw($estimate->timestamp),
+            'consumptionKw' => null === $consumption
+                ? $this->consumption->kw($estimate->timestamp)
+                : $this->consumption->kwFor($consumption, $estimate->timestamp),
             'satellite' => IrradianceUpdater::SOURCE_SATELLITE === $estimate->source,
         ];
     }

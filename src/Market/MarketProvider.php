@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Market;
 
+use App\Api\Dto\MarketDto;
 use App\Api\LocalTime;
 use App\Entity\MarketDay;
+use App\Entity\Place;
 use App\Repository\MarketDayRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -23,10 +25,7 @@ final readonly class MarketProvider
         private float $minPricedShare,
     ) {}
 
-    /**
-     * @return array{today: ?array<string, mixed>, days: list<array<string, mixed>>, months: list<array<string, mixed>>, updatedAt: ?string, attribution: string}
-     */
-    public function market(): array
+    public function market(Place $place): MarketDto
     {
         $today = $this->time->today();
         $monthStart = $today->modify('first day of this month');
@@ -36,7 +35,7 @@ final readonly class MarketProvider
         $days = [];
         /** @var array<string, array{month: string, energyKwh: float, valueEur: float, negativeQuarterHours: int, negativeEnergyKwh: float, days: int}> $months */
         $months = [];
-        foreach ($this->days->findFrom($monthStart->modify('-11 months')) as $day) {
+        foreach ($this->days->findFrom($place, $monthStart->modify('-11 months')) as $day) {
             $key = $day->date->format('Y-m-d');
             $entry = $this->day($day, $key < $todayKey);
             if ($key === $todayKey) {
@@ -62,9 +61,9 @@ final readonly class MarketProvider
             ++$months[$month]['days'];
         }
 
-        $latest = $this->days->findLatestComputedAt();
+        $latest = $this->days->findLatestComputedAt($place);
 
-        return [
+        return MarketDto::fromArray([
             'today' => $todayEntry,
             'days' => $days,
             'months' => array_values(array_map(static fn(array $month): array => [
@@ -77,7 +76,7 @@ final readonly class MarketProvider
             ], $months)),
             'updatedAt' => null === $latest ? null : $this->time->format($latest),
             'attribution' => self::ATTRIBUTION,
-        ];
+        ]);
     }
 
     /**

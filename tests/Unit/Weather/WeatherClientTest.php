@@ -29,7 +29,7 @@ final class WeatherClientTest extends TestCase
             ]);
         });
 
-        $values = new WeatherClient($client, 48.18, 10.76)->forecast();
+        $values = new WeatherClient($client)->forecast(48.18, 10.76);
 
         static::assertStringStartsWith(WeatherClient::FORECAST, $requested);
         static::assertStringContainsString('hourly=temperature_2m', $requested);
@@ -51,7 +51,9 @@ final class WeatherClientTest extends TestCase
             return new JsonMockResponse(['hourly' => ['time' => ['2025-01-01T00:00'], 'temperature_2m' => [-3]]]);
         });
 
-        $values = new WeatherClient($client, 48.18, 10.76)->archive(
+        $values = new WeatherClient($client)->archive(
+            48.18,
+            10.76,
             new DateTimeImmutable('2025-01-01 UTC'),
             new DateTimeImmutable('2026-12-11 UTC'),
         );
@@ -66,6 +68,6 @@ final class WeatherClientTest extends TestCase
     {
         $this->expectException(RuntimeException::class);
 
-        new WeatherClient(new MockHttpClient(new JsonMockResponse(['hourly' => []])), 48.18, 10.76)->forecast();
+        new WeatherClient(new MockHttpClient(new JsonMockResponse(['hourly' => []])))->forecast(48.18, 10.76);
     }
 }

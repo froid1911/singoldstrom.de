@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Place;
 use App\Entity\WeatherHour;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -12,7 +13,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * Hourly temperatures, read and written through DBAL (one row per hour, UTC).
+ * Hourly temperatures, read and written through DBAL (one row per hour and place, UTC).
  *
  * @extends ServiceEntityRepository<WeatherHour>
  */
@@ -34,14 +35,15 @@ class WeatherHourRepository extends ServiceEntityRepository
      *
      * @return int rows written
      */
-    public function upsert(array $temperatures, string $source, DateTimeImmutable $now): int
+    public function upsert(Place $place, array $temperatures, string $source, DateTimeImmutable $now): int
     {
-        if ([] === $temperatures) {
+        if ([] === $temperatures || null === $place->id) {
             return 0;
         }
         $connection = $this->getEntityManager()->getConnection();
         $existing = [];
-        foreach ($connection->fetchAllKeyValue('SELECT hour, source FROM weather_hour WHERE hour BETWEEN ? AND ?', [
+        foreach ($connection->fetchAllKeyValue('SELECT hour, source FROM weather_hour WHERE place_id = ? AND hour BETWEEN ? AND ?', [
+            $place->id,
             gmdate(self::FORMAT, min(array_keys($temperatures))),
             gmdate(self::FORMAT, max(array_keys($temperatures))),
         ]) as $hour => $rowSource) {
@@ -50,6 +52,7 @@ class WeatherHourRepository extends ServiceEntityRepository
         $updated = $now->setTimezone(new DateTimeZone('UTC'))->format(self::FORMAT);
 
         return $connection->transactional(static function (Connection $connection) use (
+            $place,
             $temperatures,
             $source,
             $existing,
@@ -65,10 +68,10 @@ class WeatherHourRepository extends ServiceEntityRepository
                 $row = ['temperature_c' => $celsius, 'source' => $source, 'updated_at' => $updated];
                 ++$written;
                 if (null === $current) {
-                    $connection->insert('weather_hour', ['hour' => $hour, ...$row]);
+                    $connection->insert('weather_hour', ['place_id' => $place->id, 'hour' => $hour, ...$row]);
                     continue;
                 }
-                $connection->update('weather_hour', $row, ['hour' => $hour]);
+                $connection->update('weather_hour', $row, ['place_id' => $place->id, 'hour' => $hour]);
             }
 
             return $written;
@@ -78,13 +81,14 @@ class WeatherHourRepository extends ServiceEntityRepository
     /**
      * @return array<int, float> unix timestamp => °C for hours in [from, to)
      */
-    public function temperatures(DateTimeImmutable $fromUtc, DateTimeImmutable $toUtc): array
+    public function temperatures(Place $place, DateTimeImmutable $fromUtc, DateTimeImmutable $toUtc): array
     {
         $utc = new DateTimeZone('UTC');
         $rows = $this
             ->getEntityManager()
             ->getConnection()
-            ->fetchAllKeyValue('SELECT hour, temperature_c FROM weather_hour WHERE hour >= ? AND hour < ? ORDER BY hour', [
+            ->fetchAllKeyValue('SELECT hour, temperature_c FROM weather_hour WHERE place_id = ? AND hour >= ? AND hour < ? ORDER BY hour', [
+                $place->id,
                 $fromUtc->setTimezone($utc)->format(self::FORMAT),
                 $toUtc->setTimezone($utc)->format(self::FORMAT),
             ]);
@@ -99,9 +103,12 @@ class WeatherHourRepository extends ServiceEntityRepository
         return $result;
     }
 
-    public function earliestHour(): ?DateTimeImmutable
+    public function earliestHour(Place $place): ?DateTimeImmutable
     {
-        $value = $this->getEntityManager()->getConnection()->fetchOne('SELECT MIN(hour) FROM weather_hour');
+        $value = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchOne('SELECT MIN(hour) FROM weather_hour WHERE place_id = ?', [$place->id]);
 
         return is_string($value) ? new DateTimeImmutable($value, new DateTimeZone('UTC')) : null;
     }

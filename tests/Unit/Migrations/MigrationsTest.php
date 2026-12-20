@@ -27,10 +27,15 @@ final class MigrationsTest extends TestCase
         yield 'hydro unit' => ['CREATE TABLE hydro_unit'];
         yield 'operator type' => ['ALTER TABLE pv_unit ADD operator_organisation'];
         yield 'storage coordinates' => ['ALTER TABLE storage_unit ADD latitude'];
+        yield 'places' => ['CREATE TABLE place ('];
+        yield 'place aggregates' => ['CREATE TABLE place_aggregate'];
+        yield 'national charging stations' => ['CREATE TABLE national_charging_station'];
+        yield 'region aggregates' => ['CREATE TABLE region_aggregate'];
         yield 'grid mix' => ['CREATE TABLE grid_mix'];
         yield 'generation unit' => ['CREATE TABLE generation_unit'];
         yield 'river flow' => ['CREATE TABLE river_flow'];
         yield 'generation unit fuel' => ['ALTER TABLE generation_unit ADD fuel'];
+        yield 'generation unit place' => ['ALTER TABLE generation_unit DROP INDEX uniq_generation_unit_mastr_number'];
         yield 'grid forecast' => ['CREATE TABLE grid_forecast'];
         yield 'comparison capacity' => ['CREATE TABLE comparison_capacity'];
     }

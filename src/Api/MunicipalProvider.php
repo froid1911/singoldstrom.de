@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\MunicipalDto;
 use App\Energy\CarrierClassifier;
 use App\Entity\GenerationUnit;
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Repository\GenerationUnitRepository;
 use App\Repository\PvUnitRepository;
@@ -29,10 +31,7 @@ final readonly class MunicipalProvider
         private float $fallbackYield,
     ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function municipal(): array
+    public function municipal(Place $place): MunicipalDto
     {
         $reference = $this->reference->load();
         $yield = $this->reference->specificYield() ?? $this->fallbackYield;
@@ -42,7 +41,7 @@ final readonly class MunicipalProvider
             'kwp' => round($unit->grossKwp, 1),
             'commissionedYear' => null === $unit->commissionedAt ? null : (int) $unit->commissionedAt->format('Y'),
             'estimatedAnnualKwh' => round($unit->grossKwp * $yield, -1),
-        ], $this->pvUnits->findMunicipalOperating());
+        ], $this->pvUnits->findMunicipalOperating($place));
 
         $generation = array_map(fn(GenerationUnit $unit): array => [
             'name' => self::displayName($unit->municipalName, $unit->mastrNumber),
@@ -50,9 +49,9 @@ final readonly class MunicipalProvider
             'commissionedYear' => null === $unit->commissionedAt ? null : (int) $unit->commissionedAt->format('Y'),
             'fuel' => $unit->fuelLabel(),
             'renewable' => $this->classifier->renewable($unit->carrier),
-        ], $this->generationUnits->findMunicipalOperating());
+        ], $this->generationUnits->findMunicipalOperating($place));
 
-        return [
+        return MunicipalDto::fromArray([
             'units' => $units,
             'generationUnits' => $generation,
             'totals' => [
@@ -62,7 +61,7 @@ final readonly class MunicipalProvider
             ],
             'specificYieldKwhPerKwp' => round($yield),
             'specificYieldSource' => null === $reference ? 'config' : 'reference-' . $reference['year'],
-        ];
+        ]);
     }
 
     /** Register name if it says something; empty names, bare numbers and unit numbers become null */

@@ -7,6 +7,8 @@ namespace App\Hydro;
 use App\Api\Co2Factor;
 use App\Consumption\ConsumptionEstimator;
 use App\Entity\HydroUnit;
+use App\Entity\Place;
+use App\Place\PlaceResolver;
 use App\Repository\HydroUnitRepository;
 use DateTimeImmutable;
 
@@ -24,14 +26,16 @@ final readonly class HydroProvider
         private HydroConfig $config,
         private ConsumptionEstimator $consumption,
         private Co2Factor $co2,
+        private ?PlaceResolver $places = null,
     ) {}
 
     /**
      * @return array{units: int, capacityKw: float, annualMwh: float, consumptionShare: ?float, co2Tonnes: ?float, assumptions: array{fullLoadHours: int, source: string}}
      */
-    public function hydro(): array
+    public function hydro(?Place $place = null): array
     {
-        $units = $this->hydroUnits->findOperating();
+        $place ??= $this->places?->defaultPlace();
+        $units = $this->hydroUnits->findOperating($place);
         $annualMwh = $this->annualMwh($units);
         $consumption = $this->consumption->annualMwh();
         $tonnes = $this->co2->tonnes($annualMwh * 1000);
@@ -63,9 +67,9 @@ final readonly class HydroProvider
      *
      * @return array{units: int, capacityKw: float, annualMwh: float, fullLoadHours: int}|null null without units
      */
-    public function onDay(DateTimeImmutable $day): ?array
+    public function onDay(DateTimeImmutable $day, ?Place $place = null): ?array
     {
-        $units = $this->hydroUnits->findOperatingOn($day);
+        $units = $this->hydroUnits->findOperatingOn($day, $place);
         if ([] === $units) {
             return null;
         }
@@ -76,9 +80,9 @@ final readonly class HydroProvider
     /**
      * The annual yield of today's units spread evenly over the year (scenario: constant band), in kW.
      */
-    public function meanKw(): float
+    public function meanKw(?Place $place = null): float
     {
-        return round(($this->annualMwh($this->hydroUnits->findOperating()) * 1000) / self::HOURS_PER_YEAR, 1);
+        return round(($this->annualMwh($this->hydroUnits->findOperating($place)) * 1000) / self::HOURS_PER_YEAR, 1);
     }
 
     /**

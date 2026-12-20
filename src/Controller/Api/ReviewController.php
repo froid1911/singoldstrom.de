@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Place\PlaceRequest;
 use App\Review\ReviewProvider;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -16,6 +18,7 @@ final readonly class ReviewController
 {
     public function __construct(
         private ReviewProvider $reviews,
+        private PlaceRequest $placeRequest,
     ) {}
 
     private static function json(mixed $data, int $status = 200): JsonResponse
@@ -28,16 +31,26 @@ final readonly class ReviewController
 
     #[Route('/api/review', name: 'api_review_years', methods: ['GET'])]
     #[Cache(maxage: 3600, public: true)]
-    public function years(): JsonResponse
+    public function years(Request $request): JsonResponse
     {
-        return self::json(['years' => $this->reviews->years()]);
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        return self::json($this->reviews->years($place));
     }
 
     #[Route('/api/review/{year}', name: 'api_review', requirements: ['year' => '\d{4}'], methods: ['GET'])]
     #[Cache(maxage: 3600, public: true)]
-    public function review(int $year): JsonResponse
+    public function review(Request $request, int $year): JsonResponse
     {
-        $review = $this->reviews->review($year);
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        $review = $this->reviews->review($place, $year);
 
         return (
             null === $review

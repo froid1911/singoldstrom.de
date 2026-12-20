@@ -6,6 +6,7 @@ namespace App\Import;
 
 use App\Energy\CarrierClassifier;
 use App\Entity\GenerationUnit;
+use App\Entity\Place;
 use App\Enum\EnergyClass;
 use App\Mastr\GenerationUnitRecord;
 use App\Mastr\InvalidRecordException;
@@ -62,7 +63,7 @@ final readonly class GenerationUnitImporter
     /**
      * @param list<GenerationUnitRecord>|null $records
      */
-    public function store(?array $records): void
+    public function store(?array $records, Place $place): void
     {
         if (null === $records) {
             return;
@@ -76,15 +77,19 @@ final readonly class GenerationUnitImporter
             }
         }
         $now = $this->clock->now();
-        $this->entityManager->wrapInTransaction(function () use ($records, $now): void {
+        $this->entityManager->wrapInTransaction(function () use ($records, $now, $place): void {
             $this->synchronizer->sync(
-                $this->units->findAllIndexedByNumber(),
+                $this->units->findAllIndexedByNumber($place),
                 array_column(
                     array_map(static fn(GenerationUnitRecord $r): array => [$r->mastrNumber, $r], $records),
                     1,
                     0,
                 ),
-                static fn(GenerationUnitRecord $record): GenerationUnit => GenerationUnit::fromRecord($record, $now),
+                static fn(GenerationUnitRecord $record): GenerationUnit => GenerationUnit::fromRecord(
+                    $record,
+                    $now,
+                    $place,
+                ),
                 static function (GenerationUnit $unit, GenerationUnitRecord $record) use ($now): void {
                     $unit->apply($record, $now);
                 },

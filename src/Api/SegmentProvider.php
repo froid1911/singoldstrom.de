@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\SegmentsDto;
+use App\Entity\Place;
 use App\Enum\PvLocation;
 use App\Enum\PvUsage;
 use App\Repository\PvUnitRepository;
@@ -16,18 +18,16 @@ final readonly class SegmentProvider
 {
     public function __construct(
         private PvUnitRepository $pvUnits,
+        private PlaceFleet $fleet,
     ) {}
 
-    /**
-     * @return array{
-     *     totalKwp: float,
-     *     usage: list<array{key: string, kwp: float, units: int, share: float}>,
-     *     location: list<array{key: string, kwp: float, units: int, share: float}>
-     * }
-     */
-    public function segments(): array
+    public function segments(Place $place): SegmentsDto
     {
-        $units = $this->pvUnits->findOperating();
+        $aggregate = $this->fleet->aggregate($place);
+        if (null !== $aggregate) {
+            return SegmentsDto::fromArray(self::fromAggregate($aggregate));
+        }
+        $units = $this->pvUnits->findOperating($place);
         $total = array_sum(array_map(static fn($unit): float => $unit->grossKwp, $units));
 
         $usage = [];
@@ -36,6 +36,37 @@ final readonly class SegmentProvider
             $usage[$unit->usage->value] = self::add($usage[$unit->usage->value] ?? null, $unit->grossKwp);
             $location[$unit->location->value] = self::add($location[$unit->location->value] ?? null, $unit->grossKwp);
         }
+
+        return SegmentsDto::fromArray([
+            'totalKwp' => round($total, 1),
+            'usage' => self::rows(
+                $usage,
+                array_map(static fn(PvUsage $case): string => $case->value, PvUsage::cases()),
+                $total,
+            ),
+            'location' => self::rows(
+                $location,
+                array_map(static fn(PvLocation $case): string => $case->value, PvLocation::cases()),
+                $total,
+            ),
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $aggregate
+     *
+     * @return array{
+     *     totalKwp: float,
+     *     usage: list<array{key: string, kwp: float, units: int, share: float}>,
+     *     location: list<array{key: string, kwp: float, units: int, share: float}>
+     * }
+     */
+    private static function fromAggregate(array $aggregate): array
+    {
+        $pv = Aggregate::section($aggregate, 'pv');
+        $total = Aggregate::float(Aggregate::section($pv, 'operating'), 'kwp');
+        $usage = self::buckets(Aggregate::section($pv, 'usage'));
+        $location = self::buckets(Aggregate::section($pv, 'location'));
 
         return [
             'totalKwp' => round($total, 1),
@@ -50,6 +81,22 @@ final readonly class SegmentProvider
                 $total,
             ),
         ];
+    }
+
+    /**
+     * @param array<array-key, mixed> $buckets
+     *
+     * @return array<string, array{kwp: float, units: int}>
+     */
+    private static function buckets(array $buckets): array
+    {
+        $rows = [];
+        foreach (array_keys($buckets) as $key) {
+            $row = Aggregate::section($buckets, (string) $key);
+            $rows[(string) $key] = ['kwp' => Aggregate::float($row, 'kwp'), 'units' => Aggregate::int($row, 'units')];
+        }
+
+        return $rows;
     }
 
     /**

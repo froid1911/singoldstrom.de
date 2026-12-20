@@ -1,0 +1,5 @@
+parameters:
+    # Wasserkraft: installierte Leistung und erwarteter Jahresertrag (Leistung × Volllaststunden).
+    # Volllaststunden aus dem Energienutzungsplan: 21.361 MWh/a ÷ 5.170 kW (Entscheidung des Betreibers, 20.12.2026)
+    app.hydro.full_load_hours: 4132
+    app.hydro.full_load_hours_source: 'Energienutzungsplan (bifa, 27.03.2025), Tabelle 29: 21.361 MWh/a bei 5.170 kW'

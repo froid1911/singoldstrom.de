@@ -22,6 +22,8 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
+    App\Place\PlzGeocoder: '@App\Place\NominatimPlzGeocoder'
+
 when@test:
     services:
         _defaults:
@@ -54,9 +56,38 @@ when@test:
             public: true
         App\EvShare\EvShareUpdater:
             public: true
+        App\Consumption\BerlinWfsClient:
+            public: true
+        App\Consumption\KometClient:
+            public: true
+        App\Consumption\RlpConsumptionClient:
+            public: true
+        App\Consumption\FrankfurtConsumptionClient:
+            public: true
+        App\Consumption\WuerzburgConsumptionClient:
+            public: true
+        App\Consumption\StuttgartConsumptionClient:
+            public: true
+        App\Consumption\HamburgEnergyBalanceClient:
+            public: true
+        App\Consumption\ConsumptionResolver:
+            public: true
+        App\Consumption\ConsumptionSourceRegistry:
+            public: true
+        App\Place\PlaceMunicipalityResolver:
+            public: true
         App\Monitoring\AdminNotifier:
             public: true
         App\Monitoring\DataHealth:
+            public: true
+        App\Place\NominatimPlzGeocoder:
+            public: true
+        App\Place\PlzGeocoder:
+            alias: App\Place\NominatimPlzGeocoder
+            public: true
+        App\Place\PlaceResolver:
+            public: true
+        App\Place\PlaceRequest:
             public: true
         cache.monitoring:
             public: true

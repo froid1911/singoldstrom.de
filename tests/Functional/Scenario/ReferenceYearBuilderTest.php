@@ -58,11 +58,8 @@ final class ReferenceYearBuilderTest extends EstimationTestCase
                 'global_tilted_irradiance' => array_fill(0, count($times), $gti),
             ]]);
         });
+        static::getContainer()->set(ArchiveIrradianceClient::class, new ArchiveIrradianceClient($client));
         static::getContainer()->set(ArchiveWindClient::class, new ArchiveWindClient($client, 48.1789, 10.7578));
-        static::getContainer()->set(
-            ArchiveIrradianceClient::class,
-            new ArchiveIrradianceClient($client, 48.1789, 10.7578),
-        );
     }
 
     private static function builder(): ReferenceYearBuilder
@@ -91,6 +88,18 @@ final class ReferenceYearBuilderTest extends EstimationTestCase
         static::assertEqualsWithDelta(76_500_000, array_sum($data['consumptionKw']), 76_500);
         static::assertSame(780.8, $data['fleetKwpAtBuild']);
         static::assertStringContainsString('Open-Meteo', $data['source']);
+    }
+
+    public function testScalesConsumptionToGivenAnnualMwh(): void
+    {
+        static::bootKernel();
+        self::importMastrFixture();
+        self::mockArchive(500.0);
+
+        $data = self::builder()->build(2025, self::defaultPlace(), 1000.0);
+
+        static::assertEqualsWithDelta(1_000_000, array_sum($data['consumptionKw']), 1000);
+        static::assertCount(8760, $data['pvPerKwp']);
     }
 
     public function testBuildsHourlyWindYieldPerKw(): void

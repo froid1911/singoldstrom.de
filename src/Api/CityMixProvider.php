@@ -7,6 +7,7 @@ namespace App\Api;
 use App\Energy\CarrierClassifier;
 use App\Entity\GenerationUnit;
 use App\Entity\HydroUnit;
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Enum\EnergyCarrier;
 use App\Enum\ImportType;
@@ -54,89 +55,13 @@ final readonly class CityMixProvider
     /**
      * @return array{totalKw: float, renewableKw: float, renewableShare: ?float, groups: list<Group>, solarNowKw: ?float, solarNowShareOfCapacity: ?float, minGroup: int, asOf: ?string}
      */
-    public function mix(): array
+    public function mix(Place $place): array
     {
-        $wind = [];
-        $renewableChp = [];
-        $fossilChp = [];
-        foreach ($this->generationUnits->findOperating() as $unit) {
-            if (!$this->classifier->renewable($unit->carrier)) {
-                // Fossil and unknown carriers alike: unknown never counts as renewable
-                $fossilChp[] = $unit;
-            } elseif (EnergyCarrier::Wind === $unit->carrier) {
-                $wind[] = $unit;
-            } else {
-                $renewableChp[] = $unit;
-            }
-        }
-        $netKw = static fn(GenerationUnit $unit): float => $unit->netKw;
-        $shown = $this->shownOnMap();
-
-        /** @var list<array{string, string, bool, list<float>, int, ?list<GenerationUnit>}> $kinds */
-        $kinds = [
-            [
-                'solar',
-                'Sonne',
-                true,
-                array_map(static fn(PvUnit $unit): float => $unit->grossKwp, $this->pvUnits->findOperating()),
-                0,
-                null,
-            ],
-            [
-                'hydro',
-                'Wasserkraft',
-                true,
-                array_map(static fn(HydroUnit $unit): float => $unit->netKw, $this->hydroUnits->findOperating()),
-                0,
-                null,
-            ],
-            ['wind', 'Wind', true, array_map($netKw, $wind), $shown[PlantKind::Wind->value], null],
-            [
-                self::RENEWABLE_CHP,
-                'Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas)',
-                true,
-                array_map($netKw, $renewableChp),
-                $shown[PlantKind::Biomass->value],
-                $renewableChp,
-            ],
-            [
-                self::FOSSIL_CHP,
-                'Kraft-Wärme-Kopplung (Erdgas)',
-                false,
-                array_map($netKw, $fossilChp),
-                $shown[PlantKind::Thermal->value],
-                $fossilChp,
-            ],
-        ];
-
-        $totalKw = 0.0;
-        $renewableKw = 0.0;
-        foreach ($kinds as [, , $renewable, $capacities, $onMap]) {
-            $kw = $this->counts($capacities, $onMap) ? array_sum($capacities) : 0.0;
-            $totalKw += $kw;
-            $renewableKw += $renewable ? $kw : 0.0;
-        }
-
-        $groups = [];
-        foreach ($kinds as [$key, $label, $renewable, $capacities, $onMap, $units]) {
-            if ([] === $capacities) {
-                continue;
-            }
-            $kw = $this->counts($capacities, $onMap) ? array_sum($capacities) : null;
-            $group = [
-                'key' => $key,
-                'label' => $label,
-                'renewable' => $renewable,
-                'units' => count($capacities),
-                'kw' => null === $kw ? null : round($kw, 1),
-                'share' => null === $kw || $totalKw <= 0.0 ? null : round($kw / $totalKw, 3),
-            ];
-            $groups[] = null === $units ? $group : [...$group, 'fuels' => self::fuels($units)];
-        }
-
+        $kinds = $this->kinds($place, $this->classifyUnits($place));
+        ['totalKw' => $totalKw, 'renewableKw' => $renewableKw, 'groups' => $groups] = $this->aggregateKinds($kinds);
         $solarKw = array_sum($kinds[0][3]);
-        $solarNowKw = $this->estimates->findLatestUntil($this->time->now())?->estimatedKw;
-        $run = $this->importRuns->findLatestSuccessful(ImportType::Mastr);
+        $solarNowKw = $this->estimates->findLatestUntil($place, $this->time->now())?->estimatedKw;
+        $run = $this->importRuns->findLatestSuccessful(ImportType::MASTR, $place);
 
         return [
             'totalKw' => round($totalKw, 1),
@@ -149,6 +74,106 @@ final readonly class CityMixProvider
             'minGroup' => $this->minGroup,
             'asOf' => null === $run ? null : $this->time->format($run->finishedAt ?? $run->startedAt),
         ];
+    }
+
+    /**
+     * @return array{wind: list<GenerationUnit>, renewableChp: list<GenerationUnit>, fossilChp: list<GenerationUnit>}
+     */
+    private function classifyUnits(Place $place): array
+    {
+        $classified = ['wind' => [], 'renewableChp' => [], 'fossilChp' => []];
+        foreach ($this->generationUnits->findOperating($place) as $unit) {
+            if (!$this->classifier->renewable($unit->carrier)) {
+                // Fossil and unknown carriers alike: unknown never counts as renewable
+                $classified['fossilChp'][] = $unit;
+            } elseif (EnergyCarrier::Wind === $unit->carrier) {
+                $classified['wind'][] = $unit;
+            } else {
+                $classified['renewableChp'][] = $unit;
+            }
+        }
+
+        return $classified;
+    }
+
+    /**
+     * @param array{wind: list<GenerationUnit>, renewableChp: list<GenerationUnit>, fossilChp: list<GenerationUnit>} $classified
+     *
+     * @return list<array{string, string, bool, list<float>, int, ?list<GenerationUnit>}>
+     */
+    private function kinds(Place $place, array $classified): array
+    {
+        $netKw = static fn(GenerationUnit $unit): float => $unit->netKw;
+        $shown = $this->shownOnMap($place);
+
+        return [
+            [
+                'solar',
+                'Sonne',
+                true,
+                array_map(static fn(PvUnit $unit): float => $unit->grossKwp, $this->pvUnits->findOperating($place)),
+                0,
+                null,
+            ],
+            [
+                'hydro',
+                'Wasserkraft',
+                true,
+                array_map(static fn(HydroUnit $unit): float => $unit->netKw, $this->hydroUnits->findOperating($place)),
+                0,
+                null,
+            ],
+            ['wind', 'Wind', true, array_map($netKw, $classified['wind']), $shown[PlantKind::Wind->value], null],
+            [
+                self::RENEWABLE_CHP,
+                'Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas)',
+                true,
+                array_map($netKw, $classified['renewableChp']),
+                $shown[PlantKind::Biomass->value],
+                $classified['renewableChp'],
+            ],
+            [
+                self::FOSSIL_CHP,
+                'Kraft-Wärme-Kopplung (Erdgas)',
+                false,
+                array_map($netKw, $classified['fossilChp']),
+                $shown[PlantKind::Thermal->value],
+                $classified['fossilChp'],
+            ],
+        ];
+    }
+
+    /**
+     * @param list<array{string, string, bool, list<float>, int, ?list<GenerationUnit>}> $kinds
+     *
+     * @return array{totalKw: float, renewableKw: float, groups: list<Group>}
+     */
+    private function aggregateKinds(array $kinds): array
+    {
+        $totalKw = 0.0;
+        $renewableKw = 0.0;
+        foreach ($kinds as [, , $renewable, $capacities, $onMap]) {
+            $kw = $this->counts($capacities, $onMap) ? array_sum($capacities) : 0.0;
+            $totalKw += $kw;
+            $renewableKw += $renewable ? $kw : 0.0;
+        }
+        $groups = [];
+        foreach ($kinds as [$key, $label, $renewable, $capacities, $onMap, $units]) {
+            if ([] !== $capacities) {
+                $kw = $this->counts($capacities, $onMap) ? array_sum($capacities) : null;
+                $group = [
+                    'key' => $key,
+                    'label' => $label,
+                    'renewable' => $renewable,
+                    'units' => count($capacities),
+                    'kw' => null === $kw ? null : round($kw, 1),
+                    'share' => null === $kw || $totalKw <= 0.0 ? null : round($kw / $totalKw, 3),
+                ];
+                $groups[] = null === $units ? $group : [...$group, 'fuels' => self::fuels($units)];
+            }
+        }
+
+        return ['totalKw' => $totalKw, 'renewableKw' => $renewableKw, 'groups' => $groups];
     }
 
     /**
@@ -170,10 +195,10 @@ final readonly class CityMixProvider
      *
      * @return array<string, int>
      */
-    private function shownOnMap(): array
+    private function shownOnMap(Place $place): array
     {
         $shown = [PlantKind::Wind->value => 0, PlantKind::Biomass->value => 0, PlantKind::Thermal->value => 0];
-        foreach ($this->plants->points() as $plant) {
+        foreach ($this->plants->points($place) as $plant) {
             if (array_key_exists($plant['kind']->value, $shown)) {
                 $shown[$plant['kind']->value]++;
             }

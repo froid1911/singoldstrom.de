@@ -63,7 +63,7 @@ final readonly class ScenarioBuildReferenceCommand
             ['Yield' => number_format(array_sum($data['pvPerKwp']), 0, ',', '.') . ' kWh/kWp'],
             ['Consumption' => number_format(array_sum($data['consumptionKw']) / 1000, 0, ',', '.') . ' MWh'],
             [
-                'Wind' => isset($data['wind'])
+                'Wind' => null !== ($data['wind'] ?? null)
                     ? sprintf(
                         '%s Volllaststunden, %d Stunden ohne Wert',
                         number_format($data['wind']['fullLoadHours'], 0, ',', '.'),

@@ -4,30 +4,28 @@ declare(strict_types=1);
 
 namespace App\Controller\Internal;
 
-use App\Entity\ImportRun;
+use App\Cron\ConsumptionWarmupJob;
+use App\Cron\CronRunResult;
+use App\Cron\EvShareCronJob;
+use App\Cron\IrradianceCronJob;
 use App\Enum\ImportStatus;
-use App\Estimation\IrradianceUpdater;
-use App\EvShare\EvShareUpdater;
 use App\Grid\ForecastUpdater;
 use App\Grid\PowerMixUpdater;
-use App\Review\ReferenceYearUpdater;
-use App\Weather\WeatherUpdater;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
 use Throwable;
 
 /**
- * Called by all-inkl cronjobs (token as query parameter): irradiance every 15 minutes (the heat pump weather rides
- * along hourly, in January also last year's reference file), electric car share monthly.
+ * Thin HTTP boundary for scheduled jobs. The actual work is encapsulated in App\Cron\* jobs; the irradiance cron
+ * also updates the German power mix when due.
  */
 final readonly class CronController
 {
     public function __construct(
-        private IrradianceUpdater $updater,
-        private EvShareUpdater $evShare,
-        private WeatherUpdater $weather,
-        private ReferenceYearUpdater $referenceYear,
+        private IrradianceCronJob $irradiance,
+        private EvShareCronJob $evShare,
+        private ConsumptionWarmupJob $consumption,
         private PowerMixUpdater $powerMix,
         private ForecastUpdater $forecast,
         private LoggerInterface $logger,
@@ -36,20 +34,8 @@ final readonly class CronController
     #[Route('/api/internal/cron/irradiance', name: 'internal_cron_irradiance', methods: ['GET', 'POST'])]
     public function irradiance(): JsonResponse
     {
-        // A rate-limited run waits about a minute; finish it even if the cron caller gives up earlier
-        ignore_user_abort(true);
+        $result = $this->irradiance->run();
 
-        $response = self::response($this->updater->update());
-        // The heat pump weather records its own ImportRun and must never change this response
-        try {
-            $this->weather->updateIfDue();
-            // In January: last year's reference file for the year review
-            $this->referenceYear->updateIfDue();
-        } catch (Throwable $exception) {
-            $this->logger->error('Weather or reference year update failed: {message}', [
-                'message' => $exception->getMessage(),
-            ]);
-        }
         // The German power mix for /netz reports its own failure and must never change this response either
         try {
             $mix = $this->powerMix->updateIfDue();
@@ -69,24 +55,33 @@ final readonly class CronController
             $this->logger->error('Forecast update failed: {message}', ['message' => $exception->getMessage()]);
         }
 
-        return $response;
+        return self::response($result);
     }
 
     #[Route('/api/internal/cron/ev-share', name: 'internal_cron_ev_share', methods: ['GET', 'POST'])]
     public function evShare(): JsonResponse
     {
-        return self::response($this->evShare->update());
+        return self::response($this->evShare->run());
     }
 
-    private static function response(ImportRun $run): JsonResponse
+    #[Route('/api/internal/cron/consumption', name: 'internal_cron_consumption', methods: ['GET', 'POST'])]
+    public function consumption(): JsonResponse
     {
-        $ok = ImportStatus::Success === $run->status;
+        $result = $this->consumption->run();
+        $ok = 'success' === $result['status'];
+
+        return new JsonResponse($result, $ok ? 200 : 502);
+    }
+
+    private static function response(CronRunResult $result): JsonResponse
+    {
+        $ok = ImportStatus::Success === $result->status;
 
         return new JsonResponse(
             [
-                'status' => $run->status->value,
-                'rowCount' => $run->rowCount,
-                'message' => $run->message,
+                'status' => $result->status->value,
+                'rowCount' => $result->rowCount,
+                'message' => $result->message,
             ],
             $ok ? 200 : 502,
         );

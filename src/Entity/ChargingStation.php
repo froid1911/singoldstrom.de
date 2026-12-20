@@ -13,6 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ChargingStationRepository::class)]
 #[ORM\Table(name: 'charging_station')]
+#[ORM\UniqueConstraint(name: 'uniq_charging_station_place_external', columns: ['place_id', 'external_id'])]
 class ChargingStation
 {
     #[ORM\Id]
@@ -20,7 +21,11 @@ class ChargingStation
     #[ORM\Column]
     public private(set) ?int $id = null;
 
-    #[ORM\Column(length: 64, unique: true)]
+    #[ORM\ManyToOne(targetEntity: Place::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public private(set) Place $place;
+
+    #[ORM\Column(length: 64)]
     public private(set) string $externalId;
 
     #[ORM\Column(length: 255)]
@@ -60,15 +65,16 @@ class ChargingStation
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     public private(set) DateTimeImmutable $importedAt;
 
-    public function __construct(string $externalId, DateTimeImmutable $importedAt)
+    public function __construct(string $externalId, DateTimeImmutable $importedAt, Place $place)
     {
         $this->externalId = $externalId;
         $this->importedAt = $importedAt;
+        $this->place = $place;
     }
 
-    public static function fromRecord(ChargingStationRecord $record, DateTimeImmutable $importedAt): self
+    public static function fromRecord(ChargingStationRecord $record, DateTimeImmutable $importedAt, Place $place): self
     {
-        $station = new self($record->externalId, $importedAt);
+        $station = new self($record->externalId, $importedAt, $place);
         $station->apply($record, $importedAt);
 
         return $station;

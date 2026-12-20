@@ -98,6 +98,8 @@ final class ContextApiTest extends ApiTestCase
         static::assertSame(2025, $data['year']);
         static::assertSame([0.0, 0.5, 0.1], $data['pvPerKwp']);
         static::assertSame([10.0, 12.0, 11.0], $data['consumptionKw']);
+        static::assertSame(0.033, $data['consumptionMwh']);
+        static::assertSame('local', $data['consumptionSource']);
         // Operating units of the fixture: 9.86 + 14.4 + 749.5 + 0.8 + 6.2 kWp
         static::assertSame(
             // Hydropower: 161 kW × 4,132 h ÷ 8,760 h as a constant band
@@ -215,7 +217,7 @@ final class ContextApiTest extends ApiTestCase
             $row->update('x', $share, $fetchedAt);
             $em->persist($row);
         }
-        $run = new ImportRun(ImportType::EvShare, $fetchedAt);
+        $run = new ImportRun(ImportType::EV_SHARE, $fetchedAt);
         $run->succeed(3, $fetchedAt);
         $em->persist($run);
         $em->flush();

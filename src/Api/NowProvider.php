@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Entity\Place;
 use App\Enum\TrafficLight;
 use App\Market\MarketProvider;
+use App\Place\PlaceResolver;
 use App\Repository\GridSignalRepository;
 use App\Repository\PvUnitRepository;
 
@@ -24,21 +26,23 @@ final readonly class NowProvider
         private PvUnitRepository $pvUnits,
         private GridSignalRepository $signals,
         private LocalTime $time,
+        private PlaceResolver $places,
     ) {}
 
     /**
      * @return array{timestamp: string, pvKw: ?float, todayKwh: ?float, todayForecastKwh: ?float, installedKwp: ?float, selfSufficiencyNow: ?float, selfSufficiencyToday: ?float, priceCtKwh: ?float, trafficLight: ?string, attribution: string}
      */
-    public function now(): array
+    public function now(?Place $place = null): array
     {
+        $place ??= $this->places->defaultPlace();
         $now = $this->time->now();
-        $live = $this->summary->live();
-        $consumption = $this->summary->consumption();
+        $live = $this->summary->live($place);
+        $consumption = $this->summary->consumption($place);
         $estimated = null !== $live['timestamp'];
-        $installedKwp = $this->pvUnits->sumOperatingKwp();
+        $installedKwp = $this->pvUnits->sumOperatingKwp($place);
 
         $quarter = $now->setTime((int) $now->format('G'), intdiv((int) $now->format('i'), 15) * 15);
-        $signal = $this->signals->findBetween($quarter, $quarter->modify('+15 minutes'))[0] ?? null;
+        $signal = $this->signals->findBetween($place, $quarter, $quarter->modify('+15 minutes'))[0] ?? null;
         $light = null === $signal?->trafficLight ? null : TrafficLight::fromSignal($signal->trafficLight);
 
         return [

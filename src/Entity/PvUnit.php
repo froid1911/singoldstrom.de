@@ -18,6 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: PvUnitRepository::class)]
 #[ORM\Table(name: 'pv_unit')]
 #[ORM\Index(name: 'idx_pv_unit_status', columns: ['status'])]
+#[ORM\UniqueConstraint(name: 'uniq_pv_unit_place_mastr', columns: ['place_id', 'mastr_number'])]
 class PvUnit
 {
     #[ORM\Id]
@@ -25,7 +26,11 @@ class PvUnit
     #[ORM\Column]
     public private(set) ?int $id = null;
 
-    #[ORM\Column(length: 20, unique: true)]
+    #[ORM\ManyToOne(targetEntity: Place::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public private(set) Place $place;
+
+    #[ORM\Column(length: 20)]
     public private(set) string $mastrNumber;
 
     #[ORM\Column(type: Types::FLOAT)]
@@ -92,21 +97,30 @@ class PvUnit
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     public private(set) DateTimeImmutable $importedAt;
 
-    public function __construct(string $mastrNumber, DateTimeImmutable $importedAt)
+    public function __construct(string $mastrNumber, DateTimeImmutable $importedAt, Place $place)
     {
         $this->mastrNumber = $mastrNumber;
         $this->importedAt = $importedAt;
+        $this->place = $place;
     }
 
-    public static function fromRecord(PvUnitRecord $record, DateTimeImmutable $importedAt): self
+    public static function fromRecord(PvUnitRecord $record, DateTimeImmutable $importedAt, Place $place): self
     {
-        $unit = new self($record->mastrNumber, $importedAt);
+        $unit = new self($record->mastrNumber, $importedAt, $place);
         $unit->apply($record, $importedAt);
 
         return $unit;
     }
 
     public function apply(PvUnitRecord $record, DateTimeImmutable $importedAt): void
+    {
+        $this->applyTechnical($record);
+        $this->applyAddress($record);
+        $this->applyOperator($record);
+        $this->importedAt = $importedAt;
+    }
+
+    private function applyTechnical(PvUnitRecord $record): void
     {
         $this->grossKwp = $record->grossKwp;
         $this->netKw = $record->netKw;
@@ -117,16 +131,23 @@ class PvUnit
         $this->orientation = $record->orientation;
         $this->tilt = $record->tilt;
         $this->usage = $record->usage;
+    }
+
+    private function applyAddress(PvUnitRecord $record): void
+    {
         $this->postalCode = $record->postalCode;
         $this->city = $record->city;
         $this->district = $record->district;
         $this->municipalityKey = $record->municipalityKey;
         $this->latitude = $record->latitude;
         $this->longitude = $record->longitude;
+    }
+
+    private function applyOperator(PvUnitRecord $record): void
+    {
         $this->municipal = null !== $record->municipal;
         $this->municipalName = $record->municipal?->name;
         $this->operatorOrganisation = $record->operator->organisation;
         $this->operatorName = $record->operator->name;
-        $this->importedAt = $importedAt;
     }
 }

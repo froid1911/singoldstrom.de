@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Api\Dto\NowDto;
+use App\Api\Dto\StatusResponseDto;
 use App\Api\LocalTime;
 use App\Api\NowProvider;
 use App\Api\RecordsProvider;
 use App\Calendar\BestTimesCalendar;
 use App\Export\DataExport;
 use App\Monitoring\SourceStatus;
+use App\Place\PlaceRequest;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,6 +33,7 @@ final readonly class OpenDataController
         private LocalTime $time,
         private BestTimesCalendar $calendar,
         private DataExport $export,
+        private PlaceRequest $placeRequest,
         private NowProvider $now,
         #[Autowire('%kernel.project_dir%/config/openapi.json')]
         private string $openApiFile,
@@ -45,16 +49,26 @@ final readonly class OpenDataController
 
     #[Route('/api/records', name: 'api_records', methods: ['GET'])]
     #[Cache(maxage: 300, public: true)]
-    public function records(): JsonResponse
+    public function records(Request $request): JsonResponse
     {
-        return self::json($this->records->records());
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        return self::json($this->records->records($place));
     }
 
     #[Route('/api/now', name: 'api_now', methods: ['GET'])]
     #[Cache(maxage: 300, public: true)]
-    public function now(): JsonResponse
+    public function now(Request $request): JsonResponse
     {
-        return self::json($this->now->now());
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        return self::json(NowDto::fromArray($this->now->now($place)));
     }
 
     #[Route('/api/openapi.json', name: 'api_openapi', methods: ['GET'])]
@@ -66,28 +80,43 @@ final readonly class OpenDataController
 
     #[Route('/api/status', name: 'api_status', methods: ['GET'])]
     #[Cache(maxage: 60, public: true)]
-    public function status(): JsonResponse
+    public function status(Request $request): JsonResponse
     {
-        return self::json([
-            'sources' => $this->status->sources(),
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        return self::json(StatusResponseDto::fromArray([
+            'sources' => $this->status->sources($place),
             'checkedAt' => $this->time->format($this->time->now()),
-        ]);
+        ]));
     }
 
     #[Route('/api/best-times.ics', name: 'api_best_times_ics', methods: ['GET'])]
     #[Cache(maxage: 1800, public: true)]
     public function bestTimesCalendar(Request $request): Response
     {
-        return new Response($this->calendar->ics($request->getSchemeAndHttpHost()), 200, [
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        return new Response($this->calendar->ics($request->getSchemeAndHttpHost(), $place), 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Content-Disposition' => 'inline; filename="singoldstrom-gruene-stunden.ics"',
         ]);
     }
 
     #[Route('/api/data/{name}.csv', name: 'api_data_csv', requirements: ['name' => '[a-z-]+'], methods: ['GET'])]
-    public function data(string $name): Response
+    public function data(string $name, Request $request): Response
     {
-        $file = $this->export->csv($name);
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        $file = $this->export->csv($name, $place);
         if (null === $file) {
             throw new NotFoundHttpException();
         }

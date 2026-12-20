@@ -1,0 +1,38 @@
+# Standardort, Ortswechsler und lokale Zeit.
+parameters:
+    app.city.name: 'Schwabmünchen'
+    # Bundesland des Standardorts (Feiertagskalender der Lastprofile)
+    app.city.state: 'Bayern'
+    app.place.quick_picks:
+        - { key: 'de', name: 'Deutschland' }
+        - { key: 'stadt-berlin', name: 'Berlin' }
+        - { key: 'stadt-hamburg', name: 'Hamburg' }
+        - { key: 'stadt-muenchen', name: 'München' }
+        - { key: 'stadt-koeln', name: 'Köln' }
+        - { key: 'stadt-frankfurt-am-main', name: 'Frankfurt' }
+        - { key: 'stadt-stuttgart', name: 'Stuttgart' }
+        - { key: 'stadt-leipzig', name: 'Leipzig' }
+        - { key: 'stadt-dresden', name: 'Dresden' }
+    # Mariä Himmelfahrt ist in Bayern nur in katholisch geprägten Gemeinden Feiertag; Gemeinde-AGS/PLZ.
+    app.holidays.assumption_places: ['09772200']
+    # Lokale Zeit für „heute“/„gestern“; gespeichert wird alles in UTC
+    app.timezone: 'Europe/Berlin'
+    # Amtlicher Gemeindeschlüssel (AGS) von Schwabmünchen, Landkreis Augsburg. Im Export prüfen!
+    app.city.municipality_key: '09772200'
+    # Plausibilitätscheck und Fallback, wenn eine Einheit keinen Gemeindeschlüssel hat
+    app.city.postal_codes: ['86830']
+    # Stadtmitte (Open-Meteo-Abfrage, Ladesäulen-Umkreis)
+    app.city.latitude: 48.1789
+    app.city.longitude: 10.7578
+    # Einwohner je Ortsteil für „kWp pro Kopf“ (optional, leer = nicht anzeigen)
+    app.city.population: []
+
+    # Vergleich „kWp pro Einwohner“. Schlüssel mit acht Stellen = Gemeinde, fünf Stellen = Landkreis (Präfix AGS).
+    # „own“ markiert die eigene Stadt. Leere Liste = kein Vergleich.
+    app.comparison.population_date: '2025-12-31'
+    app.comparison.population_source: 'Bayerisches Landesamt für Statistik'
+    app.comparison.areas:
+        - { key: '09772200', name: 'Schwabmünchen', population: 15512, own: true }
+        - { key: '09772125', name: 'Bobingen', population: 18108 }
+        - { key: '09772163', name: 'Königsbrunn', population: 27847 }
+        - { key: '09772', name: 'Landkreis Augsburg', population: 263381 }

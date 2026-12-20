@@ -8,6 +8,7 @@ use App\Entity\ImportRun;
 use App\Enum\ImportStatus;
 use App\Repository\ImportRunRepository;
 use App\Repository\WeatherHourRepository;
+use App\Tests\Support\TestPlace;
 use App\Weather\WeatherClient;
 use App\Weather\WeatherUpdater;
 use LogicException;
@@ -24,13 +25,9 @@ final class WeatherUpdaterTest extends TestCase
         $rows = self::createStub(WeatherHourRepository::class);
         // e.g. a DBAL exception, which is no RuntimeException
         $rows->method('upsert')->willThrowException(new LogicException('database gone'));
-        $client = new WeatherClient(
-            new MockHttpClient(new JsonMockResponse([
-                'hourly' => ['time' => ['2026-12-17T00:00'], 'temperature_2m' => [1.0]],
-            ])),
-            48.18,
-            10.76,
-        );
+        $client = new WeatherClient(new MockHttpClient(new JsonMockResponse([
+            'hourly' => ['time' => ['2026-12-17T00:00'], 'temperature_2m' => [1.0]],
+        ])));
         $dispatched = [];
         $dispatcher = self::createStub(EventDispatcherInterface::class);
         $dispatcher
@@ -48,7 +45,7 @@ final class WeatherUpdaterTest extends TestCase
             $dispatcher,
             new MockClock('2026-12-17 11:00:00 UTC'),
             60,
-        )->updateIfDue();
+        )->updateIfDue(TestPlace::default());
 
         static::assertInstanceOf(ImportRun::class, $run);
         static::assertSame(ImportStatus::Failed, $run->status);

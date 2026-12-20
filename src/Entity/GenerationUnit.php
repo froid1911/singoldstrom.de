@@ -18,13 +18,17 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: GenerationUnitRepository::class)]
 #[ORM\Table(name: 'generation_unit')]
-#[ORM\UniqueConstraint(name: 'uniq_generation_unit_mastr_number', columns: ['mastr_number'])]
+#[ORM\UniqueConstraint(name: 'uniq_generation_unit_place_mastr', columns: ['place_id', 'mastr_number'])]
 class GenerationUnit
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     public private(set) ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Place::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public private(set) Place $place;
 
     #[ORM\Column(length: 20)]
     public private(set) string $mastrNumber;
@@ -83,15 +87,16 @@ class GenerationUnit
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     public private(set) DateTimeImmutable $importedAt;
 
-    public function __construct(string $mastrNumber, DateTimeImmutable $importedAt)
+    public function __construct(string $mastrNumber, DateTimeImmutable $importedAt, Place $place)
     {
         $this->mastrNumber = $mastrNumber;
         $this->importedAt = $importedAt;
+        $this->place = $place;
     }
 
-    public static function fromRecord(GenerationUnitRecord $record, DateTimeImmutable $importedAt): self
+    public static function fromRecord(GenerationUnitRecord $record, DateTimeImmutable $importedAt, Place $place): self
     {
-        $unit = new self($record->mastrNumber, $importedAt);
+        $unit = new self($record->mastrNumber, $importedAt, $place);
         $unit->apply($record, $importedAt);
 
         return $unit;

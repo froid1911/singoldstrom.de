@@ -21,7 +21,10 @@ final class GenerationUnitExtractorTest extends TestCase
     private static function units(): array
     {
         $units = [];
-        foreach (MastrExtractorTest::extractor()->extract(self::FIXTURES)->generationUnits as $unit) {
+        foreach (MastrExtractorTest::extractor()->extract(
+            self::FIXTURES,
+            MastrExtractorTest::scope(),
+        )->generationUnits as $unit) {
             $units[$unit->mastrNumber] = $unit;
         }
 
@@ -30,7 +33,7 @@ final class GenerationUnitExtractorTest extends TestCase
 
     public function testExtractsBiomassAndCombustionUnitsOfTheMunicipality(): void
     {
-        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES);
+        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES, MastrExtractorTest::scope());
         $units = self::units();
 
         // SEE…506 belongs to another municipality
@@ -63,7 +66,7 @@ final class GenerationUnitExtractorTest extends TestCase
 
     public function testNamesOnlyOrganisationsAndNeverStreetOrUnitName(): void
     {
-        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES);
+        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES, MastrExtractorTest::scope());
         $units = self::units();
 
         static::assertTrue($units['SEE900000000502']->operator->organisation);
@@ -86,7 +89,10 @@ final class GenerationUnitExtractorTest extends TestCase
 
     public function testMunicipalRecordSurvivesTheRoundTripThroughJson(): void
     {
-        $units = MastrExtractorTest::extractor(['ABR900000000777'])->extract(self::FIXTURES)->generationUnits;
+        $units = MastrExtractorTest::extractor(['ABR900000000777'])->extract(
+            self::FIXTURES,
+            MastrExtractorTest::scope(),
+        )->generationUnits;
         $unit = array_find($units, static fn(GenerationUnitRecord $u): bool => 'SEE900000000501' === $u->mastrNumber);
 
         static::assertInstanceOf(GenerationUnitRecord::class, $unit);
@@ -109,7 +115,7 @@ final class GenerationUnitExtractorTest extends TestCase
 
     public function testCountsAndListsUnitsWhoseCarrierIsNeitherRenewableNorFossil(): void
     {
-        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES);
+        $result = MastrExtractorTest::extractor()->extract(self::FIXTURES, MastrExtractorTest::scope());
 
         static::assertSame(1, $result->stats['generationCarrierUnclassified']);
         static::assertSame(['SEE900000000505' => 'andere Gase'], $result->unclassifiedCarriers);
@@ -117,7 +123,10 @@ final class GenerationUnitExtractorTest extends TestCase
 
     public function testUnitNameOnlyForMunicipalOperators(): void
     {
-        $result = MastrExtractorTest::extractor(['ABR900000000777'])->extract(self::FIXTURES);
+        $result = MastrExtractorTest::extractor(['ABR900000000777'])->extract(
+            self::FIXTURES,
+            MastrExtractorTest::scope(),
+        );
         $units = [];
         foreach ($result->generationUnits as $unit) {
             $units[$unit->mastrNumber] = $unit;
