@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Api\Dto\RecordsDto;
+use App\Api\Dto\StatusResponseDto;
 use App\Api\LocalTime;
 use App\Api\RecordsProvider;
 use App\Calendar\BestTimesCalendar;
@@ -48,7 +50,7 @@ final readonly class OpenDataController
             return $place;
         }
 
-        return self::json($this->records->records($place));
+        return self::json(RecordsDto::fromArray($this->records->records($place)));
     }
 
     #[Route('/api/status', name: 'api_status', methods: ['GET'])]
@@ -60,10 +62,10 @@ final readonly class OpenDataController
             return $place;
         }
 
-        return self::json([
+        return self::json(StatusResponseDto::fromArray([
             'sources' => $this->status->sources($place),
             'checkedAt' => $this->time->format($this->time->now()),
-        ]);
+        ]));
     }
 
     #[Route('/api/best-times.ics', name: 'api_best_times_ics', methods: ['GET'])]

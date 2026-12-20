@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Api\Dto\HeatPumpDto;
 use App\HeatPump\HeatPumpProvider;
 use App\Place\PlaceRequest;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -33,6 +34,6 @@ final readonly class HeatPumpController
         $response = new JsonResponse(null);
         $response->setEncodingOptions(JsonResponse::DEFAULT_ENCODING_OPTIONS | JSON_PRESERVE_ZERO_FRACTION);
 
-        return $response->setData($this->heatPump->heatPump($place));
+        return $response->setData(HeatPumpDto::fromArray($this->heatPump->heatPump($place)));
     }
 }

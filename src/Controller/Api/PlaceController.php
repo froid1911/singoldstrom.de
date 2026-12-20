@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\Api\Aggregate;
+use App\Api\Dto\AreaDetailsDto;
+use App\Api\Dto\PlaceDetailsDto;
+use App\Api\Dto\PlaceNearbyResponseDto;
+use App\Api\Dto\PlaceSearchResponseDto;
+use App\Api\Dto\PlacesResponseDto;
+use App\Api\Dto\QuickPicksResponseDto;
 use App\Entity\Place;
 use App\Place\GeocodingFailed;
 use App\Place\PlaceQuickPicks;
@@ -43,9 +49,9 @@ final readonly class PlaceController
     #[Cache(maxage: 3600, public: true)]
     public function places(): JsonResponse
     {
-        return self::json([
+        return self::json(PlacesResponseDto::fromArray([
             'places' => array_map(static fn(Place $place): array => $place->toArray(), $this->places->all()),
-        ]);
+        ]));
     }
 
     #[Route('/api/places/search', name: 'api_place_search', methods: ['GET'])]
@@ -57,16 +63,16 @@ final readonly class PlaceController
             $query = mb_substr($query, 0, self::QUERY_MAX_LENGTH);
         }
 
-        return self::json([
+        return self::json(PlaceSearchResponseDto::fromArray([
             'results' => mb_strlen($query) < self::SEARCH_MIN_LENGTH ? [] : $this->search->search($query),
-        ]);
+        ]));
     }
 
     #[Route('/api/places/quick-picks', name: 'api_place_quick_picks', methods: ['GET'])]
     #[Cache(maxage: 3600, public: true)]
     public function quickPicks(): JsonResponse
     {
-        return self::json(['picks' => $this->quickPicks->all()]);
+        return self::json(QuickPicksResponseDto::fromArray(['picks' => $this->quickPicks->all()]));
     }
 
     #[Route('/api/places/nearby', name: 'api_place_nearby', methods: ['GET'])]
@@ -90,7 +96,9 @@ final readonly class PlaceController
         }
         $known = $this->placeRepository->findByPlz($entry->plz);
 
-        return self::json(['place' => $known?->toArray() ?? self::entryArray($entry)]);
+        return self::json(PlaceNearbyResponseDto::fromArray([
+            'place' => $known?->toArray() ?? self::entryArray($entry),
+        ]));
     }
 
     #[Route('/api/areas/{key}', name: 'api_area', methods: ['GET'])]
@@ -110,14 +118,14 @@ final readonly class PlaceController
         $data = $place->toArray();
         unset($data['plz']);
 
-        return self::json([
+        return self::json(AreaDetailsDto::fromArray([
             ...$data,
             'kind' => 'area',
             'key' => $place->plz,
             'level' => $place->kind->value,
             'plzCount' => count($place->postalCodes),
             ...self::areaAvailability($place),
-        ]);
+        ]));
     }
 
     #[Route('/api/places/{plz}', name: 'api_place', methods: ['GET'])]
@@ -136,10 +144,10 @@ final readonly class PlaceController
             return self::json(['error' => sprintf('PLZ %s wurde nicht gefunden.', $plz)], 404);
         }
 
-        $response = self::json([
+        $response = self::json(PlaceDetailsDto::fromArray([
             ...$place->toArray(),
             'dataAvailable' => count($this->pvUnits->findOperating($place)) > 0,
-        ]);
+        ]));
         $response->setPublic();
         $response->setMaxAge(3600);
 

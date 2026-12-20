@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Api\Dto\ReviewDto;
+use App\Api\Dto\ReviewYearsDto;
 use App\Place\PlaceRequest;
 use App\Review\ReviewProvider;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -38,7 +40,7 @@ final readonly class ReviewController
             return $place;
         }
 
-        return self::json(['years' => $this->reviews->years($place)]);
+        return self::json(ReviewYearsDto::fromArray(['years' => $this->reviews->years($place)]));
     }
 
     #[Route('/api/review/{year}', name: 'api_review', requirements: ['year' => '\d{4}'], methods: ['GET'])]
@@ -55,7 +57,7 @@ final readonly class ReviewController
         return (
             null === $review
                 ? self::json(['error' => sprintf('Für %d liegt kein Rückblick vor.', $year)], 404)
-                : self::json($review)
+                : self::json(ReviewDto::fromArray($review))
         );
     }
 }

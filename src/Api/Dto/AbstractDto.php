@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api\Dto;
+
+use JsonSerializable;
+use Override;
+
+/**
+ * Base class for generated response DTOs. Only properties actually present in the source payload are emitted, so
+ * optional schema fields keep their original absence semantics.
+ */
+abstract class AbstractDto implements JsonSerializable
+{
+    /** @var array<string, true> */
+    protected array $presentKeys = [];
+
+    /**
+     * @param array<array-key, string> $keys
+     */
+    public function markPresent(array $keys): void
+    {
+        $present = [];
+        foreach ($keys as $key) {
+            if (is_string($key)) {
+                $present[$key] = true;
+            }
+        }
+        $this->presentKeys = $present;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[Override]
+    public function jsonSerialize(): array
+    {
+        $result = [];
+        foreach (get_object_vars($this) as $key => $value) {
+            if ('presentKeys' === $key || !isset($this->presentKeys[$key])) {
+                continue;
+            }
+            $result[$key] = self::normalize($value);
+        }
+
+        /** @var array<string, mixed> $result */
+
+        return $result;
+    }
+
+    private static function normalize(mixed $value): mixed
+    {
+        if ($value instanceof JsonSerializable) {
+            return $value->jsonSerialize();
+        }
+        if (is_array($value)) {
+            $normalized = [];
+            foreach ($value as $key => $item) {
+                $normalized[$key] = self::normalize($item);
+            }
+
+            return $normalized;
+        }
+
+        return $value;
+    }
+}

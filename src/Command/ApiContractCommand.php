@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Api\Contract\OpenApiGenerator;
+use App\Api\Contract\PhpDtoGenerator;
 use App\Api\Contract\TypeScriptGenerator;
 use JsonException;
 use Override;
@@ -51,6 +52,9 @@ final class ApiContractCommand extends Command
             $this->projectDir . '/docs/openapi.json' => OpenApiGenerator::generate(),
             $this->projectDir . '/frontend/src/api/generated.ts' => TypeScriptGenerator::generate(),
         ];
+        foreach (PhpDtoGenerator::files() as $path => $content) {
+            $files[$this->projectDir . '/' . $path] = $content;
+        }
         $check = (bool) $input->getOption('check');
         $changed = [];
         foreach ($files as $path => $content) {
