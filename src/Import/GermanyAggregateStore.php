@@ -19,6 +19,15 @@ final readonly class GermanyAggregateStore
     ) {}
 
     /**
+     * Drops what was materialised from place_aggregate (region totals, buckets and estimates of aggregate places),
+     * so nothing built from a partial snapshot outlives a failed chunk.
+     */
+    public function clearDerived(): void
+    {
+        GermanyAggregateCacheCleaner::clearDerived($this->entityManager->getConnection());
+    }
+
+    /**
      * @param resource $handle
      */
     public function store($handle, bool $replace, string $now, bool $isLast = true): int

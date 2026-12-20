@@ -119,6 +119,46 @@ final class GermanyImportTest extends WebTestCase
         ];
     }
 
+    public function testMastrGermanyMailsAndClearsDerivedDataWhenAMiddleChunkFails(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $first = self::ndjson([
+            ['meta' => ['generatedAt' => '2026-12-17T10:00:00+00:00']],
+            ['plz' => '10317', 'data' => self::aggregate('berlin')],
+        ]);
+        self::post($client, 'mastr-germany', $first, query: '?chunk=0&chunks=3&total=3');
+        static::assertResponseIsSuccessful();
+        // An area page opened between the chunks caches figures built from the partial snapshot
+        $regions = static::getContainer()->get(RegionAggregateStore::class);
+        static::assertInstanceOf(RegionAggregateStore::class, $regions);
+        $regions->save('de', ['marker' => 'partial']);
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+        $areaPlace = $resolver->findOrCreateArea('de');
+        static::assertNotNull($areaPlace);
+        $em = self::em();
+        $em->persist(new OrientationBucket($areaPlace, 0, 30, 1.0, 10.0, 1));
+        $em->flush();
+
+        self::post(
+            $client,
+            'mastr-germany',
+            self::ndjson([['plz' => 'kaputt', 'data' => []]]),
+            query: '?chunk=1&chunks=3',
+        );
+
+        $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        static::assertSame('failed', $body['status']);
+        // The workflow stops after a failed chunk, so the last chunk never arrives: mail now, drop partial caches
+        static::assertEmailCount(1);
+        static::assertNull($regions->find('de'));
+        $em->clear();
+        $buckets = static::getContainer()->get(OrientationBucketRepository::class);
+        static::assertInstanceOf(OrientationBucketRepository::class, $buckets);
+        static::assertSame([], $buckets->findAllForPlace($areaPlace));
+    }
+
     public function testMastrGermanyImportInChunksWithGzip(): void
     {
         $client = static::createClient();

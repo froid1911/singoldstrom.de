@@ -84,9 +84,10 @@ final readonly class GermanyAggregateImporter
         } catch (Throwable $exception) {
             $run->fail($exception->getMessage(), $this->clock->now());
             $this->importRuns->save($run);
-            if ($isLast) {
-                $this->dispatcher->dispatch(new ImportFinishedEvent($run));
-            }
+            // The workflow stops after a failed chunk, so no later chunk will clear partial caches or report the
+            // failure: do both now, whichever chunk failed
+            $this->store->clearDerived();
+            $this->dispatcher->dispatch(new ImportFinishedEvent($run));
 
             return $run;
         }
