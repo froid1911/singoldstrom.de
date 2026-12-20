@@ -96,7 +96,7 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
 ## Seitenaufbau (Startseite)
 1. **Header** (`hero`): Logo, Pill-Navigation, Ortswechsler (Gebiet/Ort/PLZ), Theme-Umschalter; bei gewähltem
    Fremdort darunter das Kontextband „Du siehst Daten für …“ mit Rückweg
-2. **Hero** (`hero`): Live-Indikator (pulsierender Punkt, respektiert `prefers-reduced-motion`), „Schwabmünchen erzeugt gerade“, große kW-Zahl, Erklärsatz, drei Kacheln (heute bisher / Prognose / gestern); rechts die Tageskurve (Fläche heute, Prognose gestrichelt, Linie gestern, Marker „jetzt“; die geschätzte Wasserkraft als Linie in `mix-hydro`, hell `#00b894`, dunkel `#00a888`, Datenlücken bleiben Lücken)
+2. **Hero** (`hero`): Live-Indikator (pulsierender Punkt, respektiert `prefers-reduced-motion`), „Schwabmünchen erzeugt gerade“, große kW-Zahl, Erklärsatz, drei Kacheln (heute bisher / Prognose / gestern); rechts die Tageskurve (Fläche heute, Prognose gestrichelt, Linie gestern, Marker „jetzt“)
 2a. **Ortseinstieg** (nur Standardort): Karte „Für deinen Ort“ mit Ort-/Bezirk-/PLZ-Suche und „Meinen Standort verwenden“
 3. **KPI-Reihe**: installierte Leistung, Anlagen, Speicher, Ladepunkte, jeweils mit dem Zubau im laufenden Jahr
 4. **Hinweisband „grün laden“** mit CTA zu den Ladesäulen (nur sichtbar, wenn die Schätzung über einem Schwellwert liegt)

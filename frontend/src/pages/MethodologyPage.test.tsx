@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { clearApiCache } from '../hooks/useApi';
 import { balcony, heatPump, mockApi } from '../test/fixtures';
@@ -54,26 +54,30 @@ describe('MethodologyPage', () => {
     expect(consumption).toHaveTextContent('44 %');
   });
 
-  it('explains the hydropower estimate with its assumptions', async () => {
+  it('explains hydropower as capacity times full load hours and why there is no current value', async () => {
     mockApi();
     render(<MethodologyPage />);
 
     expect(await screen.findByRole('heading', { name: 'Wasserkraft' })).toHaveAttribute('id', 'wasserkraft');
-    const list = await screen.findByTestId('hydro-assumptions');
-    expect(within(list).getByText(/4\.132 Volllaststunden/)).toBeInTheDocument();
-    expect(within(list).getByText(/Türkheim \(Wertach\): Ausbauabfluss 12,0 m³\/s/)).toBeInTheDocument();
-    expect(within(list).getByText(/Langerringen \(Singold\): Ausbauabfluss 1,1 m³\/s/)).toBeInTheDocument();
-    expect(await screen.findByText(/weniger Anlagen und weniger Leistung \(6 Anlagen, 2\.760 kW\)/)).toBeInTheDocument();
-    expect(screen.getByText(/durch Kraftwerksbetrieb beeinflusst/)).toBeInTheDocument();
+    const assumptions = screen.getByTestId('hydro-assumptions');
+    await waitFor(() => expect(assumptions).toHaveTextContent('Wir rechnen mit 4.132 Volllaststunden im Jahr'));
+    expect(assumptions).toHaveTextContent('Quelle: Energienutzungsplan (bifa, 27.03.2025), Tabelle 29');
+    await waitFor(() => expect(assumptions).toHaveTextContent('Für 6 Anlagen mit zusammen 2.760 kW ergibt das rund 11.404 MWh im Jahr'));
+    expect(screen.getByText(/Für die Wasserkraft zeigen wir keinen aktuellen Wert/)).toBeInTheDocument();
+    expect(screen.getByText(/nur über ein Formular von Hand/)).toBeInTheDocument();
+    expect(screen.getByText(/für die Wasserkraft gibt es keine/)).toBeInTheDocument();
+    expect(document.body.innerHTML).not.toContain('hnd.bayern.de');
+    expect(document.body.innerHTML).not.toContain('gkd.bayern.de');
+    expect(screen.queryByText(/Ausbauabfluss/)).not.toBeInTheDocument();
   });
 
-  it('says "1 Anlage" for a single register unit and names the uncalibrated hydropower estimate', async () => {
+  it('says "1 Anlage" for a single register unit', async () => {
     const { hydro } = await import('../test/fixtures');
     mockApi({ '/api/hydro': { ...hydro, units: 1 } });
     render(<MethodologyPage />);
 
-    expect(await screen.findByText(/weniger Anlagen und weniger Leistung \(1 Anlage, 2\.760 kW\)/)).toBeInTheDocument();
-    expect(screen.getByText(/für die Wasserkraft ebenfalls, sobald die Schätzung aus den Abflusspegeln kalibriert ist/)).toBeInTheDocument();
+    const assumptions = await screen.findByTestId('hydro-assumptions');
+    await waitFor(() => expect(assumptions).toHaveTextContent('Für 1 Anlage mit zusammen 2.760 kW'));
   });
 
   it('explains the live wind estimate and the national gauge fallback', async () => {
@@ -85,8 +89,6 @@ describe('MethodologyPage', () => {
     expect(list).toHaveTextContent('Windgeschwindigkeit in 100 m Höhe');
     expect(list).toHaveTextContent('Open-Meteo (DWD ICON)');
     expect(list).toHaveTextContent('Leistung ab 3 m/s');
-    expect(screen.getByText(/PEGELONLINE-Schnittstelle/)).toBeInTheDocument();
-    expect(screen.getByText(/GloFAS-Modells/)).toBeInTheDocument();
   });
 
   it('labels other fallback azimuths and handles errors', async () => {

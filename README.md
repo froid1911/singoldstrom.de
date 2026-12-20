@@ -7,9 +7,9 @@ und den Jahresrückblick.
 
 Die Daten stammen aus öffentlichen Quellen, vor allem dem Marktstammdatenregister und dem Ladesäulenregister der
 Bundesnetzagentur, der Einstrahlung und Windprognose von Open-Meteo (DWD-ICON-Modelle), Börsenstrompreisen von
-SMARD/Energy-Charts, dem E-Auto-Anteil des Kraftfahrt-Bundesamts, Abflusspegeln von HND Bayern und PEGELONLINE,
-dem GloFAS-Modell über die Open-Meteo-Flood-API als Fallback sowie dem PLZ-Verzeichnis von GeoNames. Alle Zahlen
-sind Schätzungen, keine Messungen.
+SMARD/Energy-Charts, dem E-Auto-Anteil des Kraftfahrt-Bundesamts und dem PLZ-Verzeichnis von GeoNames. Die
+Wasserkraft zeigen wir als installierte Leistung und Jahresertrag, ohne aktuellen Wert. Alle Zahlen sind Schätzungen,
+keine Messungen.
 
 - **Backend:** Symfony 8 / PHP 8.5, Doctrine/MariaDB, JSON-API unter `/api`
 - **Frontend:** React 19, TypeScript (strict), Tailwind CSS 4, Vite in `frontend/`, Build nach `public/build`

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
-use App\Hydro\RiverFlowUpdater;
 use App\Import\MastrImporter;
 
 /**
@@ -309,17 +308,10 @@ final class CityMixApiTest extends ApiTestCase
         static::assertNull($mix['asOf']);
     }
 
-    public function testHydropowerHasALiveValueOnceTheGaugesAreStored(): void
+    public function testHydropowerHasNoLiveValue(): void
     {
         $this->world();
-        static::assertNull($this->get('/api/mix')['hydroNowKw']);
 
-        $updater = static::getContainer()->get(RiverFlowUpdater::class);
-        static::assertInstanceOf(RiverFlowUpdater::class, $updater);
-        // world() ran the irradiance updater, not the cron: the gauges are still empty
-        $updater->updateIfDue();
-
-        // 150 kW × 5 ÷ 10
-        static::assertSame(75.0, $this->get('/api/mix')['hydroNowKw']);
+        static::assertArrayNotHasKey('hydroNowKw', $this->get('/api/mix'));
     }
 }

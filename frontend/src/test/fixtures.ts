@@ -91,35 +91,13 @@ export const segments: Segments = {
 const hydroAssumptions: Hydro['assumptions'] = {
   fullLoadHours: 4132,
   source: 'Energienutzungsplan (bifa, 27.03.2025), Tabelle 29: 21.361 MWh/a bei 5.170 kW',
-  calibrationYears: 10,
-  maxAgeMinutes: 180,
-  gauges: [
-    { key: 'tuerkheim', name: 'Türkheim', river: 'Wertach', designFlowM3s: 12 },
-    { key: 'langerringen', name: 'Langerringen', river: 'Singold', designFlowM3s: 1.1 },
-  ],
 };
 
 export const hydro: Hydro = {
-  calibrated: true,
-  nowKw: 1840,
-  shareOfCapacity: 0.667,
-  consumptionShare: 0.21,
-  asOf: '2026-12-17T11:45:00+01:00',
-  capacityKw: 2760,
   units: 6,
-  gauges: [
-    { key: 'tuerkheim', name: 'Türkheim', river: 'Wertach', source: 'hnd', flowM3s: 8.33, asOf: '2026-12-17T11:45:00+01:00' },
-    { key: 'langerringen', name: 'Langerringen', river: 'Singold', source: 'hnd', flowM3s: 0.862, asOf: '2026-12-17T11:45:00+01:00' },
-  ],
-  day: {
-    date: '2026-12-17',
-    points: [
-      { time: '2026-12-17T00:00:00+01:00', kw: 2100 },
-      { time: '2026-12-17T06:00:00+01:00', kw: 2000 },
-      { time: '2026-12-17T11:45:00+01:00', kw: 1840 },
-    ],
-    kwhSoFar: 22400,
-  },
+  capacityKw: 2760,
+  annualMwh: 11404,
+  consumptionShare: 0.1491,
   assumptions: hydroAssumptions,
 };
 
@@ -186,10 +164,10 @@ export const meta: Meta = {
       license: 'CC BY 4.0',
     },
     {
-      key: 'hnd',
-      name: 'Abfluss an Wertach und Singold (Pegel Türkheim und Langerringen)',
-      publisher: 'Bayerisches Landesamt für Umwelt',
-      url: 'https://www.hnd.bayern.de',
+      key: 'wind',
+      name: 'Windgeschwindigkeit in 100 m (Open-Meteo, DWD ICON)',
+      publisher: 'Open-Meteo.com / Deutscher Wetterdienst',
+      url: 'https://open-meteo.com/en/docs/dwd-api',
       license: 'CC BY 4.0',
     },
     {
@@ -454,16 +432,6 @@ export const status: StatusResponse = {
     { key: 'irradiance', label: 'Einstrahlung (Open-Meteo)', level: 'yellow', lastSuccessAt: '2026-12-17T11:20:00+01:00', lastRunAt: '2026-12-17T11:45:00+01:00', lastRunOk: false, dataUntil: null },
     { key: 'evShare', label: 'E-Auto-Anteil (Kraftfahrt-Bundesamt)', level: 'red', lastSuccessAt: null, lastRunAt: '2026-12-05T04:37:00+01:00', lastRunOk: false, dataUntil: null },
     { key: 'prices', label: 'Strompreise und Erneuerbaren-Anteil (Energy-Charts)', level: 'unknown', lastSuccessAt: null, lastRunAt: null, lastRunOk: null, dataUntil: null },
-    {
-      key: 'hydro',
-      label: 'Abfluss (HND Bayern)',
-      level: 'green',
-      lastSuccessAt: '2026-12-17T11:46:00+01:00',
-      lastRunAt: '2026-12-17T11:46:00+01:00',
-      lastRunOk: true,
-      dataUntil: null,
-      note: '1 Wasserkraftanlage ist keinem Pegel zugeordnet und zählt nicht mit.',
-    },
   ],
 };
 
@@ -587,7 +555,6 @@ export const cityMix: CityMix = {
   ],
   solarNowKw: 3525,
   solarNowShareOfCapacity: 0.15,
-  hydroNowKw: 1840,
   minGroup: 3,
   asOf: '2026-12-17T20:56:00+01:00',
 };

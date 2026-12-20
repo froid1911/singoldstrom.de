@@ -422,6 +422,139 @@ Dazu:
   Pegelausfall würde sonst die PV-Anzeige als gestört markieren; er zeigt sich auf `/status` („Abfluss (HND Bayern)“,
   gelb nach 180, rot nach 720 Minuten) und an der Kachel.
 
+## Wasserkraft: Abruf vom HND entfernt (20.12.2026)
+
+Die Lizenzprüfung vom 20.12.2026 hat ergeben:
+
+- **HND (hnd.bayern.de):** Die Webseiten dürfen nur zum privaten Gebrauch nach § 53 UrhG genutzt werden. Eine
+  Verwendung in anderen Publikationen braucht eine Einwilligung. Das automatische Auslesen der HND-Tabellen ist für
+  Singoldstrom deshalb nicht erlaubt.
+- **GKD (gkd.bayern.de):** Die Download-Daten stehen unter CC BY 4.0, auch für kommerzielle Nutzung.
+  Pflicht-Quellenvermerk: „Datenquelle: Bayerisches Landesamt für Umwelt, www.lfu.bayern.de“.
+- Eine Public-API gibt es nicht. Die LHP-PublicAPI liefert keine Abflusswerte.
+
+Folgen:
+
+- **Der Abruf von hnd.bayern.de ist vollständig entfernt:** Cron-Schritt, `HndClient`, `RiverFlowUpdater`, die URLs in
+  `app.hydro.gauges`, Tests und Fixtures. Die Entscheidung „HND-Tabelle, stündlich“ oben gilt nicht mehr.
+- **Gespeicherte HND-Werte werden gelöscht.** Die Migration `Version20261220500000` leert `river_flow` und entfernt
+  die Abrufprotokolle (`import_run` mit Typ `hydro`). Sonst stünde auf `/status` unter „Abfluss (GKD Bayern)“ ein
+  Abruf, der vom HND kam.
+- **Bis zur Umstellung auf den GKD zeigt die Seite keine Wasserkraft-Leistung.** Kachel und Strommix sagen
+  „keine aktuellen Daten“ bzw. nennen keinen Live-Wert; die Tageskurve hat keine Wasserkraft-Linie.
+- **Quellenangaben** in Footer, `/methodik`, `/ueber`, `/status` und `GET /api/meta` (Schlüssel `gkd` statt `hnd`)
+  nennen den GKD und den Pflicht-Quellenvermerk.
+
+## Wasserkraft: Zugang zu den GKD-Daten geprüft (20.12.2026)
+
+Geprüft wurde, wie sich der Abfluss der Pegel Türkheim (12406008, Wertach) und Langerringen (12483009, Singold) aus
+dem Gewässerkundlichen Dienst Bayern beziehen lässt.
+
+**Grundlage der Prüfung.** Die Sandbox, in der die Prüfung lief, erreicht `gkd.bayern.de` nicht (der Proxy lehnt die
+Verbindung ab). Geprüft wurde deshalb an dem, was der Betreiber am 20.12.2026 selbst im Browser geholt hat: an der
+gespeicherten Download-Seite des Pegels Türkheim (`var/hydro-probe/gkd-tuerkheim-download.html`, 11:20 Uhr) und an
+den beiden heruntergeladenen ZIP-Dateien in `var/hydro/` (Abfrage 13:30 Uhr). Die `robots.txt` hat der Betreiber
+am selben Tag nachgereicht. Nicht live geprüft sind die Download-Seite des Pegels Langerringen und der Download der
+Einzelwerte.
+
+### Download-Varianten
+
+| | Befund |
+|---|---|
+| Zeitraum | „Aktueller Monat“, „Aktuelles Jahr“, „Gesamtzeitraum“ oder „Individueller Zeitraum“ (höchstens 5 Jahre) |
+| Werteart | „Tageswerte“ (Tagesmittel mit Maximum und Minimum) oder „Einzelwerte“ („in der Regel“ 15-Minuten-Werte) |
+| Datenbestand | Türkheim ab 01.11.1950, Langerringen ab 01.11.1955 |
+| Prüfstatus | „Geprueft“ bis Anfang 2021, danach „Rohdaten“ (können Ausreißer und Fehler enthalten) |
+| Lizenz | CC BY 4.0, auf der Download-Seite genannt; Quelle in der Datei: „Bayerisches Landesamt für Umwelt, www.gkd.bayern.de“ |
+| Format | ZIP mit CSV je Zeitabschnitt, UTF-8 mit BOM (die Seite nennt ISO 8859-1), Semikolon, Dezimalkomma, Datum `JJJJ-MM-TT`, Zeitbezug MEZ |
+
+Der Download „Gesamtzeitraum, Tageswerte“ liefert je Pegel vier Dateien: Beginn bis 31.12.2025, 01.01. bis
+30.11.2026, 01.12. bis 19.12.2026 und den 20.12.2026.
+
+### Aktualität
+
+- Der Tageswert des Vortags (19.12.2026) lag am 20.12.2026 vollständig vor.
+- Der laufende Tag ist ebenfalls enthalten, aber nur als Zwischenstand: Der Wert für den 20.12.2026 stammt aus der
+  Abfrage um 13:30 Uhr und ist das Mittel bis dahin.
+- Belastbar ist also **der Vortag**. Wie aktuell die Einzelwerte sind, ist nicht geprüft.
+
+### Technischer Ablauf
+
+Eine direkte Download-URL gibt es nicht:
+
+1. Formular auf der Seite `…/abfluss/iller_lech/<pegel>/download` (Zeitraum, Werteart), Knopf „Download“.
+2. Dialog mit der Wahl „In den Download-Korb“ oder „Direkter Download“. Der direkte Download verlangt zwei Haken:
+   „Ich habe die Nutzungsbedingungen gelesen und bin mit diesen einverstanden“ und „Ich habe die
+   Datenschutzerklärung zur Kenntnis genommen“.
+3. Das Skript der Seite schickt die Auswahl per `POST` an `/de/downloadcenter/enqueue_download`. Die Antwort enthält
+   eine Meldung und einen Link (`deeplink`) auf die fertige ZIP-Datei.
+4. Für die vorgegebenen Zeiträume kommt der Download laut Seite „unmittelbar und ohne Angabe einer Email-Adresse“.
+   Für einen individuellen Zeitraum ist eine E-Mail-Adresse Pflicht; die Bereitstellung dauert dann.
+
+Der Download-Korb (`/de/downloadcenter`) sammelt mehrere Pegel und führt zum selben Ablauf.
+
+### robots.txt
+
+Die `robots.txt` von `gkd.bayern.de` (Stand April 2026, vom Betreiber am 20.12.2026 abgerufen) sperrt für alle
+Bots (`User-agent: *`) genau die Pfade, über die der Download läuft:
+
+```
+Disallow: /webservices/
+Disallow: /de/downloadcenter/enqueue_download
+Disallow: /en/downloadcenter/enqueue_download
+Disallow: /de/downloadcenter/download
+Disallow: /en/downloadcenter/download
+```
+
+Die übrigen Seiten sind für Suchmaschinen und KI-Bots erlaubt; einige Crawler sind ganz ausgeschlossen. Ein
+automatischer Abruf müsste `enqueue_download` und `download` aufrufen und ist damit ausdrücklich untersagt.
+
+### Ergebnis
+
+- **Kein automatischer Abruf.** Beide Bedingungen dafür sind nicht erfüllt. Es gibt keine direkte Download-URL:
+  Der GKD verlangt ein Formular mit ausdrücklicher Zustimmung zu den Nutzungsbedingungen; ein Skript, das diese
+  Haken selbst setzt und den Link aus der Antwort abholt, würde genau das umgehen. Und die `robots.txt` sperrt die
+  Download-Pfade für alle Bots.
+- **Die Aktualisierung wird ein Schritt des Betreibers:** ZIP je Pegel im Browser laden („Aktueller Monat“ oder
+  „Aktuelles Jahr“, Tageswerte, direkter Download) und einspielen. Da all-inkl kein SSH hat, braucht es dafür einen
+  Weg ohne Konsole auf dem Server, zum Beispiel einen Import-Command lokal, der an einen internen Endpoint mit Token
+  schickt, wie beim MaStR.
+- **Auflösung: Tageswerte.** Sie sind für die Kalibrierung ohnehin die Grundlage, die Dateien sind klein, und der
+  Vortag liegt vollständig vor. 15-Minuten-Werte brächten bei einem Upload von Hand keinen Gewinn.
+- **Die Seite zeigt deshalb keinen Live-Wert mehr,** sondern das Tagesmittel mit Datum („Wasserkraft am
+  19.12.2026“) und den Verlauf der letzten Tage. Wie alt die Werte werden, hängt davon ab, wie oft der Betreiber
+  lädt. Vorschlag: einmal je Woche; `/status` gelb, wenn der letzte Tageswert älter als 10 Tage ist, rot nach
+  21 Tagen. Der Rhythmus ist offen und entscheidet der Betreiber.
+
+## Wasserkraft: nur Leistung und Jahresertrag, keine Abflussdaten (20.12.2026)
+
+Der Betreiber will keinen Schritt von Hand. Damit entfällt der Upload der GKD-Dateien aus dem Abschnitt oben, und
+weil ein automatischer Abruf weder beim HND noch beim GKD erlaubt ist, gibt es keine Abflussdaten mehr. Zur Wahl
+standen drei Wege; der Betreiber hat sich für den dritten entschieden:
+
+1. Modellierter Abfluss aus der Flood-API von Open-Meteo (GloFAS). Nicht geprüft; verworfen.
+2. Einwilligung des Bayerischen Landesamts für Umwelt für den Abruf der HND-Werte anfragen. Bleibt möglich, ist aber
+   keine Voraussetzung mehr.
+3. **Wasserkraft ohne aktuellen Wert zeigen.**
+
+Umgesetzt:
+
+- **Anzeige:** Kachel „Wasserkraft“ mit installierter Leistung (MaStR, alle Einheiten in Betrieb), erwartetem
+  Jahresertrag und dessen Anteil am Jahresstromverbrauch der Stadt. Jahresertrag = Leistung × 4.132 Volllaststunden
+  (`app.hydro.full_load_hours`). Bei 2.760 kW sind das rund 11.404 MWh, etwa 15 % von 76.500 MWh.
+- **Kein Live-Wert:** keine Linie in der Tageskurve, kein Satz im Strommix (`hydroNowKw` entfällt aus `/api/mix`),
+  die Kachel sagt ausdrücklich, dass die aktuelle Leistung unbekannt ist.
+- **`GET /api/hydro`** liefert `units`, `capacityKw`, `annualMwh`, `consumptionShare` und `assumptions`
+  (`fullLoadHours`, `source`). Die Felder zu Pegeln, Tagesverlauf und Kalibrierung entfallen.
+- **Entfernt:** Schätzmodell, Tageskurve, Pegelzuordnung (`app.hydro.gauges`, `app.hydro.units`), die Kalibrierung
+  (`app:hydro:calibrate`, `GkdDailyParser`, `DesignFlowCalibrator`), die Tabelle `river_flow` (Migration
+  `Version20261220600000`), der Importtyp `hydro` und der Eintrag „Abfluss“ auf `/status`. Der Code steht in der
+  Git-Historie bis Commit `3dc9530`. Die Entscheidungen im Abschnitt „Wasserkraft live“ gelten nicht mehr, außer der
+  Kalibrierung über 4.132 Volllaststunden, die jetzt direkt den Jahresertrag ergibt.
+- **Keine Quellenangabe für Pegeldaten mehr.** Die Seite verwendet keine Daten des Landesamts; Footer, `/ueber` und
+  `/api/meta` nennen deshalb weder HND noch GKD. `/methodik` erklärt, warum es keinen aktuellen Wert gibt.
+- **Alle Einheiten in Betrieb zählen.** Die Zuordnung zu einem Pegel war nur für das Abflussmodell nötig.
+
 ## BHKW und KWK: Bestandsaufnahme (20.12.2026)
 
 Stand vor der Regel „Energieträger entscheidet“. Quelle: MaStR-Gesamtdatenexport vom 17.12.2026, AGS `09772200`,
@@ -547,19 +680,13 @@ Regel des Betreibers vom 20.12.2026, umgesetzt nach der Bestandsaufnahme oben:
 Der Vergleich lief ohne Docker auf SQLite mit synthetischer Einstrahlung; die Quote selbst ist deshalb kein echter
 Wert, wohl aber der Befund, dass sie sich nicht ändert.
 
-## Bundesweite Wind- und Wasserquellen (20.12.2026)
+## Wind live (20.12.2026)
 
-- **Anlagenbestand bleibt im MaStR.** Wind- und Wasserkraftanlagen kommen weiterhin aus dem Marktstammdatenregister;
-  neue Quellen liefern nur den laufenden Betrieb bzw. die Modellierung.
-- **PEGELONLINE als zweite Abflussquelle.** Für Orte außerhalb der konfigurierten bayerischen HND-Pegel sucht
-  `HydroGaugeAssigner` eine PEGELONLINE-Station mit Q-Zeitreihe in der Nähe der Anlage. Die Zuordnung wird an der
-  Anlage gespeichert, die Station samt Kalibrierung in `hydro_gauge`. PEGELONLINE-Daten stehen unter DL-DE-Zero-2.0.
-- **GloFAS nur als gekennzeichneter Fallback.** Gibt es keinen erreichbaren Pegel, liefert das GloFAS-Modell über die
-  Open-Meteo-Flood-API einen modellierten Tagesabfluss. Die Antwort markiert die Quelle als `glofas`, die
-  Modellwerte gelten bis 26 Stunden nach Tagesbeginn als aktuell.
-- **Wind live ist eine Schätzung.** Die installierte Windleistung im Gebiet kommt aus dem MaStR, die stündliche
-  Windgeschwindigkeit in 100 m Höhe aus der Open-Meteo-Prognose (DWD-ICON-Modelle). Die Leistung folgt derselben
-  allgemeinen Kennlinie wie das Gedankenspiel; es gibt keine öffentliche kommunale Windmessung.
+- **Anlagenbestand bleibt im MaStR.** Die installierte Windleistung im Gebiet kommt aus dem Marktstammdatenregister.
+- **Wind live ist eine Schätzung.** Die stündliche Windgeschwindigkeit in 100 m Höhe kommt aus der Open-Meteo-Prognose
+  (DWD-ICON-Modelle). Die Leistung folgt derselben allgemeinen Kennlinie wie das Gedankenspiel; es gibt keine
+  öffentliche kommunale Windmessung. Ohne Windanlagen im Gebiet zeigt die Startseite keine Windkarte.
+- **Wasserkraft bleibt ohne Live-Wert.** Die Entscheidung gegen den automatischen Abruf von Abflussdaten steht oben;
+  PEGELONLINE und GloFAS werden deshalb nicht verwendet.
 - **Transparenz.** Quellen, Lizenzen und Annahmen stehen in der Source Registry, im Footer, auf `/methodik` und in
-  den Antworten von `/api/hydro` und `/api/wind`. Die Jahresstatistik von Destatis und die heterogenen Landesportale
-  bleiben zunächst Validierungsquellen, keine Live-Quellen.
+  der Antwort von `/api/wind`.

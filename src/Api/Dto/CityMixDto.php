@@ -14,7 +14,6 @@ final class CityMixDto extends AbstractDto
     public ?float $renewableShare;
     public array $groups;
     public ?float $solarNowKw;
-    public ?float $hydroNowKw;
     public ?float $solarNowShareOfCapacity;
     public int $minGroup;
     public ?string $asOf;

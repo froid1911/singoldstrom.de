@@ -1,46 +1,5 @@
 parameters:
-    # Wasserkraft live (Schätzung aus Abflusspegeln): Leistung je Anlage = Nennleistung netto × min(1, Q ÷ Q_Ausbau).
+    # Wasserkraft: installierte Leistung und erwarteter Jahresertrag (Leistung × Volllaststunden).
     # Volllaststunden aus dem Energienutzungsplan: 21.361 MWh/a ÷ 5.170 kW (Entscheidung des Betreibers, 20.12.2026)
     app.hydro.full_load_hours: 4132
     app.hydro.full_load_hours_source: 'Energienutzungsplan (bifa, 27.03.2025), Tabelle 29: 21.361 MWh/a bei 5.170 kW'
-    # Abfluss höchstens so oft abrufen (läuft im 15-Minuten-Cron der Einstrahlung mit)
-    app.hydro.interval_minutes: 60
-    # Älterer Abfluss gilt nicht mehr als „jetzt“
-    app.hydro.max_age_minutes: 180
-    # Tagesmodell (GloFAS) gilt bis 26 Stunden nach Tagesbeginn als aktuell
-    app.hydro.modelled_max_age_minutes: 1560
-    # Automatische Pegelsuche um den Ort bzw. die Anlage
-    app.hydro.national_radius_km: 25
-    app.hydro.pegelonline_history_days: 30
-    app.hydro.flood_history_days: 365
-    app.hydro.pegelonline_endpoint: 'https://pegelonline.wsv.de/webservices/rest-api/v2'
-    app.hydro.flood_endpoint: 'https://flood-api.open-meteo.com/v1/flood'
-    # Kalibrierung über die letzten vollen Kalenderjahre der GKD-Tageswerte (app:hydro:calibrate)
-    app.hydro.calibration_years: 10
-    # Zeilen in river_flow, die älter sind, werden gelöscht
-    app.hydro.retention_days: 400
-    # Lizenz der Pegeldaten: laut GKD-Download CC BY 4.0; Nutzungsbedingungen des HND vom Betreiber gegenzulesen
-    app.hydro.license: 'CC BY 4.0'
-    # design_flow (Ausbauabfluss in m³/s) kommt aus app:hydro:calibrate; ohne Wert gibt es keine Schätzung
-    app.hydro.gauges:
-        tuerkheim:
-            name: 'Türkheim'
-            river: 'Wertach'
-            url: 'https://www.hnd.bayern.de/pegel/iller_lech/tuerkheim-12406008/tabelle?methode=abfluss&setdiskr=15'
-            design_flow: 27.1503
-        langerringen:
-            name: 'Langerringen'
-            river: 'Singold'
-            url: 'https://www.hnd.bayern.de/pegel/iller_lech/langerringen-12483009/tabelle?methode=abfluss&setdiskr=15'
-            design_flow: 4.2109
-    # MaStR-Nummer => Pegel (Zuordnung vom Betreiber am 20.12.2026 bestätigt). Keine Betreibernamen
-    app.hydro.units:
-        SEE989743813804: tuerkheim
-        SEE907913889855: langerringen
-        SEE969245981102: langerringen
-        SEE993568080037: langerringen
-        SEE924626544192: langerringen
-        SEE982604872385: langerringen
-    # Statusseite, Abfluss: Gelb bzw. Rot ab diesem Alter des letzten erfolgreichen Abrufs
-    app.status.hydro_warn_minutes: 180
-    app.status.hydro_error_minutes: 720

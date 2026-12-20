@@ -43,15 +43,7 @@ final class MetaSchemas
                     'hydro' => Schema::object([
                         'fullLoadHours' => Schema::integer(),
                         'source' => Schema::string(),
-                        'calibrationYears' => Schema::integer(),
-                        'maxAgeMinutes' => Schema::integer(),
-                        'gauges' => Schema::array(Schema::object([
-                            'key' => Schema::string(),
-                            'name' => Schema::string(),
-                            'river' => Schema::string(),
-                            'designFlowM3s' => Schema::nullable(Schema::number()),
-                        ], ['key', 'name', 'river', 'designFlowM3s'])),
-                    ], ['fullLoadHours', 'source', 'calibrationYears', 'maxAgeMinutes', 'gauges']),
+                    ], ['fullLoadHours', 'source']),
                     'bestTimes' => Schema::object([
                         'weightRenewable' => Schema::number(),
                         'weightPrice' => Schema::number(),

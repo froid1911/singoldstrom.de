@@ -35,13 +35,11 @@ describe('Footer', () => {
     expect(screen.queryByTestId('data-status')).not.toBeInTheDocument();
   });
 
-  it('credits the gauge data of the Bavarian flood information service', async () => {
+  it('names no gauge data: none is used', () => {
     render(<Footer />);
-    await screen.findByText(/Marktstammdatenregister/);
-    expect(screen.getByRole('link', { name: 'Bayerisches Landesamt für Umwelt' })).toHaveAttribute(
-      'href',
-      'https://www.hnd.bayern.de',
-    );
+    expect(screen.queryByText('Pegeldaten:')).not.toBeInTheDocument();
+    expect(document.body.innerHTML).not.toContain('hnd.bayern.de');
+    expect(document.body.innerHTML).not.toContain('gkd.bayern.de');
   });
 
   it('credits the KBA for the electric car share', async () => {

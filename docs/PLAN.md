@@ -388,20 +388,17 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bl
   - Desktop-Navigation mit fünf Einträgen und den Seitenkopf mit „Leichte Sprache“ bei 320 px prüfen (erledigt am 19.12.2026)
 
 ### Phase 9 – Winter: Wasserkraft und Wärmepumpen
-- [x] **Wasserkraft live:** geschätzte aktuelle Leistung der Wasserkraftanlagen im Stadtgebiet, analog zur PV-Schätzung (umgesetzt am 20.12.2026; als eigene Größe neben der Sonne, noch nicht in der Eigenversorgungsquote)
-  - Anlagen: aus dem MaStR (Energieträger Wasser, AGS `09772200`), gerechnet wird mit der Nettoleistung: 6 Einheiten in Betrieb, zusammen 2.760 kW. Der Energienutzungsplan (Tabelle 29, Stand 2022) nennt 8 Anlagen, 5.170 kW, 21.361 MWh/a; die Abweichung steht auf `/methodik`
-  - Abfluss: Messwerte des HND Bayern (hnd.bayern.de), stündlich abgerufen im Cron der Einstrahlung und in der Tabelle `river_flow` zwischengespeichert. Die Zuordnung der Einheiten zu den Pegeln Türkheim (Wertach) und Langerringen (Singold) steht von Hand in `app.hydro.units`
-  - Modell (auf `/methodik` erklärt): Leistung je Einheit = Nennleistung netto × min(1, Q / Q_Ausbau). Q_Ausbau (`design_flow`) je Pegel kommt aus `app:hydro:calibrate`, das auf 4.132 Volllaststunden je Jahr (21.361 MWh/a ÷ 5.170 kW) kalibriert. Ein eigener Abschlag für Restwasser entfällt, die Kalibrierung deckt ihn mit ab. Fehlt ein Pegel oder `design_flow`, gibt es keine Zahl
-  - Darstellung: eigene Kachel, eigene Linie in der Tageskurve und Anteil im Strommix der Stadt, jeweils klar als Schätzung gekennzeichnet; `GET /api/hydro`, Eintrag auf `/status`. Keine Betreibernamen natürlicher Personen
-  - Der Parser für den GKD-Tageswerte-Download (`src/Hydro/GkdDailyParser.php`) entstand ohne echte Datei; sein Test gegen die echte Datei ist übersprungen. Er ist ungeprüft, bis die Dateien des Betreibers in `var/hydro/` liegen
-- [ ] Schritte des Betreibers zu „Wasserkraft live“:
-  - GKD-Tageswerte beider Pegel (Gesamtzeitraum, Tageswerte) nach `var/hydro/` laden, `app:hydro:calibrate tuerkheim <datei>` und `app:hydro:calibrate langerringen <datei>` ausführen, `design_flow` in `config/packages/singoldstrom.yaml` eintragen und committen. Vorher zeigt die Seite keine Wasserkraft
-  - Nutzungsbedingungen des HND gegenlesen (Lizenz der Messwerte, Regeln für automatische Abrufe); bei Abweichung `app.hydro.license` und den Footer anpassen
-  - Nach dem Deploy auf `/status` prüfen, dass „Abfluss (HND Bayern)“ grün ist
-  - Nach der Zeitumstellung Ende März die Zeitstempel der HND-Tabelle gegen die Uhr prüfen (MESZ oder MEZ)
-  - Nach jedem neuen MaStR-Export: Meldet `/status` eine nicht zugeordnete Wasserkraftanlage, sie in `app.hydro.units` einem Pegel zuordnen
-- [ ] Wasserkraft in Eigenversorgungsquote, Rekorde, Rückblick, Gedankenspiel, CO₂, „Beste Zeit“, Widget, Kiosk und `/api/now` aufnehmen (eigene Runde, sobald die Schätzung ein paar Wochen gelaufen ist)
-- [x] **Wärmepumpen-Wetter:** „Heute arbeiten Wärmepumpen mit rund 3,4 kWh Wärme pro kWh Strom“ (umgesetzt am 19.12.2026)
+- [x] **Wasserkraft:** installierte Leistung und erwarteter Jahresertrag der Wasserkraftanlagen im Stadtgebiet, ohne aktuellen Wert (Stand 20.12.2026; Entscheidungen und Vorgeschichte in `docs/DECISIONS.md`, Abschnitte „Wasserkraft …“)
+  - Anlagen: aus dem MaStR (Energieträger Wasser, AGS `09772200`), gerechnet wird mit der Nettoleistung aller Einheiten in Betrieb: 6 Einheiten, zusammen 2.760 kW. Der Energienutzungsplan (Tabelle 29, Stand 2022) nennt 8 Anlagen, 5.170 kW, 21.361 MWh/a; die Abweichung steht auf `/methodik`
+  - Jahresertrag = Leistung × 4.132 Volllaststunden (`app.hydro.full_load_hours`, 21.361 MWh/a ÷ 5.170 kW aus dem Energienutzungsplan), dazu der Anteil am Jahresstromverbrauch der Stadt. Auf `/methodik` erklärt
+  - Kein aktueller Wert und keine Abflussdaten: Die Seiten des HND (hnd.bayern.de) sind nur zum privaten Gebrauch frei, der GKD (gkd.bayern.de) gibt Daten nur über ein Formular mit Zustimmung heraus und sperrt die Download-Pfade in der `robots.txt`. Die am 20.12.2026 gebaute Live-Schätzung aus Abflusspegeln (Abruf, Modell, Kalibrierung, Tabelle `river_flow`) ist deshalb am selben Tag wieder entfernt worden; sie steht in der Git-Historie bis Commit `3dc9530`
+  - Darstellung: Kachel „Wasserkraft“ auf der Startseite, installierte Leistung im Strommix der Stadt, `GET /api/hydro`. Keine Linie in der Tageskurve, kein Eintrag auf `/status`, keine Quellenangabe für Pegeldaten. Keine Betreibernamen natürlicher Personen
+- [ ] Schritte des Betreibers zur Wasserkraft:
+  - Nach dem Deploy prüfen: Die Kachel heißt „Wasserkraft“ und zeigt Leistung und Jahresertrag, `/status` hat keinen Eintrag „Abfluss“, der Footer nennt keine Pegeldaten, die Tabelle `river_flow` gibt es nicht mehr (Migrationen `Version20261220500000` und `Version20261220600000`)
+  - Die Dateien in `var/hydro/` und `var/hydro-probe/` (lokal, nicht im Repository) löschen; sie werden nicht mehr gebraucht
+  - Optional: beim Bayerischen Landesamt für Umwelt eine Einwilligung für den automatischen Abruf der Abflusswerte anfragen. Erst damit käme eine Live-Schätzung wieder in Frage
+- [ ] Wasserkraft in Rückblick, Gedankenspiel und CO₂ mit dem Jahresertrag aufnehmen (eigene Runde; Live-Werte, Eigenversorgungsquote, Rekorde, „Beste Zeit“, Widget, Kiosk und `/api/now` bleiben ohne Wasserkraft, solange es keinen aktuellen Wert gibt)
+- [x] **Wärmepumpen-Wetter:** „Heute arbeiten Wärmepumpen mit rund 3,4 kWh Wärme pro kWh Strom“ (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-review-balcony-heat-pump-design.md`)
   - Außentemperatur aus Open-Meteo (bereits angebunden), stündlich und Prognose für morgen
   - Modell: COP-Schätzung für Luft-Wasser-Wärmepumpen über den Carnot-Ansatz (COP ≈ η × T_Vorlauf / (T_Vorlauf − T_Außen), Temperaturen in Kelvin, Gütegrad η ≈ 0,45) oder über eine typische Herstellerkurve, getrennt für Fußbodenheizung (Vorlauf 35 °C) und Heizkörper (Vorlauf 55 °C). Parameter in der Config, Methodik auf `/ueber`, klar als Richtwert kennzeichnen
   - Zusatz: Heizgradtage des Tages und des Monats, Vergleich zum Vorjahr

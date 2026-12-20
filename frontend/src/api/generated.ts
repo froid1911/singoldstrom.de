@@ -210,7 +210,7 @@ export interface Meta {
   sources: Array<SourceEntry>;
   equivalents: Array<Equivalent>;
   imports: { mastr: ImportStatus; charging: ImportStatus; irradiance: ImportStatus; evShare: ImportStatus };
-  assumptions: { performanceRatio: number; fallbackAzimuth: number; fallbackTilt: number; trackedTilt: number; trackedFactor: number; greenThreshold: number; fallbackShare: number; location: MapCenter; consumption: ConsumptionAssumptions | null; energyCarriers: { renewable: Array<string>; fossil: Array<string> }; hydro: { fullLoadHours: number; source: string; calibrationYears: number; maxAgeMinutes: number; gauges: Array<{ key: string; name: string; river: string; designFlowM3s: number | null }> }; bestTimes: { weightRenewable: number; weightPrice: number; weightPv: number; windowHours: number }; market: { minPricedShare: number }; scenario: { roundTripEfficiency: number; fallbackSpecificYield: number; wind: { turbineKw: number; hubHeightM: number; maxTurbines: number; shearExponent: number; cutInMs: number; ratedMs: number; cutOutMs: number; lossFactor: number; fullLoadHours: number | null; referenceYear: number | null; note: string | null } } };
+  assumptions: { performanceRatio: number; fallbackAzimuth: number; fallbackTilt: number; trackedTilt: number; trackedFactor: number; greenThreshold: number; fallbackShare: number; location: MapCenter; consumption: ConsumptionAssumptions | null; energyCarriers: { renewable: Array<string>; fossil: Array<string> }; hydro: { fullLoadHours: number; source: string }; bestTimes: { weightRenewable: number; weightPrice: number; weightPv: number; windowHours: number }; market: { minPricedShare: number }; scenario: { roundTripEfficiency: number; fallbackSpecificYield: number; wind: { turbineKw: number; hubHeightM: number; maxTurbines: number; shearExponent: number; cutInMs: number; ratedMs: number; cutOutMs: number; lossFactor: number; fullLoadHours: number | null; referenceYear: number | null; note: string | null } } };
 }
 
 export type ScenarioConsumptionSource = "local" | "configured" | "official" | "reported" | "modelled" | "estimated" | "missing";
@@ -259,7 +259,6 @@ export interface CityMix {
   renewableShare: number | null;
   groups: Array<CityMixGroup>;
   solarNowKw: number | null;
-  hydroNowKw: number | null;
   solarNowShareOfCapacity: number | null;
   minGroup: number;
   asOf: string | null;
@@ -324,38 +323,12 @@ export interface GridFrequency {
   attribution: string;
 }
 
-export interface HydroGauge {
-  key: string;
-  name: string;
-  river: string;
-  source: "hnd" | "pegelonline" | "glofas";
-  flowM3s: number | null;
-  asOf: string | null;
-}
-
-export interface HydroGaugeAssumption {
-  key: string;
-  name: string;
-  river: string;
-  designFlowM3s: number | null;
-}
-
-export interface HydroPoint {
-  time: string;
-  kw: number;
-}
-
 export interface Hydro {
-  calibrated: boolean;
-  nowKw: number | null;
-  shareOfCapacity: number | null;
-  consumptionShare: number | null;
-  asOf: string | null;
-  capacityKw: number;
   units: number;
-  gauges: Array<HydroGauge>;
-  day: { date: string; points: Array<HydroPoint>; kwhSoFar: number };
-  assumptions: { fullLoadHours: number; source: string; calibrationYears: number; maxAgeMinutes: number; gauges: Array<HydroGaugeAssumption> };
+  capacityKw: number;
+  annualMwh: number;
+  consumptionShare: number | null;
+  assumptions: { fullLoadHours: number; source: string };
 }
 
 export interface WindPoint {

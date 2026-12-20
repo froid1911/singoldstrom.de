@@ -10,7 +10,6 @@ use App\Cron\EvShareCronJob;
 use App\Cron\IrradianceCronJob;
 use App\Enum\ImportStatus;
 use App\Grid\PowerMixUpdater;
-use App\Hydro\RiverFlowUpdater;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
@@ -18,7 +17,7 @@ use Throwable;
 
 /**
  * Thin HTTP boundary for scheduled jobs. The actual work is encapsulated in App\Cron\* jobs; the irradiance cron
- * also updates the German power mix and the river gauges when due.
+ * also updates the German power mix when due.
  */
 final readonly class CronController
 {
@@ -27,7 +26,6 @@ final readonly class CronController
         private EvShareCronJob $evShare,
         private ConsumptionWarmupJob $consumption,
         private PowerMixUpdater $powerMix,
-        private RiverFlowUpdater $riverFlow,
         private LoggerInterface $logger,
     ) {}
 
@@ -44,12 +42,6 @@ final readonly class CronController
             }
         } catch (Throwable $exception) {
             $this->logger->error('Power mix update failed: {message}', ['message' => $exception->getMessage()]);
-        }
-        // The river gauges record their own ImportRun and must never change this response either
-        try {
-            $this->riverFlow->updateIfDue();
-        } catch (Throwable $exception) {
-            $this->logger->error('River flow update failed: {message}', ['message' => $exception->getMessage()]);
         }
 
         return self::response($result);

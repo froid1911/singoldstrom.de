@@ -3648,49 +3648,12 @@
                                     },
                                     "source": {
                                         "type": "string"
-                                    },
-                                    "calibrationYears": {
-                                        "type": "integer"
-                                    },
-                                    "maxAgeMinutes": {
-                                        "type": "integer"
-                                    },
-                                    "gauges": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "key": {
-                                                    "type": "string"
-                                                },
-                                                "name": {
-                                                    "type": "string"
-                                                },
-                                                "river": {
-                                                    "type": "string"
-                                                },
-                                                "designFlowM3s": {
-                                                    "type": "number",
-                                                    "nullable": true
-                                                }
-                                            },
-                                            "additionalProperties": false,
-                                            "required": [
-                                                "key",
-                                                "name",
-                                                "river",
-                                                "designFlowM3s"
-                                            ]
-                                        }
                                     }
                                 },
                                 "additionalProperties": false,
                                 "required": [
                                     "fullLoadHours",
-                                    "source",
-                                    "calibrationYears",
-                                    "maxAgeMinutes",
-                                    "gauges"
+                                    "source"
                                 ]
                             },
                             "bestTimes": {
@@ -4087,10 +4050,6 @@
                         "type": "number",
                         "nullable": true
                     },
-                    "hydroNowKw": {
-                        "type": "number",
-                        "nullable": true
-                    },
                     "solarNowShareOfCapacity": {
                         "type": "number",
                         "nullable": true
@@ -4110,7 +4069,6 @@
                     "renewableShare",
                     "groups",
                     "solarNowKw",
-                    "hydroNowKw",
                     "solarNowShareOfCapacity",
                     "minGroup",
                     "asOf"
@@ -4447,142 +4405,21 @@
                     "attribution"
                 ]
             },
-            "HydroGauge": {
-                "type": "object",
-                "properties": {
-                    "key": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "river": {
-                        "type": "string"
-                    },
-                    "source": {
-                        "type": "string",
-                        "enum": [
-                            "hnd",
-                            "pegelonline",
-                            "glofas"
-                        ]
-                    },
-                    "flowM3s": {
-                        "type": "number",
-                        "nullable": true
-                    },
-                    "asOf": {
-                        "type": "string",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "key",
-                    "name",
-                    "river",
-                    "source",
-                    "flowM3s",
-                    "asOf"
-                ]
-            },
-            "HydroGaugeAssumption": {
-                "type": "object",
-                "properties": {
-                    "key": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "river": {
-                        "type": "string"
-                    },
-                    "designFlowM3s": {
-                        "type": "number",
-                        "nullable": true
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "key",
-                    "name",
-                    "river",
-                    "designFlowM3s"
-                ]
-            },
-            "HydroPoint": {
-                "type": "object",
-                "properties": {
-                    "time": {
-                        "type": "string"
-                    },
-                    "kw": {
-                        "type": "number"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "time",
-                    "kw"
-                ]
-            },
             "Hydro": {
                 "type": "object",
                 "properties": {
-                    "calibrated": {
-                        "type": "boolean"
-                    },
-                    "nowKw": {
-                        "type": "number",
-                        "nullable": true
-                    },
-                    "shareOfCapacity": {
-                        "type": "number",
-                        "nullable": true
-                    },
-                    "consumptionShare": {
-                        "type": "number",
-                        "nullable": true
-                    },
-                    "asOf": {
-                        "type": "string",
-                        "nullable": true
+                    "units": {
+                        "type": "integer"
                     },
                     "capacityKw": {
                         "type": "number"
                     },
-                    "units": {
-                        "type": "integer"
+                    "annualMwh": {
+                        "type": "number"
                     },
-                    "gauges": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/HydroGauge"
-                        }
-                    },
-                    "day": {
-                        "type": "object",
-                        "properties": {
-                            "date": {
-                                "type": "string"
-                            },
-                            "points": {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/HydroPoint"
-                                }
-                            },
-                            "kwhSoFar": {
-                                "type": "number"
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "date",
-                            "points",
-                            "kwhSoFar"
-                        ]
+                    "consumptionShare": {
+                        "type": "number",
+                        "nullable": true
                     },
                     "assumptions": {
                         "type": "object",
@@ -4592,41 +4429,21 @@
                             },
                             "source": {
                                 "type": "string"
-                            },
-                            "calibrationYears": {
-                                "type": "integer"
-                            },
-                            "maxAgeMinutes": {
-                                "type": "integer"
-                            },
-                            "gauges": {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/HydroGaugeAssumption"
-                                }
                             }
                         },
                         "additionalProperties": false,
                         "required": [
                             "fullLoadHours",
-                            "source",
-                            "calibrationYears",
-                            "maxAgeMinutes",
-                            "gauges"
+                            "source"
                         ]
                     }
                 },
                 "additionalProperties": false,
                 "required": [
-                    "calibrated",
-                    "nowKw",
-                    "shareOfCapacity",
-                    "consumptionShare",
-                    "asOf",
-                    "capacityKw",
                     "units",
-                    "gauges",
-                    "day",
+                    "capacityKw",
+                    "annualMwh",
+                    "consumptionShare",
                     "assumptions"
                 ]
             },

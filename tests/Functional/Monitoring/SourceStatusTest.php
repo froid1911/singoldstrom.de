@@ -77,7 +77,6 @@ final class SourceStatusTest extends WebTestCase
                 'irradiance' => 'unknown',
                 'weather' => 'unknown',
                 'wind' => 'unknown',
-                'hydro' => 'unknown',
                 'prices' => 'unknown',
                 'powerMix' => 'unknown',
                 'evShare' => 'unknown',
@@ -129,7 +128,6 @@ final class SourceStatusTest extends WebTestCase
                 'irradiance' => 'yellow',
                 'weather' => 'yellow',
                 'wind' => 'unknown',
-                'hydro' => 'unknown',
                 'prices' => 'unknown',
                 'powerMix' => 'unknown',
                 'evShare' => 'red',
@@ -137,39 +135,6 @@ final class SourceStatusTest extends WebTestCase
             ],
             self::levels(),
         );
-    }
-
-    public function testHydroFollowsItsOwnThresholdsAndNamesUnassignedUnits(): void
-    {
-        static::mockTime(self::NOW);
-        static::bootKernel();
-
-        self::saveRun(ImportType::HYDRO, '2026-12-17 10:30:00 UTC');
-        static::assertSame('green', self::levels()['hydro']);
-
-        // A failed last run with a recent success is a warning, not an outage
-        self::saveRun(ImportType::HYDRO, '2026-12-17 10:45:00 UTC', false, 'https://hnd.test/secret');
-        static::assertSame('yellow', self::levels()['hydro']);
-
-        $status = static::getContainer()->get(SourceStatus::class);
-        static::assertInstanceOf(SourceStatus::class, $status);
-        $hydro = array_values(array_filter(
-            $status->sources(self::defaultPlace()),
-            static fn(array $source): bool => 'hydro' === $source['key'],
-        ))[0];
-        static::assertSame('Abfluss (HND Bayern)', $hydro['label']);
-        // No MaStR import in this test: nothing unassigned
-        static::assertNull($hydro['note'] ?? null);
-        static::assertStringNotContainsString('secret', (string) json_encode($hydro));
-    }
-
-    public function testHydroTurnsRedAfterTwelveHours(): void
-    {
-        static::mockTime(self::NOW);
-        static::bootKernel();
-        self::saveRun(ImportType::HYDRO, '2026-12-16 22:59:00 UTC');
-
-        static::assertSame('red', self::levels()['hydro']);
     }
 
     public function testFailedLastRun(): void

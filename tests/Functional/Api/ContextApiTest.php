@@ -226,22 +226,23 @@ final class ContextApiTest extends ApiTestCase
         static::assertSame(0.8, $data['assumptions']['performanceRatio']);
     }
 
-    public function testMetaNamesTheGaugeSourceAndTheHydroAssumptions(): void
+    public function testMetaNamesTheHydroAssumptionAndNoGaugeSource(): void
     {
         $this->world(withEstimates: false);
 
         $meta = $this->get('/api/meta');
 
-        static::assertIsArray($meta['sources']);
-        $hnd = array_values(array_filter(
-            $meta['sources'],
-            static fn(mixed $source): bool => is_array($source) && 'hnd' === $source['key'],
-        ))[0];
-        static::assertSame('Bayerisches Landesamt für Umwelt', $hnd['publisher']);
-        static::assertSame('CC BY 4.0', $hnd['license']);
+        $sources = json_encode($meta['sources'], JSON_THROW_ON_ERROR);
+        static::assertStringNotContainsString('"key":"gkd"', $sources);
+        static::assertStringNotContainsString('"key":"hnd"', $sources);
+        static::assertStringNotContainsString('lfu.bayern.de', $sources);
         static::assertIsArray($meta['assumptions']);
-        static::assertIsArray($meta['assumptions']['hydro']);
-        static::assertSame(4132, $meta['assumptions']['hydro']['fullLoadHours']);
-        static::assertSame(10.0, $meta['assumptions']['hydro']['gauges'][0]['designFlowM3s']);
+        static::assertSame(
+            [
+                'fullLoadHours' => 4132,
+                'source' => 'Energienutzungsplan (bifa, 27.03.2025), Tabelle 29: 21.361 MWh/a bei 5.170 kW',
+            ],
+            $meta['assumptions']['hydro'],
+        );
     }
 }

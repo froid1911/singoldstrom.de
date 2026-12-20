@@ -20,11 +20,4 @@ parameters:
     app.co2.year: 2024
     app.co2.source: 'Umweltbundesamt, Entwicklung der spezifischen Treibhausgas-Emissionen des deutschen Strommix'
     app.co2.url: 'https://www.umweltbundesamt.de/publikationen'
-    app.hydro.gauges:
-        tuerkheim: { name: 'Türkheim', river: 'Wertach', url: 'https://hnd.test/tuerkheim', design_flow: 10.0 }
-        langerringen: { name: 'Langerringen', river: 'Singold', url: 'https://hnd.test/langerringen', design_flow: 1.0 }
-    app.hydro.units:
-        SEE900000000201: tuerkheim
-    app.hydro.pegelonline_endpoint: 'http://127.0.0.1:9/pegelonline'
-    app.hydro.flood_endpoint: 'http://127.0.0.1:9/flood'
     app.wind.endpoint: 'http://127.0.0.1:9/wind'

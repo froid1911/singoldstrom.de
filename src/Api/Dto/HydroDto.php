@@ -9,15 +9,10 @@ namespace App\Api\Dto;
  */
 final class HydroDto extends AbstractDto
 {
-    public bool $calibrated;
-    public ?float $nowKw;
-    public ?float $shareOfCapacity;
-    public ?float $consumptionShare;
-    public ?string $asOf;
-    public float $capacityKw;
     public int $units;
-    public array $gauges;
-    public array $day;
+    public float $capacityKw;
+    public float $annualMwh;
+    public ?float $consumptionShare;
     public array $assumptions;
 
     /**
