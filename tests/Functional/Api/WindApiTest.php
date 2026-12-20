@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionResolver;
 use App\Entity\GenerationUnit;
 use App\Entity\Place;
 use App\Enum\EnergyCarrier;
@@ -75,6 +77,30 @@ final class WindApiTest extends ApiTestCase
         static::assertNull($data['nowKw']);
         static::assertSame([], $data['day']['points']);
         static::assertSame('Open-Meteo (DWD ICON)', $data['assumptions']['source']);
+    }
+
+    public function testUsesThePlacesOwnConsumptionForTheWindShare(): void
+    {
+        $this->world(withEstimates: false);
+        self::mockWind();
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+        $berlin = $resolver->findOrCreate('10317');
+        static::assertInstanceOf(Place::class, $berlin);
+        self::addWindUnit($berlin, 3000.0, 'SEE900000000302');
+
+        $data = $this->get('/api/wind?plz=10317');
+
+        $consumptionResolver = static::getContainer()->get(ConsumptionResolver::class);
+        static::assertInstanceOf(ConsumptionResolver::class, $consumptionResolver);
+        $consumption = $consumptionResolver->resolve($berlin);
+        static::assertNotNull($consumption);
+        $estimator = static::getContainer()->get(ConsumptionEstimator::class);
+        static::assertInstanceOf(ConsumptionEstimator::class, $estimator);
+        $nowKw = is_numeric($data['nowKw'] ?? null) ? (float) $data['nowKw'] : 0.0;
+        $asOf = is_string($data['asOf'] ?? null) ? $data['asOf'] : '';
+        $expected = round($nowKw / $estimator->kwFor($consumption, new DateTimeImmutable($asOf)), 4);
+        static::assertSame($expected, $data['consumptionShare']);
     }
 
     public function testWithoutFreshForecastThePowerIsNull(): void

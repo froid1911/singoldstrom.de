@@ -6,6 +6,7 @@ namespace App\Wind;
 
 use App\Api\LocalTime;
 use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionResolver;
 use App\Entity\Place;
 use App\Enum\EnergyCarrier;
 use App\Repository\GenerationUnitRepository;
@@ -27,6 +28,7 @@ final readonly class WindProvider
         private WindHourRepository $rows,
         private WindPowerCurve $curve,
         private ConsumptionEstimator $consumption,
+        private ConsumptionResolver $consumptionResolver,
         private LocalTime $time,
         private WindForecastUpdater $updater,
         #[Autowire('%app.wind.max_age_minutes%')]
@@ -81,7 +83,8 @@ final readonly class WindProvider
             'units' => count($units),
             'nowKw' => null === $nowKw ? null : round($nowKw, 1),
             'shareOfCapacity' => null === $share ? null : round($share, 3),
-            'consumptionShare' => null === $nowKw || null === $asOf ? null : $this->consumptionShare($nowKw, $asOf),
+            'consumptionShare' =>
+                null === $nowKw || null === $asOf ? null : $this->consumptionShare($place, $nowKw, $asOf),
             'asOf' => null === $asOf ? null : $this->time->format($asOf),
             'day' => [
                 'date' => $this->time->today()->format('Y-m-d'),
@@ -144,9 +147,13 @@ final readonly class WindProvider
         return $points;
     }
 
-    private function consumptionShare(float $nowKw, DateTimeImmutable $asOf): ?float
+    private function consumptionShare(Place $place, float $nowKw, DateTimeImmutable $asOf): ?float
     {
-        $consumption = $this->consumption->kw($asOf);
+        $data = $this->consumptionResolver->resolve($place);
+        if (null === $data) {
+            return null;
+        }
+        $consumption = $this->consumption->kwFor($data, $asOf);
 
         return $consumption <= 0.0 ? null : round($nowKw / $consumption, 4);
     }

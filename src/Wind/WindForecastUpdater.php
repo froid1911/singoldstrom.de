@@ -6,6 +6,7 @@ namespace App\Wind;
 
 use App\Entity\ImportRun;
 use App\Entity\Place;
+use App\Enum\ImportStatus;
 use App\Enum\ImportType;
 use App\Import\ImportFinishedEvent;
 use App\Repository\ImportRunRepository;
@@ -38,9 +39,16 @@ final readonly class WindForecastUpdater
     public function updateIfDue(Place $place): ?ImportRun
     {
         $now = $this->clock->now();
-        $lastAt = $this->importRuns->findLatestSuccessful(ImportType::WIND, $place)?->finishedAt;
-        if (null !== $lastAt && ($now->getTimestamp() - $lastAt->getTimestamp()) < ($this->intervalMinutes * 60)) {
-            return null;
+        $latest = $this->importRuns->findLatest(ImportType::WIND, $place);
+        if (null !== $latest) {
+            $at = $latest->finishedAt ?? $latest->startedAt;
+            $recent = ($now->getTimestamp() - $at->getTimestamp()) < ($this->intervalMinutes * 60);
+            if (ImportStatus::Failed === $latest->status && $recent) {
+                return null;
+            }
+            if (ImportStatus::Success === $latest->status && $recent) {
+                return null;
+            }
         }
 
         $run = new ImportRun(ImportType::WIND, $now, $place);

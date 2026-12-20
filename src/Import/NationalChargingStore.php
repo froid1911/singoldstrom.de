@@ -19,19 +19,17 @@ final readonly class NationalChargingStore
         private EntityManagerInterface $entityManager,
     ) {}
 
-    public function replace(): void
-    {
-        $this->entityManager->getConnection()->executeStatement('DELETE FROM national_charging_station');
-    }
-
     /**
      * @param list<ChargingStationRecord> $records
      */
-    public function insert(array $records, string $now): void
+    public function insert(array $records, string $now, bool $replace = false): void
     {
         $this->entityManager
             ->getConnection()
-            ->transactional(static function (Connection $connection) use ($records, $now): void {
+            ->transactional(static function (Connection $connection) use ($records, $now, $replace): void {
+                if ($replace) {
+                    $connection->executeStatement('DELETE FROM national_charging_station');
+                }
                 foreach (array_chunk($records, self::BATCH) as $batch) {
                     $placeholders = [];
                     $params = [];

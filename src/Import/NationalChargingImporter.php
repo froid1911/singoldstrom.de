@@ -11,6 +11,7 @@ use App\Mastr\InvalidRecordException;
 use App\Repository\ImportRunRepository;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Clock\ClockInterface;
+use Throwable;
 
 /**
  * Imports all public charging stations of Germany in chunks (the nationwide register has ~120,000 rows).
@@ -37,14 +38,12 @@ final readonly class NationalChargingImporter
         try {
             [$chunk, $chunks, $total] = self::chunkInfo($payload);
             $records = self::parse($payload);
-            if (0 === $chunk) {
-                $this->store->replace();
-            }
-            $this->store->insert($records, $this->clock->now()->format('Y-m-d H:i:s'));
-        } catch (ImportRejectedException $exception) {
-            $this->recordFailure($exception->getMessage());
+            $this->store->insert($records, $this->clock->now()->format('Y-m-d H:i:s'), 0 === $chunk);
+        } catch (Throwable $exception) {
+            $message = $exception->getMessage();
+            $this->recordFailure($message);
 
-            return ['status' => 'failed', 'rowCount' => 0, 'message' => $exception->getMessage()];
+            return ['status' => 'failed', 'rowCount' => 0, 'message' => $message];
         }
 
         $message = sprintf('chunk %d/%d: %d stations', $chunk + 1, $chunks, count($records));

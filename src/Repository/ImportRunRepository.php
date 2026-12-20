@@ -68,12 +68,29 @@ class ImportRunRepository extends ServiceEntityRepository
      */
     public function findLatestForPlace(string $type, Place $place): ?ImportRun
     {
-        return $this->findLatest($type, $place) ?? $this->findLatest($type);
+        return $this->findLatest($type, $place) ?? $this->findLatestNationwide($type);
     }
 
     public function findLatestSuccessfulForPlace(string $type, Place $place): ?ImportRun
     {
-        return $this->findLatestSuccessful($type, $place) ?? $this->findLatestSuccessful($type);
+        return (
+            $this->findLatestSuccessful($type, $place) ?? $this->findOneBy([
+                'type' => $type,
+                'status' => ImportStatus::Success,
+                'place' => null,
+            ], [
+                'startedAt' => 'DESC',
+                'id' => 'DESC',
+            ])
+        );
+    }
+
+    private function findLatestNationwide(string $type): ?ImportRun
+    {
+        return $this->findOneBy(['type' => $type, 'place' => null], [
+            'startedAt' => 'DESC',
+            'id' => 'DESC',
+        ]);
     }
 
     /**

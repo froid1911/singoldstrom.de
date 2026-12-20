@@ -64,18 +64,29 @@ final class WindUpdaterTest extends EstimationTestCase
         static::assertCount(2, $calls);
     }
 
-    public function testFailedFetchIsRecordedAndRetried(): void
+    public function testFailedFetchIsRecordedAndBacksOff(): void
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        self::mockWind(new MockHttpClient(new MockResponse('', ['http_code' => 503])));
+        $calls = new ArrayObject();
+        self::mockWind(new MockHttpClient(static function () use ($calls): MockResponse {
+            $calls->append(true);
+
+            return new MockResponse('', ['http_code' => 503]);
+        }));
 
         $run = self::updater()->updateIfDue(self::defaultPlace());
 
         static::assertNotNull($run);
         static::assertSame(ImportStatus::Failed, $run->status);
         static::assertStringContainsString('503', (string) $run->message);
+        static::assertCount(1, $calls);
+        static::assertNull(self::updater()->updateIfDue(self::defaultPlace()));
+        static::assertCount(1, $calls);
+
+        static::mockTime('2026-12-17 12:01:00 UTC');
         static::assertNotNull(self::updater()->updateIfDue(self::defaultPlace()));
+        static::assertCount(2, $calls);
     }
 
     public function testRepositoryKeepsHoursApartAndPurgesOldRows(): void

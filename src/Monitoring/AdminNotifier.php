@@ -42,13 +42,20 @@ final readonly class AdminNotifier
             return;
         }
 
+        $place = $run->place;
+        $placeKey = null === $place ? 'nationwide' : $place->plz;
+        $placeLabel = null === $place
+            ? 'Deutschland (bundesweit)'
+            : sprintf('%s (%s)', $place->displayName(), $place->plz);
+        $placeSuffix = null === $place ? '' : sprintf(' für %s', $place->displayName());
         $this->send(
-            'import-failed-' . $run->type,
-            sprintf('Singoldstrom: Import %s fehlgeschlagen', $run->type),
+            'import-failed-' . $run->type . '-' . $placeKey,
+            sprintf('Singoldstrom: Import %s fehlgeschlagen%s', $run->type, $placeSuffix),
             sprintf(
-                "Der Import %s vom %s ist fehlgeschlagen:\n\n%s",
+                "Der Import %s vom %s ist fehlgeschlagen:\n\nOrt: %s\n\n%s",
                 $run->type,
                 $run->startedAt->format('d.m.Y H:i') . ' UTC',
+                $placeLabel,
                 (string) $run->message,
             ),
         );

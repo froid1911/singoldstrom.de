@@ -43,7 +43,7 @@ final readonly class IrradianceUpdater
         private int $retrySeconds,
     ) {}
 
-    public function update(Place $place, bool $withAuxiliary = true): ImportRun
+    public function update(Place $place, bool $withAuxiliary = true, ?int $retrySeconds = null): ImportRun
     {
         $run = new ImportRun(ImportType::IRRADIANCE, $this->clock->now(), $place);
         $this->importRuns->save($run);
@@ -56,7 +56,7 @@ final readonly class IrradianceUpdater
             [$series, $retried] = ForecastRetry::fetch(
                 $this->client,
                 $this->clock,
-                $this->retrySeconds,
+                $retrySeconds ?? $this->retrySeconds,
                 $place,
                 $this->planes($buckets),
             );

@@ -33,8 +33,9 @@ class PlaceRepository extends ServiceEntityRepository
     {
         $place = $this
             ->createQueryBuilder('p')
-            ->where('p.regionKey = :key OR p.plz = :key')
+            ->where('p.regionKey = :key OR (p.plz = :key AND p.kind != :plzKind)')
             ->setParameter('key', $key)
+            ->setParameter('plzKind', PlaceKind::Plz)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

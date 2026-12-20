@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Place;
 
+use App\Entity\ImportRun;
 use App\Entity\Place;
+use App\Enum\ImportType;
 use App\Estimation\IrradianceUpdater;
 use App\Import\ChargingImporter;
 use App\Import\MastrImporter;
 use App\Place\GeocodingFailed;
 use App\Place\PlaceResolver;
 use App\Place\PlzGeocoder;
+use App\Repository\ImportRunRepository;
 use App\Repository\PlaceRepository;
 use App\Tests\Functional\Api\ApiTestCase;
 use App\Tests\Functional\EvShare\EvShareUpdaterTest;
 use App\Tests\Support\ConsumptionFixture;
 use App\Tests\Support\FakePlzGeocoder;
+use DateTimeImmutable;
 use Override;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -168,18 +172,54 @@ final class PlaceApiTest extends ApiTestCase
 
         $response = $this->json('/api/places/99999', 404);
         static::assertStringContainsString('99999', (string) $response['error']);
-        static::assertSame(['99999'], $this->geocoder->calls);
+        static::assertSame([], $this->geocoder->calls);
         $query = $this->json('/api/summary?plz=99999', 404);
         static::assertArrayHasKey('error', $query);
+        static::assertSame([], $this->geocoder->calls);
     }
 
-    public function testUnreachableGeocoderReturnsServiceUnavailable(): void
+    public function testUnknownPostalCodeNeverCallsTheLiveGeocoder(): void
     {
         $this->berlinWorld();
         $this->geocoder->failure = new GeocodingFailed('Nominatim ist nicht erreichbar');
 
-        $response = $this->json('/api/places/99997', 503);
-        static::assertStringContainsString('nicht erreichbar', (string) $response['error']);
+        $response = $this->json('/api/places/99997', 404);
+        static::assertStringContainsString('99997', (string) $response['error']);
+        static::assertSame([], $this->geocoder->calls);
+    }
+
+    public function testAreaLookupDoesNotUseAPostalCodePlace(): void
+    {
+        $this->berlinWorld();
+
+        $response = $this->json('/api/areas/86830', 404);
+        static::assertArrayHasKey('error', $response);
+        $place = self::places()->findByPlz('86830');
+        static::assertInstanceOf(Place::class, $place);
+        static::assertNull($place->regionKey);
+        static::assertNull(self::resolver()->findOrCreateArea('86830'));
+    }
+
+    public function testPlaceFallbackDoesNotReuseAnotherPlacesImportRun(): void
+    {
+        $this->berlinWorld();
+        $now = new DateTimeImmutable(self::NOW);
+        $runs = static::getContainer()->get(ImportRunRepository::class);
+        static::assertInstanceOf(ImportRunRepository::class, $runs);
+        $defaultRun = new ImportRun(ImportType::MASTR, $now, self::defaultPlace());
+        $defaultRun->succeed(1, $now);
+        $runs->save($defaultRun);
+
+        $berlin = self::resolver()->findOrCreate('10317');
+        static::assertInstanceOf(Place::class, $berlin);
+        static::assertNull($runs->findLatestForPlace(ImportType::MASTR, $berlin));
+        static::assertNull($runs->findLatestSuccessfulForPlace(ImportType::MASTR, $berlin));
+
+        $berlinRun = new ImportRun(ImportType::MASTR, $now, $berlin);
+        $berlinRun->succeed(2, $now);
+        $runs->save($berlinRun);
+        static::assertSame($berlinRun, $runs->findLatestForPlace(ImportType::MASTR, $berlin));
+        static::assertSame($berlinRun, $runs->findLatestSuccessfulForPlace(ImportType::MASTR, $berlin));
     }
 
     public function testUnknownPlaceShowsConfiguredConsumptionData(): void

@@ -55,4 +55,28 @@ final class SourceSyncTest extends EstimationTestCase
 
         static::assertResponseStatusCodeSame(400);
     }
+
+    public function testInvalidPostalCodeIsRejected(): void
+    {
+        $this->client->request('POST', '/api/internal/source/referenceYear/sync?plz=1234', server: [
+            'HTTP_AUTHORIZATION' => 'Bearer test-import-token',
+        ]);
+
+        static::assertResponseStatusCodeSame(400);
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true);
+        static::assertSame('failed', $data['status']);
+        static::assertStringContainsString('5-digit', (string) $data['message']);
+    }
+
+    public function testUnknownPostalCodeReturnsNotFoundInsteadOfUsingDefaultPlace(): void
+    {
+        $this->client->request('POST', '/api/internal/source/referenceYear/sync?plz=99999', server: [
+            'HTTP_AUTHORIZATION' => 'Bearer test-import-token',
+        ]);
+
+        static::assertResponseStatusCodeSame(404);
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true);
+        static::assertSame('failed', $data['status']);
+        static::assertStringContainsString('99999', (string) $data['message']);
+    }
 }

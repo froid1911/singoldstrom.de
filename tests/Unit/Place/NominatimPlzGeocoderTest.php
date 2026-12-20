@@ -7,6 +7,8 @@ namespace App\Tests\Unit\Place;
 use App\Place\GeocodingFailed;
 use App\Place\NominatimPlzGeocoder;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -110,6 +112,48 @@ final class NominatimPlzGeocoderTest extends TestCase
         ]));
 
         static::assertNull(new NominatimPlzGeocoder($client, 'Singoldstrom/1.0')->geocode('10317'));
+    }
+
+    public function testFailedLookupsAreCached(): void
+    {
+        $calls = 0;
+        $client = new MockHttpClient(static function () use (&$calls): JsonMockResponse {
+            ++$calls;
+
+            return new JsonMockResponse([]);
+        });
+        $geocoder = new NominatimPlzGeocoder(
+            $client,
+            'Singoldstrom/1.0',
+            new ArrayAdapter(),
+            new MockClock('2026-12-17 12:00:00 UTC'),
+        );
+
+        static::assertNull($geocoder->geocode('00000'));
+        static::assertNull($geocoder->geocode('00000'));
+        static::assertSame(1, $calls);
+    }
+
+    public function testRateLimitsLiveRequests(): void
+    {
+        $client = new MockHttpClient(static fn(): JsonMockResponse => new JsonMockResponse([
+            [
+                'lat' => '52.4979352',
+                'lon' => '13.4907325',
+                'name' => '10317',
+                'address' => ['postcode' => '10317', 'city' => 'Berlin'],
+            ],
+        ]));
+        $geocoder = new NominatimPlzGeocoder(
+            $client,
+            'Singoldstrom/1.0',
+            new ArrayAdapter(),
+            new MockClock('2026-12-17 12:00:00 UTC'),
+        );
+
+        static::assertNotNull($geocoder->geocode('10317'));
+        $this->expectException(GeocodingFailed::class);
+        $geocoder->geocode('86830');
     }
 
     public function testMissingMunicipalityNameIsIgnored(): void

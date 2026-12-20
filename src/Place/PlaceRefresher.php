@@ -116,7 +116,7 @@ final readonly class PlaceRefresher
     private function refresh(Place $place, bool $full = true): void
     {
         try {
-            $this->irradiance->update($place, $full);
+            $this->irradiance->update($place, $full, 0);
         } catch (Throwable $exception) {
             $this->logger->warning('Refresh of place {plz} failed: {message}', [
                 'plz' => $place->plz,

@@ -28,11 +28,17 @@ final readonly class SourceSyncController
         if (1 !== preg_match('/^[A-Za-z0-9-]{2,64}$/', $key)) {
             return self::failure('Invalid source key.', 400);
         }
+        $plz = trim($request->query->getString('plz'));
+        if ('' !== $plz && 1 !== preg_match('/^\d{5}$/', $plz)) {
+            return self::failure('Parameter "plz" must be a 5-digit German postal code.', 400);
+        }
         try {
-            $plz = trim($request->query->getString('plz'));
             $place = '' === $plz ? $this->places->defaultPlace() : $this->places->findOrCreate($plz);
         } catch (GeocodingFailed $exception) {
             return self::failure($exception->getMessage(), 400);
+        }
+        if (null === $place) {
+            return self::failure(sprintf('PLZ %s wurde nicht gefunden.', $plz), 404);
         }
         $rawBody = $request->getContent();
         $payload = self::decode($rawBody, $request);

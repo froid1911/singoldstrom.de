@@ -73,7 +73,7 @@ final readonly class GermanyAggregateImporter
             if (false === $handle || $chunk < 0 || $chunks < 1 || $chunk >= $chunks) {
                 throw new ImportRejectedException('Cannot read the snapshot or invalid chunk parameters.');
             }
-            $count = $this->store->store($handle, 0 === $chunk, $this->clock->now()->format('Y-m-d H:i:s'));
+            $count = $this->store->store($handle, 0 === $chunk, $this->clock->now()->format('Y-m-d H:i:s'), $isLast);
             if (0 === $count && $isLast && $chunks > 1) {
                 throw new ImportRejectedException('Chunk contained no postal code entries.');
             }

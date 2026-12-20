@@ -11,6 +11,7 @@ use App\Enum\ImportStatus;
 use App\Enum\ImportType;
 use App\Import\NationalChargingNdjsonImporter;
 use App\Place\PlaceResolver;
+use App\Place\RegionAggregateStore;
 use App\Repository\ImportRunRepository;
 use App\Repository\NationalChargingStationRepository;
 use App\Repository\OrientationBucketRepository;
@@ -128,6 +129,16 @@ final class GermanyImportTest extends WebTestCase
         ]);
         self::post($client, 'mastr-germany', (string) gzencode($first), gzip: true, query: '?chunk=0&chunks=2&total=3');
         static::assertResponseIsSuccessful();
+        $regions = static::getContainer()->get(RegionAggregateStore::class);
+        static::assertInstanceOf(RegionAggregateStore::class, $regions);
+        $regions->save('de', ['marker' => 'partial']);
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+        $areaPlace = $resolver->findOrCreateArea('de');
+        static::assertNotNull($areaPlace);
+        $em = self::em();
+        $em->persist(new OrientationBucket($areaPlace, 0, 30, 1.0, 10.0, 1));
+        $em->flush();
         $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         static::assertSame('success', $body['status']);
         static::assertSame('chunk 1/2', $body['message']);
@@ -139,6 +150,11 @@ final class GermanyImportTest extends WebTestCase
         static::assertResponseIsSuccessful();
         $body = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         static::assertSame(3, $body['rowCount']);
+        static::assertNull($regions->find('de'));
+        $em->clear();
+        $buckets = static::getContainer()->get(OrientationBucketRepository::class);
+        static::assertInstanceOf(OrientationBucketRepository::class, $buckets);
+        static::assertSame([], $buckets->findAllForPlace($areaPlace));
 
         $aggregates = static::getContainer()->get(PlaceAggregateRepository::class);
         static::assertInstanceOf(PlaceAggregateRepository::class, $aggregates);
@@ -271,6 +287,38 @@ final class GermanyImportTest extends WebTestCase
         static::assertResponseIsSuccessful();
         static::assertSame(1, $stations->count([]));
         static::assertSame('ONLY-1', $stations->findOneBy([])?->externalId);
+    }
+
+    public function testChargingGermanyKeepsOldRowsWhenAChunkFails(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $keep = json_encode([
+            'meta' => ['chunk' => 0, 'chunks' => 1, 'total' => 1],
+            'stations' => [self::station('KEEP-1', 48.179, 10.757, 22.0)],
+        ], JSON_THROW_ON_ERROR);
+        self::post($client, 'charging-germany', $keep);
+        static::assertResponseIsSuccessful();
+
+        $broken = json_encode([
+            'meta' => ['chunk' => 0, 'chunks' => 1, 'total' => 2],
+            'stations' => [
+                self::station('NEW-1', 48.179, 10.757, 22.0),
+                [...self::station('TOO-LONG', 48.179, 10.757, 22.0), 'externalId' => str_repeat('x', 200)],
+            ],
+        ], JSON_THROW_ON_ERROR);
+        self::post($client, 'charging-germany', $broken);
+        static::assertResponseStatusCodeSame(422);
+
+        $stations = static::getContainer()->get(NationalChargingStationRepository::class);
+        static::assertInstanceOf(NationalChargingStationRepository::class, $stations);
+        static::assertSame(1, $stations->count([]));
+        static::assertSame('KEEP-1', $stations->findOneBy([])?->externalId);
+        $runs = static::getContainer()->get(ImportRunRepository::class);
+        static::assertInstanceOf(ImportRunRepository::class, $runs);
+        $run = $runs->findLatest(ImportType::CHARGING);
+        static::assertInstanceOf(ImportRun::class, $run);
+        static::assertSame(ImportStatus::Failed, $run->status);
     }
 
     public function testChargingGermanyRejectsInvalidPayloads(): void

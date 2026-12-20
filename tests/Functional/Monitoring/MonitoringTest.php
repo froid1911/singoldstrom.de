@@ -189,4 +189,41 @@ final class MonitoringTest extends EstimationTestCase
         $notifier->notifyStale([]);
         static::assertEmailCount(1);
     }
+
+    public function testFailedImportMailNamesThePlaceAndThrottlesPerPlace(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        $dispatcher = static::getContainer()->get(EventDispatcherInterface::class);
+        static::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+        $resolver = static::getContainer()->get(\App\Place\PlaceResolver::class);
+        static::assertInstanceOf(\App\Place\PlaceResolver::class, $resolver);
+        $berlin = $resolver->findOrCreate('10317');
+        static::assertNotNull($berlin);
+
+        $first = new ImportRun(ImportType::MASTR, new DateTimeImmutable(self::NOW), self::defaultPlace());
+        $first->fail('kaputt', new DateTimeImmutable(self::NOW));
+        $dispatcher->dispatch(new ImportFinishedEvent($first));
+        static::assertEmailCount(1);
+        $firstMail = static::getMailerMessage();
+        static::assertNotNull($firstMail);
+        static::assertEmailSubjectContains($firstMail, 'Schwabmünchen');
+        static::assertEmailTextBodyContains($firstMail, 'Schwabmünchen (86830)');
+
+        $second = new ImportRun(ImportType::MASTR, new DateTimeImmutable(self::NOW), $berlin);
+        $second->fail('kaputt', new DateTimeImmutable(self::NOW));
+        $dispatcher->dispatch(new ImportFinishedEvent($second));
+        static::assertEmailCount(2);
+        $messages = static::getMailerMessages();
+        static::assertCount(2, $messages);
+        $secondMail = $messages[1] ?? null;
+        static::assertNotNull($secondMail);
+        static::assertEmailSubjectContains($secondMail, 'Berlin');
+        static::assertEmailTextBodyContains($secondMail, 'Berlin (10317)');
+
+        $third = new ImportRun(ImportType::MASTR, new DateTimeImmutable(self::NOW), $berlin);
+        $third->fail('kaputt', new DateTimeImmutable(self::NOW));
+        $dispatcher->dispatch(new ImportFinishedEvent($third));
+        static::assertEmailCount(2);
+    }
 }
