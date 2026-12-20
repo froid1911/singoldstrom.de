@@ -14,7 +14,7 @@ use Throwable;
  * Resolves annual electricity consumption for a place. Precedence:
  * 1. default place configuration (Schwabmünchen local plan),
  * 2. explicit `app.scenario.consumption_mwh` override,
- * 3. tagged real sources (Berlin WFS, UBA KomET, future state adapters),
+ * 3. tagged real sources (Berlin WFS, Frankfurt, Stuttgart, Hamburg, Würzburg, RLP, UBA KomET),
  * 4. nationwide population-based estimate.
  */
 final class ConsumptionResolver

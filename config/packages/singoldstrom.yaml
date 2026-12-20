@@ -176,6 +176,15 @@ parameters:
     # Frankfurt am Main Open Data: Stromverbrauch je Jahr (MWh)
     app.consumption.frankfurt.endpoint: 'https://offenedaten.frankfurt.de/dcat/dataset/de-he-frankfurtam-stromverbrauch/content.csv'
     app.consumption.frankfurt.max_age_days: 30
+    # Open Data Würzburg / Mainfranken Netze: aggregierte Stromverbrauchsdaten je Ort und Sektor
+    app.consumption.wuerzburg.endpoint: 'https://opendata.wuerzburg.de/api/explore/v2.1/catalog/datasets/wvv_mfn_energiedaten_verbrauch/records'
+    app.consumption.wuerzburg.max_age_days: 30
+    # Open Data Stuttgart: Stromabgabe an Endverbraucher in Stuttgart (GWh)
+    app.consumption.stuttgart.endpoint: 'https://opendata.stuttgart.de/dataset/1ec2bdaf-e4f0-4f94-8d9d-120f2da6e851/resource/03259f36-b1cc-4743-9ba1-c6ad9d445bbc/download/Energie_und_Wasserverbrauch_Stuttgart.csv'
+    app.consumption.stuttgart.max_age_days: 30
+    # Statistikamt Nord: Energiebilanz Hamburg (XLSX, Mio. kWh Strom)
+    app.consumption.hamburg.endpoint: 'https://www.statistik-nord.de/fileadmin/Dokumente/EB_CO2_HH_2024.xlsx'
+    app.consumption.hamburg.max_age_days: 30
     # Bundesweiter Fallback für Orte ohne lokale/amtliche Verbrauchsquelle: Einwohnerzahl (Destatis GV-ISys) ×
     # dokumentierter Stromverbrauch je Einwohner. Immer als Schätzung gekennzeichnet.
     app.consumption.estimate.kwh_per_capita: 5000
@@ -199,6 +208,9 @@ when@test:
         app.consumption.komet.endpoint: 'http://127.0.0.1:9/komet'
         app.consumption.rlp.endpoint: 'http://127.0.0.1:9/rlp/{code}'
         app.consumption.frankfurt.endpoint: 'http://127.0.0.1:9/frankfurt'
+        app.consumption.wuerzburg.endpoint: 'http://127.0.0.1:9/wuerzburg'
+        app.consumption.stuttgart.endpoint: 'http://127.0.0.1:9/stuttgart'
+        app.consumption.hamburg.endpoint: 'http://127.0.0.1:9/hamburg'
         app.mastr.municipal_operators: ['ABR900000000777', 'ABR900000000888']
         app.scenario.reference_file: '%kernel.project_dir%/tests/Fixtures/scenario/missing.json'
         app.scenario.generated_directory: '%kernel.cache_dir%/scenario'

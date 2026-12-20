@@ -9,8 +9,8 @@ use App\Consumption\PopulationFile;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Sources and assumptions of the consumption estimate (part of /api/meta). Works for the local Schwabmünchen
- * configuration as well as for Berlin, KomET and the nationwide population-based estimate.
+ * Sources and assumptions of the consumption estimate (part of /api/meta). Works for local/city/state sources
+ * as well as for the nationwide population-based estimate.
  */
 final readonly class ConsumptionMeta
 {

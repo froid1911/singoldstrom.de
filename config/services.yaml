@@ -60,6 +60,12 @@ when@test:
             public: true
         App\Consumption\FrankfurtConsumptionClient:
             public: true
+        App\Consumption\WuerzburgConsumptionClient:
+            public: true
+        App\Consumption\StuttgartConsumptionClient:
+            public: true
+        App\Consumption\HamburgEnergyBalanceClient:
+            public: true
         App\Consumption\ConsumptionResolver:
             public: true
         App\Place\PlaceMunicipalityResolver:
