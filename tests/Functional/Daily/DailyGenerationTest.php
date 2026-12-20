@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Daily;
 
+use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionResolver;
 use App\Daily\DailyFigures;
 use App\Daily\DailyGenerationBuilder;
 use App\Entity\DailyGeneration;
@@ -11,6 +13,7 @@ use App\Entity\GenerationEstimate;
 use App\Entity\Place;
 use App\Enum\ImportStatus;
 use App\Estimation\IrradianceUpdater;
+use App\Place\PlaceResolver;
 use App\Repository\DailyGenerationRepository;
 use App\Tests\Functional\EstimationTestCase;
 use DateTimeImmutable;

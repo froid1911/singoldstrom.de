@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Daily;
 
 use App\Api\LocalTime;
+use App\Consumption\ConsumptionData;
 use App\Consumption\ConsumptionEstimator;
+use App\Consumption\ConsumptionResolver;
 use App\Entity\GenerationEstimate;
 use App\Entity\Place;
 use App\Estimation\IrradianceUpdater;
@@ -30,6 +32,7 @@ final readonly class DailyGenerationBuilder
     public function __construct(
         private GenerationEstimateRepository $estimates,
         private ConsumptionEstimator $consumption,
+        private ConsumptionResolver $consumptionResolver,
         private Connection $connection,
         private LocalTime $time,
         #[Autowire('%app.daily.recompute_days%')]
@@ -49,13 +52,14 @@ final readonly class DailyGenerationBuilder
         [$from, $to] = $this->time->dayRange($day);
         // A quarter hour has begun once its end is at most 15 minutes after now
         $until = $this->time->now()->modify('+15 minutes');
+        $consumption = $this->consumptionResolver->resolve($place);
         $quarters = [];
         if ($day <= $this->time->today()) {
             foreach ($this->estimates->findBetween($place, $from, $to) as $estimate) {
                 if ($estimate->timestamp > $until) {
                     break;
                 }
-                $quarters[] = $this->quarter($estimate);
+                $quarters[] = $this->quarter($estimate, $consumption);
             }
         }
 
@@ -133,14 +137,18 @@ final readonly class DailyGenerationBuilder
     }
 
     /**
+     * @param ConsumptionData|null $consumption
+     *
      * @return array{timestamp: int, kw: float, consumptionKw: float, satellite: bool}
      */
-    private function quarter(GenerationEstimate $estimate): array
+    private function quarter(GenerationEstimate $estimate, ?ConsumptionData $consumption): array
     {
         return [
             'timestamp' => $estimate->timestamp->getTimestamp(),
             'kw' => $estimate->estimatedKw,
-            'consumptionKw' => $this->consumption->kw($estimate->timestamp),
+            'consumptionKw' => null === $consumption
+                ? $this->consumption->kw($estimate->timestamp)
+                : $this->consumption->kwFor($consumption, $estimate->timestamp),
             'satellite' => IrradianceUpdater::SOURCE_SATELLITE === $estimate->source,
         ];
     }
