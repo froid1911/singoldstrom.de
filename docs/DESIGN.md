@@ -96,8 +96,10 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
 - Logo: Sonne (Hellgrün) über zwei Wellen (Petrol `#3FB3AE`) plus Wortmarke „Singoldstrom“ in Prompt 600
 
 ## Seitenaufbau (Startseite)
-1. **Header** (`hero`): Logo, Pill-Navigation, Theme-Umschalter
+1. **Header** (`hero`): Logo, Pill-Navigation, Ortswechsler (Gebiet/Ort/PLZ), Theme-Umschalter; bei gewähltem
+   Fremdort darunter das Kontextband „Du siehst Daten für …“ mit Rückweg
 2. **Hero** (`hero`): Live-Indikator (pulsierender Punkt, respektiert `prefers-reduced-motion`), „Schwabmünchen erzeugt gerade“, große kW-Zahl, Erklärsatz, drei Kacheln (heute bisher / Prognose / gestern); rechts die Tageskurve (Fläche heute, Prognose gestrichelt, Linie gestern, Marker „jetzt“)
+2a. **Ortseinstieg** (nur Standardort): Karte „Für deinen Ort“ mit Ort-/Bezirk-/PLZ-Suche und „Meinen Standort verwenden“
 3. **KPI-Reihe**: installierte Leistung, Anlagen, Speicher, Ladepunkte, jeweils mit dem Zubau im laufenden Jahr
 4. **Hinweisband „grün laden“** mit CTA zu den Ladesäulen (nur sichtbar, wenn die Schätzung über einem Schwellwert liegt)
 4b. **Beste Zeit für Strom**: Karte mit „Heute“ und „Morgen“, je das empfohlene Fenster als Text und ein Stundenband (Stufen `score-1` bis `score-5`, darunter ein Balken in `text` unter den Fensterstunden, vergangene Stunden abgeschwächt, Stunden ohne Daten schraffiert in `track`), Stundenwerte als Tabelle zum Aufklappen; für heute zusätzlich die Stromampel: Status-Zeile „Stromampel jetzt: …“ in der Textzeile, darunter ein Band aus Viertelstunden in `signal`-Farben und eine Spalte „Ampel“ in der Tabelle
@@ -113,6 +115,57 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
 - `/ueber` „Über das Projekt“: worum es geht, dann Daten (CSV, Status), Quellcode, Über mich (mit Foto)
 - `/methodik` „Methodik“: Rechenweg, Annahmen aus der Config, Grenzen, Quellen mit Datenstand. Andere Seiten verlinken
   Abschnitte per Anker (`/methodik#rekorde`, `#rueckblick`, `#waermepumpen`, `#co2`, `#anlagenkarte`)
+
+## Ortswechsler (Gebiet/Ort/PLZ)
+- Der Header zeigt neben dem Theme-Umschalter eine Pille mit Pin, kurzem Ortsnamen und Chevron
+  („Schwabmünchen“, „Berlin“ bzw. „Berlin-Lichtenberg“). Ein Klick öffnet das Panel „Ort wechseln“ (mobil
+  als Bottom-Sheet aus der unteren Kante, ab `sm` als Dropdown rechts unter der Pille). Klick daneben und
+  Escape schließen; der Fokus kehrt zum Trigger zurück, ein `aria-live`-Bereich meldet den Ortswechsel.
+- Im Panel steht die Combobox „Ort, Bezirk oder PLZ“ (Platzhalter „Ort, Bezirk oder PLZ eingeben“): ab
+  zwei Zeichen liefert `/api/places/search` Vorschläge (Umlaute tolerant, Ranking nach Trefferart):
+  - Gebiete mit passendem Namen, links mit Art-Badge: „Land“ (Deutschland), „Bundesland“, „Stadt“
+    (z. B. Berlin, München, Hamburg), „Bezirk“ (Berliner Bezirke wie Berlin-Lichtenberg) und
+    „Kreis/Stadt“ (Landkreise und kreisfreie Städte). „Berlin“ liefert zuerst ganz Berlin, darunter alle
+    zwölf Bezirke, danach PLZ-Einträge; „Deutschland“ liefert das ganze Land.
+  - PLZ-Treffer mit PLZ, Ort und Bundesland (bekannte Orte mit eigenem Label wie Berlin-Lichtenberg).
+  Auswahl per Klick oder Pfeiltasten/Enter; eine vollständige 5-stellige PLZ wird auch direkt mit Enter
+  übernommen. Darunter: „Zuletzt“ (bis zu drei zuletzt gewählte Orte/Gebiete aus dem `localStorage`,
+  Gebiete mit Art-Badge), „Standardort (Schwabmünchen)“ zum Zurücksetzen, „Schnellwahl“ mit Deutschland
+  und acht großen Städten sowie „Meinen Standort verwenden“ (Browser-Standortabfrage nur nach Klick,
+  serverseitig auf die nächste PLZ abgebildet).
+- Die Auflösung nutzt die gebündelten Verzeichnisse (GeoNames, CC BY 4.0; Bezirke von Berlin Open Data,
+  CC BY 3.0 DE): PLZ über `GET /api/places/{plz}` (Nominatim nur für fehlende PLZ), Gebiete über
+  `GET /api/areas/{key}`. Die Auswahl steht danach in der URL (`?plz=10317` bzw. `?area=stadt-berlin`)
+  und im `localStorage`, damit Links und der nächste Besuch denselben Ort zeigen.
+- Auf der Startseite steht im Hero, solange der Standardort aktiv ist, eine Karte „Für deinen Ort“ mit
+  derselben Suche. Bei jedem anderen Ort zeigt eine schmale Leiste unter dem Header „Du siehst Daten für
+  … (PLZ … | ganze Stadt | Bezirk | Bundesland)“ mit „Zurück zu Schwabmünchen“; bei Deutschland steht der
+  Name ohne Zusatz. Der Hero-Einstieg entfällt dann.
+- Alle Seiten folgen dem Ort: Überschriften und Einordnungstexte nennen seinen Namen, die API-Aufrufe
+  hängen `?plz=` bzw. `?area=` an. Gibt es für einen Ort noch keine Anlagendaten, zeigt das Dashboard
+  einen Hinweisbanner; der Jahresrückblick entfällt ohne eigene Datenbasis. Der E-Auto-Anteil wird für
+  PLZ, Städte und Berliner Bezirke dynamisch über die KBA-Gemeindepolygone aufgelöst und beim ersten
+  Aufruf lazy geladen (Bundesländer/Deutschland bleiben ohne). Der Stromverbrauch kommt, in dieser
+  Reihenfolge, aus dem lokalen Energienutzungsplan (Schwabmünchen), einem expliziten Konfigurationswert,
+  dem Berliner Umweltatlas-WFS, Open Data Frankfurt, Open Data Stuttgart, der Hamburger Energiebilanz,
+  dem Würzburger Mainfranken-Netze-Datensatz, dem Energieatlas Rheinland-Pfalz, der UBA-KomET-Bilanz
+  oder – bundesweit als Fallback – aus Einwohnerzahl (Destatis GV-ISys) × dokumentiertem Pro-Kopf-Benchmark.
+  Jede Quelle trägt eine sichtbare Kennzeichnung
+  (`Lokale Angabe`, `Amtliche Daten`, `Kommunale Bilanz`, `Schätzung`) in Karte, `/ueber`, Footer und
+  `/api/meta`; der Stand wird lazy in `var/consumption/` gecacht.
+  Das Gedankenspiel steht allen Orten offen, baut sein Referenzjahr beim ersten Aufruf und cached es in
+  `var/scenario/`. Fehlt ein Jahresverbrauch, fragt der Regler danach (GWh) und berechnet Deckung und
+  Bilanz erst dann. Die Ladesäulenseite zeigt bei Gebieten bis 8.000 Standorten (alle Städte inkl. Berlin)
+  Karte und Liste: Die Marker zeichnet Leaflet auf einem Canvas (`preferCanvas`), räumlich nahe Marker
+  werden auf niedrigen Zoomstufen als Kreise mit Anzahl gebündelt (Cluster, 60-px-Raster) und lösen
+  sich beim Hineinzoomen auf; ab Zoomstufe 18 stehen alle Punkte einzeln, Punkte mit identischen
+  Koordinaten werden dabei um ihre Position herum aufgefächert. Ein Klick auf einen Cluster
+  zoomt auf seine Ausdehnung, die Liste paginiert 50 Stationen pro Seite („Zurück“/„Weiter“,
+  „Seite X von Y“), und ein Klick auf einen Marker springt zur passenden Listenseite. Oberhalb von
+  8.000 Standorten (große Bundesländer, Deutschland) ersetzt ein Hinweis auf
+  Bundesland/Stadt/Kreis/PLZ Karte und Liste, die Kennzahlen bleiben. Die Anlagenkarte nutzt dieselbe
+  Clusterung für Anlagen und Ladesäulen (Canvas) und zeigt Einzelanlagen nur für Städte/Bezirke
+  (maximal 250 größte), sonst die Summe. Die Karte zoomt bei Gebieten weiter heraus als bei PLZ-Orten.
 
 ## Seitenaufbau (Ladesäulen, `/ladesaeulen`)
 1. **Kopfzone** (`hero`): „Ladesäulen in Schwabmünchen“ und ein Satz zu Umkreis und Quelle

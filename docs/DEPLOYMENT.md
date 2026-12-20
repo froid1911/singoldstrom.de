@@ -24,8 +24,15 @@ Der Workflow startet nach grüner CI auf `main` oder manuell.
    (die Defaults in `.env` sind leer, die lokalen Dev-Tokens stehen nur in `.env.dev`).
 5. **GitHub Secrets** (Environment `production`): `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `IMPORT_TOKEN`
    (gleicher Wert wie in `.env.local`). Optional als Variablen: `APP_URL`, `FTP_SERVER_DIR`.
-6. **Cronjob** im KAS, alle 15 Minuten:
-   `https://singoldstrom.de/api/internal/cron/irradiance?token=<CRON_TOKEN>`
+6. **Cronjobs** im KAS:
+   - alle 15 Minuten: `https://singoldstrom.de/api/internal/cron/irradiance?token=<CRON_TOKEN>`
+     (Einstrahlung, stündlich Temperatur, Preise, im Januar das Referenzjahr)
+   - monatlich: `https://singoldstrom.de/api/internal/cron/ev-share?token=<CRON_TOKEN>` (E-Auto-Anteil)
+   - wöchentlich (optional, wärmt die Verbrauchscaches vor): `https://singoldstrom.de/api/internal/cron/consumption?token=<CRON_TOKEN>`
+     (Berlin WFS und UBA KomET; ohne Vorwärmen laden die Quellen beim ersten Ortsaufruf lazy)
+   Alle anderen Orte aktualisieren sich beim ersten Aufruf nach spätestens zehn Minuten lazy über
+   `PlaceRefresher`; ein Cronjob für jede Stadt ist nicht nötig. Der 15-Minuten-Cron schließt außerdem
+   Aggregat-Orte ab, deren erster leichter Refresh Zusatzdaten oder Wetterarchiv zurückgestellt hat.
 
 ## Ablauf eines Deploys
 

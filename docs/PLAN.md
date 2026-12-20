@@ -92,7 +92,14 @@ genaue Ertragsmodellierung mit Verschattung und Temperatur.
 
 ## 4. Domänenmodell (Doctrine)
 
+Alle Datentabellen unterhalb von `Place` sind über `place_id` einem Ort zugeordnet. Der Standardort ist
+Schwabmünchen (aus `app.city.*`), weitere Orte entstehen über ihre Postleitzahl (siehe §5.4).
+
 ```
+Place
+  plz (5-stellig, unique)  name  district?  state?  latitude  longitude
+  municipalityKey?  postalCodes (json)  isDefault  createdAt
+
 PvUnit
   mastrNumber (unique, SEE…)  grossKwp  netKw  commissionedAt  decommissionedAt?
   status  location (BUILDING|GROUND|OTHER)  orientation (enum)  tilt (enum)
@@ -131,28 +138,87 @@ Enum-Mapping MaStR → Winkel (in `src/Estimation/OrientationMapper.php`, mit Te
 
 ### 5.1 MaStR-Import (wöchentlich, GitHub Actions)
 1. Der Workflow `import-mastr.yml` läuft per Cron (Sonntag nachts) und manuell (`workflow_dispatch`).
-2. Er lädt den Gesamtdatenexport, entpackt nur die nötigen XML-Dateien (Solar, Speicher).
-3. Das PHP-CLI-Command `app:mastr:extract` streamt die Daten mit `XMLReader`, filtert auf
-   Schwabmünchen und schreibt `mastr-schwabmuenchen.json` (wenige hundert KB).
-4. Der Workflow schickt die JSON per `POST /api/internal/import/mastr` an die Produktion
-   (Bearer-Token aus GitHub Secret). Alternativ wird die Datei per FTP abgelegt und von dort importiert.
-5. Das Backend upsertet nach MaStR-Nummer, berechnet die `OrientationBucket`s neu und schreibt einen `ImportRun`.
-6. Plausibilitätscheck: Weicht die Gesamtleistung um mehr als 20 % von der Vorwoche ab, wird der
-   Import abgebrochen und der Workflow schlägt fehl.
+2. Er lädt den Gesamtdatenexport (3–4 GB ZIP).
+3. Das PHP-CLI-Command `app:mastr:aggregate` streamt die nötigen XML-Dateien (Solar, Speicher,
+   Wasserkraft, Anlagen-Stromspeicher, Marktakteure) mit `XMLReader` und verdichtet alle Einheiten je
+   Postleitzahl in `mastr-germany.ndjson` (Meta-Zeile plus eine Zeile je PLZ, ~83 MB). Kernwerte:
+   Betriebsleistung und Anlagenzahl, Zubau/Stilllegung je Jahr, Nutzungsbereiche/Art, Balkonkraftwerke,
+   Ausrichtungs-Buckets, Speicher-kWh/-kW, Wasserkraft und die kartenfähigen Einzelanlagen.
+4. `app:mastr:extract` filtert denselben Export zusätzlich auf Schwabmünchen (`mastr-schwabmuenchen.json`)
+   für Detailseiten, kommunale Anlagen und Anlagenänderungen.
+5. Der Workflow schickt die Aggregate in Blöcken (`chunk`/`chunks`, gzip) per
+   `POST /api/internal/source/mastr/sync?mode=aggregate` und die Detaildaten per `POST /api/internal/source/mastr/sync`
+   an die Produktion (Bearer-Token aus GitHub Secret). Die Aggregate ersetzen alle Zeilen in
+   `place_aggregate`; der letzte Block schreibt einen `ImportRun`.
+6. Das Backend upsertet die Detail-Einheiten nach MaStR-Nummer, berechnet die `OrientationBucket`s neu
+   und schreibt einen `ImportRun`. Plausibilitätscheck: Weicht die Gesamtleistung um mehr als 20 % von der
+   Vorwoche ab, wird der Detail-Import abgebrochen und der Workflow schlägt fehl.
 
 ### 5.2 Ladesäulen-Import (wöchentlich, GitHub Actions)
-Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
+`app:charging:extract --all` schreibt das komplette Register als NDJSON (~120.000 Stationen), der Workflow
+lädt es in Blöcken (gzip) per `POST /api/internal/source/charging/sync?scope=germany` in `national_charging_station`
+hoch. Die App filtert Stationen je Ort im Umkreis von `app.charging.radius_km` um den Ortsmittelpunkt.
+Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bleiben als Fallback.
 
 ### 5.3 Einstrahlung und Schätzung (alle 15 Minuten, all-inkl-Cronjob)
 - all-inkl-Cronjobs rufen URLs auf. Endpoint: `POST|GET /api/internal/cron/irradiance?token=…`
   (Token aus `.env.local`, Vergleich mit `hash_equals`).
-- Ablauf: pro `OrientationBucket` die Einstrahlung von Open-Meteo holen. Requests bündeln, denn
-  Open-Meteo erlaubt mehrere Koordinaten- bzw. Parametersätze pro Call.
+- Ablauf: für jeden Ort mit eigenen Einheiten die Einstrahlung mit den Ortskoordinaten von Open-Meteo
+  holen, schätzen, Grid-Signale (Stromampel mit der PLZ des Ortes), Marktwert und Tageswerte des Ortes
+  aktualisieren. Orte ohne Buckets und bundesweite Aggregat-Orte (nur per PLZ aufgelöst) werden
+  übersprungen; letztere aktualisieren sich beim Besuch selbst (`PlaceRefresher`, max. alle 10 Minuten
+  je Ort, Lock-Datei gegen parallele Requests).
+- Requests bündeln, denn Open-Meteo erlaubt mehrere Koordinaten- bzw. Parametersätze pro Call.
 - Schätzung pro Zeitschritt:
   `P = Σ_bucket ( kWp_bucket × GTI_bucket / 1000 × PR )`, mit `PR = 0,80` aus der Config
 - Speichert die letzten Werte und die Prognose für den Rest des Tages, idempotent per `timestamp`.
 - Laufzeit deutlich unter dem PHP-Limit halten: kein Import, nur HTTP-Calls und wenige Inserts.
 - Lokal bzw. als Alternative: `bin/console app:irradiance:fetch`.
+
+### 5.4 Andere Orte, Gebiete und Postleitzahlen
+- `GET /api/places/{plz}` löst eine deutsche PLZ über das gebündelte GeoNames-Verzeichnis
+  (`resources/plz/places.json`, CC BY 4.0) auf und legt Name, Koordinaten und Bundesland in `place` ab;
+  Nominatim wird nur für fehlende PLZ gefragt. `GET /api/places` listet die bekannten PLZ-Orte.
+- `resources/plz/regions.json` definiert Gebiete aus mehreren PLZ: Deutschland, Bundesländer,
+  Kreise/kreisfreie Städte und die zwölf Berliner Bezirke (GeoNames-Kreiszuordnung + Berlin Open Data,
+  CC BY 3.0 DE; Aufbereitung in `resources/plz/README.md`). `GET /api/areas/{key}` liefert deren Details
+  (Art, Mittelpunkt, PLZ-Anzahl, Datenverfügbarkeit) und legt sie als `place` mit `kind` und
+  `postalCodes` an.
+- `GET /api/places/search?q=` liefert bis zu 20 Vorschläge: zuerst Gebiete (mit `kind=area`, `level` und
+  Anzeige-Name; „Berlin“ → Stadt Berlin + zwölf Bezirke, „München“ → Stadt, „Deutschland“ → Land),
+  danach bis zu acht PLZ-Treffer (PLZ-Präfix, Ort, bekannte Label wie „Berlin-Lichtenberg“).
+  `GET /api/places/nearby?latitude=&longitude=` bestimmt die nächstgelegene PLZ im Umkreis von 10 km für
+  die Standortfreigabe.
+- Der Header enthält den Ortswechsler mit Combobox „Ort, Bezirk oder PLZ“, zuletzt gewählten Orten/Gebieten,
+  Schnellwahl (Deutschland + acht Städte) und „Meinen Standort verwenden“; auf der Startseite steht beim
+  Standardort zusätzlich die Suche im Hero, bei anderen Orten das Kontextbanner mit Rückweg zu Schwabmünchen.
+- Alle öffentlichen API-Endpunkte nehmen optional `?plz=NNNNN` oder `?area=<Gebietsschlüssel>`; ohne
+  Parameter gilt Schwabmünchen. Gebietsaggregate werden lazily aus `place_aggregate` in
+  `region_aggregate` summiert (Ausrichtungs-Buckets, Zubau, Nutzungsbereiche, Balkonkraftwerke, bei
+  Städten/Bezirken bis 250 größte Einzelanlagen). Ladesäulen-Kennzahlen je Gebiet kommen aus SQL-Aggregaten
+  über `postal_code`; Karte/Liste zeigen alle Stationen bis 8.000 Standorte (alle Städte inkl. Berlin)
+  mit Canvas-Markern, räumlichen Clustern (aufgelöst beim Reinzoomen, ab Zoomstufe 18 einzeln) und
+  50er-Listenpaginierung, darüber einen Hinweis mit Alternativen.
+- Orte mit eigenen Einheiten-Zeilen (Standardort, explizit extrahierte Orte) nutzen die Einheiten-Tabellen;
+  alle anderen lesen die bundesweiten Aggregate aus `place_aggregate` (über `PlaceFleet`). Beim ersten
+  Besuch werden die Ausrichtungs-Buckets materialisiert und Einstrahlung/Schätzung/Wetter/Preise/Tageswerte
+  geladen. Große Aggregate wie Anlagenkarte, Zubau, Segmente, Balkonkraftwerke und Ladesäulen kommen ohne
+  weitere Abfragen direkt aus dem Aggregat bzw. dem Ladesäulen-Umkreis.
+- Der Jahresrückblick bleibt für den Standardort; der E-Auto-Anteil wird ortsbezogen über die
+  KBA-Gemeindepolygone aufgelöst. Den Stromverbrauch liefert für jeden Ort `ConsumptionResolver`:
+  lokale Angabe (Schwabmünchen), Konfiguration, Berliner Umweltatlas-WFS, Open Data Frankfurt,
+  Open Data Stuttgart, Hamburger Energiebilanz, Würzburger Mainfranken-Netze-Daten, Energieatlas
+  Rheinland-Pfalz, UBA KomET oder die bundesweite Schätzung aus
+  Destatis-Einwohnerzahlen (`resources/consumption/population.json`) ×
+  5.000 kWh/Kopf, jeweils mit sichtbarer Qualitätskennzeichnung. Das Gedankenspiel steht allen Orten
+  offen: Sein Referenzjahr wird beim ersten Aufruf aus den ortsbezogenen Ausrichtungs-Buckets und
+  Open-Meteo-Archivdaten gebaut und in `var/scenario/` gecacht; echte Jahresverbräuche können in
+  `app.scenario.consumption_mwh` hinterlegt werden, sonst gilt der aufgelöste Verbrauch bzw. der Regler.
+- Die synthetischen Test-Fixtures enthalten Berlin (PLZ 10317), damit `make fixtures` den Ortswechsel
+  lokal auch ohne die großen Exportdateien zeigen kann; `make mastr-aggregate` bzw. `make charging-germany`
+  erzeugen die echten bundesweiten Dateien in `var/`.
+- Die Gebiete sind auch Teil der Tests (`RegionDirectoryTest`, `RegionAggregatorTest`, `RegionApiTest`,
+  Frontend-Tests für Suche/Wechsler/Kontextband/ChargingSection).
 
 ---
 
@@ -160,6 +226,8 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 
 | Endpoint                        | Inhalt                                                         |
 |---------------------------------|----------------------------------------------------------------|
+| `GET /api/places`               | bekannte Orte (Standardort zuerst)                             |
+| `GET /api/places/{plz}`         | Ort zur Postleitzahl (legt ihn bei Bedarf über Nominatim an)   |
 | `GET /api/summary`              | kWp gesamt, Anlagenzahl, Speicher-kWh, Ladepunkte, aktuelle Schätzung, Stand der Daten |
 | `GET /api/generation?date=`     | 15-Minuten-Reihe für einen Tag (Standard heute), plus Vortag   |
 | `GET /api/buildout`             | pro Jahr: neue/kumulierte kWp, Anlagen, Speicher, Ladeleistung |
@@ -177,6 +245,7 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 | `GET /api/now`                  | kompakte Zusammenfassung für Home Assistant und eigene Anwendungen |
 | `GET /api/openapi.json`         | OpenAPI-Beschreibung aller öffentlichen Endpoints              |
 
+- Alle Endpunkte akzeptieren optional `?plz=NNNNN` (ohne Parameter: Standardort Schwabmünchen).
 - HTTP-Cache: `Cache-Control: public, max-age=300` für `summary` und `generation`, eine Stunde für den Rest
 - Antworten als typisierte DTOs. Die TypeScript-Typen im Frontend werden händisch gepflegt
   (oder später per OpenAPI generiert).
@@ -266,13 +335,14 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
 
 ### Phase 6 – Erweiterungen (priorisiert)
 - [x] **Nachkorrektur mit Satellitendaten:** Bei Hochnebel überschätzt das Wettermodell die Einstrahlung deutlich (17.12.2026: Dashboard 1,55 kWh/kWp, Referenzanlage Süd 38° nur 1,16 kWh/kWp). Der Cron überschreibt die Werte der letzten 24–48 Stunden mit satellitengestützter Einstrahlung (Open-Meteo, EUMETSAT). Die Live-Schätzung bleibt modellbasiert. Vorher prüfen: Verzögerung, Abdeckung, Lizenz. Methodik auf `/ueber` ergänzen. (umgesetzt 18.12.2026 mit `eumetsat_lsa_saf_msg`; offen: prüfen, ob EUMETSAT LSA SAF eine eigene Namensnennung verlangt)
-- [x] **Eigenversorgungsquote:** Jahresstromverbrauch der Stadt über die BDEW-Standardlastprofile 2025 auf Viertelstundenwerte verteilen und mit der PV-Schätzung vergleichen. Umsetzung und Entscheidungen: `docs/superpowers/specs/2026-12-18-self-sufficiency-design.md`.
+- [x] **Eigenversorgungsquote:** Jahresstromverbrauch der Stadt über die BDEW-Standardlastprofile 2025 auf Viertelstundenwerte verteilen und mit der PV-Schätzung vergleichen.
   - Profile: H25 (Haushalte, mit Dynamisierung) und G25 (Gewerbe, Kommune), je Monat und Tagtyp (Werktag, Samstag, Sonn-/Feiertag), als JSON in `config/load-profiles/`. Jedes Profil wird pro Kalenderjahr auf den Jahresverbrauch normiert.
   - Config `app.consumption.*`: drei Sektorwerte Haushalte 17.300 MWh, Gewerbe/Industrie 56.800 MWh, Kommune 2.400 MWh (Summe 76.500 MWh, Datenstand 2022); der Gewerbeanteil folgt zu 50 % einem konstanten Bandprofil (`commercial_band_share`), der Rest G25. Quelle: *Interkommunaler Energienutzungsplan und kommunale Wärmeplanung für 17 Kommunen der LAG Begegnungsland Lech-Wertach und der ILE „Zwischen Lech und Wertach“*, bifa Umweltinstitut, 27.03.2025, Kapitel 15 Schwabmünchen, https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf
+  - Andere Orte: Berlin WFS (Bezirke/PLZ, Datenlizenz Deutschland Zero 2.0), Open Data Frankfurt (Stadt, dl-de/by-2.0, 2011–2024), Open Data Stuttgart (Stadt, CC BY 4.0, 1980–2022, nur Gesamtstadt), Statistikamt Nord Energiebilanz Hamburg (Stadtstaat, 2024, XLSX), Open Data Würzburg / Mainfranken Netze (22 Orte, 2013–2022, Sektoren und kommunal/nicht kommunal, CC BY 4.0), Energieatlas Rheinland-Pfalz (Kreise/Städte/Gemeinden, CSV-Export, Status real/berechnet), UBA KomET (freiwillige kommunale Bilanzen, Stand 15.12.2026: 36 Kommunen), sonst Einwohnerzahl aus Destatis GV-ISys (`resources/consumption/population.json`) × 5.000 kWh/Kopf (Schätzung, 30/65/5 % Haushalte/Gewerbe/Kommune). Qualität und Quelle stehen in `/api/meta`, `/ueber`, Footer und im Szenario; Caches in `var/consumption/` (`app:consumption:warm`, interner Cron).
   - Vergleichswert für `/ueber`: Laut Energienutzungsplan liegt das bilanzielle Verhältnis erneuerbarer Stromerzeugung (alle Quellen, nicht nur PV) zum Verbrauch bei 44 %
   - Quelle, Datenstand und Annahmen auf `/ueber` und in `GET /api/meta` ausgewiesen; Werte aktualisieren, sobald neuere Zahlen veröffentlicht werden
   - Hero-Zeile „Schwabmünchen deckt gerade X % seines Strombedarfs selbst“ und Quote für den Tag; im UI klar als Schätzung gekennzeichnet
-- [x] **„Beste Zeit für Strom“ heute und morgen:** PV-Prognose (Open-Meteo, 2 Tage) mit dem Day-Ahead-Börsenpreis und dem CO₂-Anteil im deutschen Netz kombinieren (Energy-Charts-API des Fraunhofer ISE, Lizenz geprüft am 18.12.2026, siehe unten). Ergebnis: empfohlene Zeitfenster („Morgen 11–15 Uhr: E-Auto laden, Waschmaschine“). Neuer Cron-Schritt einmal täglich nach Veröffentlichung der Day-Ahead-Preise, neuer Endpoint `GET /api/best-times`. Umgesetzt am 18.12.2026, Entwurf: `docs/superpowers/specs/2026-12-18-best-times-design.md`.
+- [x] **„Beste Zeit für Strom“ heute und morgen:** PV-Prognose (Open-Meteo, 2 Tage) mit dem Day-Ahead-Börsenpreis und dem CO₂-Anteil im deutschen Netz kombinieren (Energy-Charts-API des Fraunhofer ISE, Lizenz geprüft am 18.12.2026, siehe unten). Ergebnis: empfohlene Zeitfenster („Morgen 11–15 Uhr: E-Auto laden, Waschmaschine“). Neuer Cron-Schritt einmal täglich nach Veröffentlichung der Day-Ahead-Preise, neuer Endpoint `GET /api/best-times`. Umgesetzt am 18.12.2026.
   - **Preise:** `/v2/price?bzn=DE-LU`. Das `license`-Feld der Antwort lautet für DE-LU „CC BY 4.0 from Bundesnetzagentur | SMARD.de“. Nutzung und Anzeige sind damit erlaubt, mit Namensnennung von Bundesnetzagentur | SMARD.de. Achtung: Andere Gebotszonen sind laut API nur für private und interne Nutzung freigegeben. Deshalb beim Import das `license`-Feld mitspeichern und abbrechen, wenn es nicht mehr CC BY 4.0 lautet.
   - **„Grün“ statt CO₂:** Die API hat keinen CO₂-Endpoint. Stattdessen den Erneuerbaren-Anteil nutzen: `/v2/ren_share_forecast` (Prognose Anteil an der Last) bzw. `/v2/signal` (Stromampel). Lizenz CC BY 4.0, Namensnennung „energy-charts.info“ (bzw. „Energy-Charts / Fraunhofer ISE“).
   - **Nicht verwenden:** die Chart-JSON-Dateien von energy-charts.info (nur nicht-kommerziell und journalistisch freigegeben) und die EPEX-SPOT/EEX-Daten der Website (dürfen nicht weiterverbreitet werden). Nur die API mit CC-BY-Antworten nutzen.
@@ -280,24 +350,25 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
   - **Footer und `/ueber`:** „Börsenstrompreise: Bundesnetzagentur | SMARD.de (CC BY 4.0) via Energy-Charts. Erneuerbaren-Anteil: Energy-Charts / Fraunhofer ISE (CC BY 4.0)“
   - Fallback für die Preise: direkt von SMARD.de, das als Ursprungsquelle ebenfalls die Lizenz CC BY 4.0 hat
 - [x] **Strom und Markt:** lokale PV-Schätzung mit den Energy-Charts-Daten verbinden (Abruf per Cron, Cache in der DB, `license`-Feld jeder Antwort prüfen und mitspeichern)
-  - **Marktwert des Sonnenstroms:** geschätzte Erzeugung je Viertelstunde × Day-Ahead-Preis (DE-LU) → „Der Sonnenstrom aus Schwabmünchen war heute rund X € wert“; dazu Monats- und Jahreskurve. Klar als Schätzung kennzeichnen (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-market-value-design.md`)
+  - **Marktwert des Sonnenstroms:** geschätzte Erzeugung je Viertelstunde × Day-Ahead-Preis (DE-LU) → „Der Sonnenstrom aus Schwabmünchen war heute rund X € wert“; dazu Monats- und Jahreskurve. Klar als Schätzung kennzeichnen (umgesetzt am 19.12.2026)
   - **Negative Strompreise:** Stunden mit negativem Preis pro Tag und die in dieser Zeit geschätzt eingespeiste Energie („Heute 4 Stunden negative Preise, Schwabmünchen hat dabei 6,2 MWh eingespeist“). Kurzer Erklärtext zu Mittagsspitze, Speichern und flexiblen Verbrauchern (umgesetzt am 19.12.2026, Wortwahl „erzeugt“ statt „eingespeist“, da der Eigenverbrauch unbekannt ist)
-  - **Stromampel:** grün/gelb/rot je Viertelstunde aus `/signal` (Postleitzahl 86830, mit regionalem Netzengpass), in „Beste Zeit für Strom“ für heute. Für morgen liefert die API keine Ampel (geprüft am 18. und 19.12.2026), Entscheidung des Betreibers: nur heute; kein eigener Endpoint (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-traffic-light-design.md`)
+  - **Stromampel:** grün/gelb/rot je Viertelstunde aus `/signal` (Postleitzahl 86830, mit regionalem Netzengpass), in „Beste Zeit für Strom“ für heute. Für morgen liefert die API keine Ampel (geprüft am 18. und 19.12.2026), Entscheidung des Betreibers: nur heute; kein eigener Endpoint (umgesetzt am 19.12.2026)
   - Neue Endpoints z. B. `GET /api/market?date=` und `GET /api/signal`; Quellenangaben im Footer ergänzen
 
 ### Phase 7 – Mitmachen, Spielen, Kontext
 - [x] **Eigene Seite für Ladesäulen:** `/ladesaeulen` mit Kennzahlen, Karte und Liste; auf der Startseite keine Ladesäulen-Karte mehr, nur Navigation und das Hinweisband „grün laden“ verlinken dorthin (umgesetzt am 19.12.2026). Live-Belegung über die Mobilithek erst nach einer Prüfung mit eigenem Konto, welche Betreiber im Umkreis dynamische Daten liefern
-- [x] **„Neu diese Woche“-Ticker:** aus dem Vergleich der wöchentlichen MaStR-Importe, nur aggregiert („12 neue Anlagen mit zusammen 84 kWp, davon 5 Balkonkraftwerke“). Dafür beim Import neue und stillgelegte Einheiten je Lauf festhalten (z. B. `ImportRun` um Zugänge/Abgänge erweitern). Keine Einzelanlagen nennen (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-new-this-week-design.md`)
-- [x] **„Meine Anlage fehlt?“:** Erklärseite, wie man eine PV-Anlage oder ein Balkonkraftwerk im Marktstammdatenregister registriert, mit Link zum MaStR; Hinweis, dass die Seite wöchentlich aktualisiert wird (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-7-design.md`)
-- [x] **Szenario-Regler:** „Was wäre, wenn jedes zweite Dach PV hätte?“ bzw. „… wenn jede Anlage einen Speicher hätte?“ Regler für zusätzliche kWp und Speicherkapazität, die Eigenversorgungsquote rechnet live mit. Berechnung im Frontend auf Basis der Tages- bzw. Jahreskurven aus der API; Annahmen (Speicherwirkungsgrad, Lade-/Entladestrategie) offen dokumentieren. Klar als Gedankenspiel kennzeichnen (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-7-design.md`)
-  - [x] **Windräder im Gedankenspiel:** dritter Regler mit 0 bis 5 gedachten Windrädern (5,5 MW, 160 m Nabenhöhe), Wind als Stundenreihe im Referenzjahr (Open-Meteo-Archiv, `wind_speed_100m`), Hinweis „In Schwabmünchen steht kein Windrad“ (umgesetzt am 20.12.2026, Entwurf: `docs/superpowers/specs/2026-12-20-scenario-wind-design.md`)
+- [x] **„Neu diese Woche“-Ticker:** aus dem Vergleich der wöchentlichen MaStR-Importe, nur aggregiert („12 neue Anlagen mit zusammen 84 kWp, davon 5 Balkonkraftwerke“). Dafür beim Import neue und stillgelegte Einheiten je Lauf festhalten (z. B. `ImportRun` um Zugänge/Abgänge erweitern). Keine Einzelanlagen nennen (umgesetzt am 19.12.2026)
+- [x] **„Meine Anlage fehlt?“:** Erklärseite, wie man eine PV-Anlage oder ein Balkonkraftwerk im Marktstammdatenregister registriert, mit Link zum MaStR; Hinweis, dass die Seite wöchentlich aktualisiert wird (umgesetzt am 19.12.2026)
+- [x] **Szenario-Regler:** „Was wäre, wenn jedes zweite Dach PV hätte?“ bzw. „… wenn jede Anlage einen Speicher hätte?“ Regler für zusätzliche kWp und Speicherkapazität, die Eigenversorgungsquote rechnet live mit. Berechnung im Frontend auf Basis der Tages- bzw. Jahreskurven aus der API; Annahmen (Speicherwirkungsgrad, Lade-/Entladestrategie) offen dokumentieren. Klar als Gedankenspiel kennzeichnen (umgesetzt am 19.12.2026)
+  - [x] **Windräder im Gedankenspiel:** dritter Regler mit 0 bis 5 gedachten Windrädern (5,5 MW, 160 m Nabenhöhe), Wind als Stundenreihe im Referenzjahr (Open-Meteo-Archiv, `wind_speed_100m`), Hinweis „In Schwabmünchen steht kein Windrad“ (umgesetzt am 20.12.2026)
   - [x] Referenzjahr 2025 mit Wind neu gebaut (20.12.2026): 1.292 Volllaststunden. Entscheidung des Betreibers: Parameter bleiben, `/methodik` nennt die Zahl und ordnet sie ein (siehe `docs/DECISIONS.md`)
   - [ ] Schritt des Betreibers: die Angabe „rund 2.000 Volllaststunden“ im Energie-Atlas Bayern gegenlesen (Text in `app.scenario.wind.note`); bei Gelegenheit den Standortwert im Bayerischen Windatlas (160 m) nachschlagen
-- [x] **Umrechnungen mit trockenem Humor:** rotierender Satz unter der Live-Zahl („Das reicht gerade für 1.240 Haushalte, 86 E-Auto-Ladungen oder 2,3 Millionen Tassen Kaffee“). Umrechnungsfaktoren mit Quelle in der Config, Texte als Templates mit Tests; `prefers-reduced-motion` beachten (dann kein automatisches Wechseln) (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-7-design.md`)
-- [x] **Was macht die Stadt selbst?:** Anlagen, die im MaStR die Stadt Schwabmünchen (bzw. ihre Eigenbetriebe) als Betreiber haben, etwa auf Schulen, Kläranlage oder Bauhof. Nur Betreiber, die keine natürlichen Personen sind. Leistung, Baujahr, geschätzter Ertrag; rein sachlich, ohne Wertung oder Vergleich mit anderen Kommunen (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-7-design.md`)
-- [x] **E-Auto-Anteil im Zeitverlauf:** „8,2 % der Pkw in Schwabmünchen fahren elektrisch, Anfang 2023 waren es 3,7 %.“ Kurve neben der Ausbaukurve der Ladesäulen, dazu Vergleich mit Nachbarkommunen (z. B. Bobingen, Königsbrunn, Stadt Augsburg) (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-7-design.md`)
+- [x] **Umrechnungen mit trockenem Humor:** rotierender Satz unter der Live-Zahl („Das reicht gerade für 1.240 Haushalte, 86 E-Auto-Ladungen oder 2,3 Millionen Tassen Kaffee“). Umrechnungsfaktoren mit Quelle in der Config, Texte als Templates mit Tests; `prefers-reduced-motion` beachten (dann kein automatisches Wechseln) (umgesetzt am 19.12.2026)
+- [x] **Was macht die Stadt selbst?:** Anlagen, die im MaStR die Stadt Schwabmünchen (bzw. ihre Eigenbetriebe) als Betreiber haben, etwa auf Schulen, Kläranlage oder Bauhof. Nur Betreiber, die keine natürlichen Personen sind. Leistung, Baujahr, geschätzter Ertrag; rein sachlich, ohne Wertung oder Vergleich mit anderen Kommunen (umgesetzt am 19.12.2026)
+- [x] **E-Auto-Anteil im Zeitverlauf:** „8,2 % der Pkw in Schwabmünchen fahren elektrisch, Anfang 2023 waren es 3,7 %.“ Kurve neben der Ausbaukurve der Ladesäulen, dazu Vergleich mit Nachbarkommunen (z. B. Bobingen, Königsbrunn, Stadt Augsburg) (umgesetzt am 19.12.2026)
   - Quelle: KBA-Statistikportal „Personenkraftwagen mit Elektroantrieb“, Datensatz „FZ Pkw mit Elektroantrieb Gemeinde“ (ArcGIS Feature Service, ohne Schlüssel abfragbar): `https://services-eu1.arcgis.com/U09msXRZoxesNntH/arcgis/rest/services/FZ%20Pkw%20mit%20Elektroantrieb%20Gemeinde/FeatureServer/0/query?where=AGS%3D%2709772200%27&outFields=AGS,Gemeinde,Berichtszeitpunkt,Pkw_Elektro_Anteil,ZS_Pkw_Elektro_Anteil&orderByFields=Berichtszeitpunkt&returnGeometry=false&f=json`
   - Felder: `AGS` (Schwabmünchen `09772200`), `Gemeinde`, `Berichtszeitpunkt` (Format `JJJJ.MM`, vierteljährlich seit `2023.01`), `Pkw_Elektro_Anteil` (Prozent), `ZS_*` = Zeichensetzung des KBA. Werte mit gesetztem `ZS_`-Feld (z. B. „.“) gelten als nicht veröffentlicht und werden nicht angezeigt
+  - Für andere Orte wird die AGS dynamisch über eine Punktabfrage auf die KBA-Gemeindepolygone aufgelöst und am Ort gespeichert; die Reihe wird beim ersten Aufruf lazy geladen und in `ev_share` gecacht (maximal alle 120 Tage neu). Bundesländer und Deutschland bleiben ohne E-Auto-Anteil.
   - Einschränkungen (auf `/ueber` erklären): Auf Gemeindeebene gibt es nur den Anteil, keine absoluten Zahlen (`Pkw_insgesamt`, `Pkw_Elektro` sind durchgehend „.“). „Elektro“ umfasst BEV, Plug-in-Hybride und Brennstoffzelle, ein reiner BEV-Anteil fehlt. Gezählt wird nach Zulassungsort, Firmenflotten können kleine Gemeinden verzerren
   - Import: vierteljährlich per Cron (Stand im Portal: 01.10.2026), Ergebnis in der DB cachen; Vergleichsgemeinden per AGS in der Config. AGS der Nachbarn beim Einrichten über das Feld `Gemeinde` nachschlagen
   - Lizenz: Datenlizenz Deutschland – Namensnennung 2.0. Quellenvermerk: „Datenquelle: Kraftfahrt-Bundesamt, Pkw mit Elektroantrieb (Gemeinden), Abrufdatum; Datenlizenz by-2-0; eigene Darstellung“, „Datenlizenz by-2-0“ verlinkt auf https://www.govdata.de/dl-de/by-2-0
@@ -307,12 +378,12 @@ Wie 5.1, mit `app:charging:extract` → `POST /api/internal/import/charging`.
   - all-inkl-Cronjob für `/api/internal/cron/ev-share` angelegt (19.12.2026, monatlich am 5. um 4:37 Uhr)
 
 ### Phase 8 – Rahmen, Alltag, Offenheit
-- [x] **Kalender-Abo für grüne Stunden:** iCal-Feed (`GET /api/best-times.ics`) mit den Zeitfenstern aus „Beste Zeit für Strom“ für heute und morgen. Ohne Konto, ohne personenbezogene Daten, `Cache-Control` passend zum täglichen Cron. Anleitung zum Abonnieren (iPhone, Android, Outlook) auf der Seite (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-8-design.md`)
-- [x] **Rekorde-Seite:** sonnigster Tag, höchste geschätzte Leistung, längste „grüne“ Phase, erster Tag über X MWh, Monats- und Jahresbestwerte. Aus den gespeicherten Schätzungen berechnet; Rekorde nach einer Satelliten-Nachkorrektur neu bewerten (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-8-design.md`)
-- [x] **Vermiedenes CO₂:** geschätzte PV-Erzeugung × Emissionsfaktor des deutschen Strommixes („Heute rund 7 t CO₂ vermieden“). Faktor mit Quelle und Jahr in der Config (z. B. Umweltbundesamt, CO₂-Emissionsfaktor Strommix; Lizenz/Zitierweise prüfen). Klar als Schätzung kennzeichnen, Methodik auf `/ueber` (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-8-design.md`)
-- [x] **Datendownloads:** aggregierte Zeitreihen (Tageserträge, Zubau pro Jahr, Ortsteile, E-Auto-Anteil) als CSV unter `/daten`. Pro Datei die Quellen und Lizenzen der Ursprungsdaten (MaStR, Open-Meteo CC BY 4.0, KBA dl-de/by-2-0, Energy-Charts/SMARD CC BY 4.0) und eine Lizenz für die eigenen Schätzungen (z. B. CC BY 4.0) angeben. Keine Einzelanlagen (umgesetzt am 19.12.2026 mit Nutzungsbereichen statt Ortsteilen, weil das MaStR keine Ortsteile kennt; Entwurf: `docs/superpowers/specs/2026-12-19-phase-8-design.md`)
-- [x] **Leichte Sprache:** eigene Seite, die das Dashboard in Leichter Sprache erklärt (kurze Sätze, ein Gedanke pro Satz, Bilder bzw. Icons). Nach Möglichkeit von einer Prüfgruppe gegenlesen lassen (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-8-design.md`) – am 19.12.2026 auf Wunsch des Betreibers wieder entfernt
-- [x] **Öffentliche Statusseite:** `/status` mit letztem Lauf, Ergebnis und Alter der Daten je Import bzw. Cron (MaStR, Ladesäulen, Einstrahlung, Preise, KBA). Ampel pro Quelle; Schwellwerte in der Config. Keine internen Details wie Tokens, Pfade oder Stacktraces (umgesetzt am 19.12.2026, Entwurf: `docs/superpowers/specs/2026-12-19-phase-8-design.md`)
+- [x] **Kalender-Abo für grüne Stunden:** iCal-Feed (`GET /api/best-times.ics`) mit den Zeitfenstern aus „Beste Zeit für Strom“ für heute und morgen. Ohne Konto, ohne personenbezogene Daten, `Cache-Control` passend zum täglichen Cron. Anleitung zum Abonnieren (iPhone, Android, Outlook) auf der Seite (umgesetzt am 19.12.2026)
+- [x] **Rekorde-Seite:** sonnigster Tag, höchste geschätzte Leistung, längste „grüne“ Phase, erster Tag über X MWh, Monats- und Jahresbestwerte. Aus den gespeicherten Schätzungen berechnet; Rekorde nach einer Satelliten-Nachkorrektur neu bewerten (umgesetzt am 19.12.2026)
+- [x] **Vermiedenes CO₂:** geschätzte PV-Erzeugung × Emissionsfaktor des deutschen Strommixes („Heute rund 7 t CO₂ vermieden“). Faktor mit Quelle und Jahr in der Config (z. B. Umweltbundesamt, CO₂-Emissionsfaktor Strommix; Lizenz/Zitierweise prüfen). Klar als Schätzung kennzeichnen, Methodik auf `/ueber` (umgesetzt am 19.12.2026)
+- [x] **Datendownloads:** aggregierte Zeitreihen (Tageserträge, Zubau pro Jahr, Ortsteile, E-Auto-Anteil) als CSV unter `/daten`. Pro Datei die Quellen und Lizenzen der Ursprungsdaten (MaStR, Open-Meteo CC BY 4.0, KBA dl-de/by-2-0, Energy-Charts/SMARD CC BY 4.0) und eine Lizenz für die eigenen Schätzungen (z. B. CC BY 4.0) angeben. Keine Einzelanlagen (umgesetzt am 19.12.2026 mit Nutzungsbereichen statt Ortsteilen, weil das MaStR keine Ortsteile kennt)
+- [x] **Leichte Sprache:** eigene Seite, die das Dashboard in Leichter Sprache erklärt (kurze Sätze, ein Gedanke pro Satz, Bilder bzw. Icons). Nach Möglichkeit von einer Prüfgruppe gegenlesen lassen (umgesetzt am 19.12.2026) – am 19.12.2026 auf Wunsch des Betreibers wieder entfernt
+- [x] **Öffentliche Statusseite:** `/status` mit letztem Lauf, Ergebnis und Alter der Daten je Import bzw. Cron (MaStR, Ladesäulen, Einstrahlung, Preise, KBA). Ampel pro Quelle; Schwellwerte in der Config. Keine internen Details wie Tokens, Pfade oder Stacktraces (umgesetzt am 19.12.2026)
 - [x] Schritte des Betreibers zu Phase 8:
   - CO₂-Faktor und Jahr aus der aktuellen UBA-Veröffentlichung in `app.co2.*` eintragen (Lizenz bzw. Zitierweise prüfen); bis dahin bleibt alles CO₂-Bezogene ausgeblendet (erledigt am 19.12.2026: 344 g/kWh, 2025, Hochrechnung aus UBA Climate Change 16/2026)
   - Nach dem Deploy `daily_generation` einmalig füllen: `POST /api/internal/daily/rebuild?from=JJJJ-MM-TT&to=JJJJ-MM-TT` mit dem Import-Token als Bearer, je Aufruf höchstens 62 Tage, ab der ältesten Schätzung (erledigt am 19.12.2026)
@@ -371,8 +442,7 @@ Grundlage: Art. 20 AFIR (VO (EU) 2023/1804). Betreiber öffentlich zugänglicher
   - Die vier städtischen Einheiten haben keine Koordinaten (≤ 30 kW) und erscheinen deshalb nicht auf der Karte
 
 ### Phase 12 – Stromnetz, offene API, Widget und Kiosk
-Umgesetzt am 20.12.2026. Entwurf: `docs/superpowers/specs/2026-12-20-grid-mix-widget-kiosk-api-design.md`,
-Entscheidungen und Datenlage in `docs/DECISIONS.md`.
+Umgesetzt am 20.12.2026. Entscheidungen und Datenlage in `docs/DECISIONS.md`.
 - [x] **Preis-Heatmap:** Viertelstundenpreise der letzten 30 Tage als Kalender auf `/netz` (`GET /api/grid/prices`)
   - [x] Überarbeitung: feste Farbstufen auf zweiseitiger Skala (`app.grid.price_steps`), Hilfslinien, Wochenenden, „Heute“ mit „jetzt“, „Morgen“ als oberste Zeile, Kennzahlen, Tagesbalken, typischer Tag, PV-Markierung (`app.grid.price_sun_threshold`), schmal nach Stunden, Tooltip per Antippen und Tastatur
 - [x] **Strommix Deutschland jetzt:** gestapelter Balken auf `/netz` (`GET /api/grid/mix`), jüngste vollständige Viertelstunde, Abruf über den Cronjob
