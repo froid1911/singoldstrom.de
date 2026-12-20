@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\DataFixtures;
 
+use App\Entity\EvShare;
+use App\Entity\ImportRun;
 use App\Entity\Place;
+use App\Enum\ImportType;
 use App\Import\ChargingImporter;
 use App\Import\GermanyAggregateImporter;
 use App\Import\MastrImporter;
@@ -39,6 +42,9 @@ final class AppFixtures extends Fixture
         private readonly FixtureEstimates $estimates,
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
+        /** @var list<array{ags: string, name: string}> */
+        #[Autowire('%app.ev_share.municipalities%')]
+        private readonly array $evMunicipalities,
     ) {}
 
     #[Override]
@@ -49,6 +55,33 @@ final class AppFixtures extends Fixture
         $this->loadMastr($default);
         $this->loadCharging($default);
         $this->estimates->load($manager);
+        $this->loadEvShare($manager);
+    }
+
+    private function loadEvShare(ObjectManager $manager): void
+    {
+        $now = new DateTimeImmutable();
+        $year = (int) $now->format('Y');
+        $periods = [];
+        for ($periodYear = $year - 1; $periodYear <= $year; ++$periodYear) {
+            foreach ([1, 4, 7, 10] as $month) {
+                $periods[] = sprintf('%04d-%02d-01', $periodYear, $month);
+            }
+        }
+        $periods[] = sprintf('%04d-01-01', $year + 1);
+        $count = 0;
+        foreach ($this->evMunicipalities as $index => $municipality) {
+            foreach ($periods as $periodIndex => $period) {
+                $row = new EvShare($municipality['ags'], new DateTimeImmutable($period), $now);
+                $row->update($municipality['name'], round(2.5 + ($index * 0.9) + ($periodIndex * 0.2), 1), $now);
+                $manager->persist($row);
+                ++$count;
+            }
+        }
+        $run = new ImportRun(ImportType::EV_SHARE, $now);
+        $run->succeed($count, $now, 'Synthetic KBA fixture');
+        $manager->persist($run);
+        $manager->flush();
     }
 
     private function loadPlaces(ObjectManager $manager): void

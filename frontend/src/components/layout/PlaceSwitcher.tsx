@@ -10,6 +10,7 @@ import {
   selectionMatches,
 } from '../../place/selectedPlace';
 import { PlaceSearch } from '../place/PlaceSearch';
+import { Spinner } from './Spinner';
 
 interface QuickPick {
   key: string;
@@ -251,6 +252,12 @@ export function PlaceSwitcher() {
             {chipError ? (
               <p role="alert" className="mt-2 text-sm text-sun">
                 {chipError}
+              </p>
+            ) : null}
+            {choosing ? (
+              <p role="status" className="mt-2 inline-flex items-center gap-2 text-xs text-hero-muted">
+                <Spinner className="h-3.5 w-3.5" />
+                Ort wird geladen …
               </p>
             ) : null}
           </div>

@@ -147,6 +147,7 @@ final readonly class PlaceController
         $response = self::json(PlaceDetailsDto::fromArray([
             ...$place->toArray(),
             'dataAvailable' => count($this->pvUnits->findOperating($place)) > 0,
+            'aliases' => $this->directory->find($place->plz)->aliases ?? [],
         ]));
         $response->setPublic();
         $response->setMaxAge(3600);

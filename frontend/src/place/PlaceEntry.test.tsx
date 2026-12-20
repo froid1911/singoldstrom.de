@@ -19,6 +19,25 @@ const berlin: PlaceDetails = {
 
 const berlinSuggestion: PlaceSuggestion = { ...berlin, known: false };
 
+const mainstockheim: PlaceDetails = {
+  plz: '97320',
+  name: 'Buchbrunn',
+  displayName: 'Buchbrunn',
+  district: null,
+  state: 'Bayern',
+  latitude: 49.7598,
+  longitude: 10.1369,
+  isDefault: false,
+  dataAvailable: true,
+  aliases: ['Albertshofen', 'Großlangheim', 'Mainstockheim', 'Sulzfeld am Main'],
+};
+
+const mainstockheimSuggestion: PlaceSuggestion = {
+  ...mainstockheim,
+  displayName: 'Mainstockheim',
+  known: false,
+};
+
 const berlinArea: AreaDetails = {
   kind: 'area',
   key: 'stadt-berlin',
@@ -92,6 +111,24 @@ describe('Ortseinstieg und Ortskontext', () => {
     expect(await screen.findByText(/Du siehst Daten für/)).toHaveTextContent('Du siehst Daten für Berlin (PLZ 10317).');
     expect(screen.getByRole('button', { name: 'Ort ändern: Berlin' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Berlin erzeugt gerade' })).toBeInTheDocument();
+  });
+
+  it('shows the matched alias and shared postal code places for Mainstockheim', async () => {
+    const user = userEvent.setup();
+    mockApi({
+      '/api/places/search': { results: [mainstockheimSuggestion] },
+      '/api/places/97320': mainstockheim,
+    });
+    render(<App path="/" />);
+
+    await user.click(screen.getByRole('button', { name: 'Ort ändern: Schwabmünchen' }));
+    await user.type(screen.getByRole('combobox', { name: 'Ort, Bezirk oder PLZ' }), 'Mainstockheim');
+    const option = await screen.findByRole('option', { name: /97320 Mainstockheim \(Buchbrunn\)/ });
+    expect(option).toHaveTextContent('Mainstockheim');
+    await user.click(option);
+
+    expect(await screen.findByText(/Du siehst Daten für/)).toHaveTextContent('Du siehst Daten für Buchbrunn (PLZ 97320).');
+    expect(screen.getByText(/PLZ 97320 umfasst auch Albertshofen, Großlangheim, Mainstockheim und Sulzfeld am Main/)).toBeInTheDocument();
   });
 
   it('switches to a whole city from the hero and shows the area banner', async () => {

@@ -87,4 +87,28 @@ final class PlzQuery
 
         return null;
     }
+
+    /**
+     * Returns the place name or alias that matched the text part of the query, or null when only digits matched.
+     *
+     * @param list<string> $aliases additional place names of the same postal code
+     */
+    public function matchedLabel(string $name, array $aliases = []): ?string
+    {
+        if ([] === $this->variants) {
+            return null;
+        }
+        foreach ([$name, ...$aliases] as $label) {
+            $variants = PlzVariants::of($label);
+            if (
+                [] !== array_intersect($variants, $this->variants)
+                || PlzText::startsWithAny($variants, $this->variants)
+                || PlzText::containsAny($variants, $this->variants)
+            ) {
+                return $label;
+            }
+        }
+
+        return null;
+    }
 }

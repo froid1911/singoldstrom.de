@@ -3631,6 +3631,13 @@
                         "enum": [
                             "plz"
                         ]
+                    },
+                    "aliases": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Weitere Ortsnamen derselben PLZ"
                     }
                 },
                 "additionalProperties": false,

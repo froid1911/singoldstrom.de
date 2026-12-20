@@ -9,6 +9,7 @@ import {
 } from '../../place/placeLookup';
 import { rememberRecentPlace } from '../../place/recentPlaces';
 import { placeLevelLabel, selectionFromDetails, suggestionKey, suggestionTarget } from '../../place/selectedPlace';
+import { Spinner } from '../layout/Spinner';
 
 interface PlaceSearchProps {
   label: string;
@@ -241,7 +242,11 @@ export function PlaceSearch({
               aria-label={
                 item.kind === 'area'
                   ? `${placeLevelLabel(item.level)} ${item.displayName}${item.state ? ` (${item.state})` : ''}`
-                  : `${item.plz} ${item.displayName}${item.state ? ` (${item.state})` : ''}`
+                  : `${item.plz} ${item.displayName}${
+                      item.name !== item.displayName && !item.displayName.startsWith(item.name)
+                        ? ` (${item.name})`
+                        : ''
+                    }${item.state ? ` (${item.state})` : ''}`
               }
               onMouseDown={(event) => {
                 event.preventDefault();
@@ -260,6 +265,9 @@ export function PlaceSearch({
               )}
               <span className={`min-w-0 flex-1 truncate ${item.kind === 'area' ? 'font-semibold text-white' : ''}`}>
                 {item.displayName}
+                {item.kind !== 'area' && item.name !== item.displayName && !item.displayName.startsWith(item.name) ? (
+                  <span className="text-hero-muted"> ({item.name})</span>
+                ) : null}
               </span>
               {item.state ? <span className="shrink-0 text-xs text-hero-muted">{item.state}</span> : null}
             </li>
@@ -286,7 +294,8 @@ export function PlaceSearch({
             {locating ? 'Standort wird ermittelt …' : 'Meinen Standort verwenden'}
           </button>
           {selecting ? (
-            <span role="status" className="text-xs text-hero-muted">
+            <span role="status" className="inline-flex items-center gap-1.5 text-xs text-hero-muted">
+              <Spinner className="h-3.5 w-3.5" />
               Ort wird geladen …
             </span>
           ) : null}

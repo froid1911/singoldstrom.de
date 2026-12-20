@@ -70,6 +70,7 @@ final class MapSchemas
                 'kind' => Schema::const('plz'),
                 'key' => Schema::string(),
                 'level' => Schema::const('plz'),
+                'aliases' => Schema::array(Schema::string(), 'Weitere Ortsnamen derselben PLZ'),
             ], [
                 'plz',
                 'name',

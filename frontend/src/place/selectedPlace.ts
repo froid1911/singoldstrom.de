@@ -12,6 +12,8 @@ export interface SelectedPlace {
   level?: PlaceLevel;
   name: string;
   displayName: string;
+  /** Weitere Ortsnamen derselben PLZ, z. B. Mainstockheim neben Buchbrunn */
+  aliases?: string[];
 }
 
 /** Gemeinsame Kennung eines Suchtreffers (PLZ oder Gebiet). */
@@ -41,7 +43,14 @@ export function selectionFromDetails(details: ResolvedPlace): SelectedPlace {
       displayName: details.displayName,
     };
   }
-  return { plz: details.plz, name: details.name, displayName: details.displayName };
+  const aliases = (details.aliases ?? []).filter((alias): alias is string => typeof alias === 'string' && alias !== '');
+
+  return {
+    plz: details.plz,
+    name: details.name,
+    displayName: details.displayName,
+    ...(aliases.length > 0 ? { aliases } : {}),
+  };
 }
 
 export function selectionMatches(

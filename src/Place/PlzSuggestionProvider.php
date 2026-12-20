@@ -25,15 +25,24 @@ final readonly class PlzSuggestionProvider
         $parsed = new PlzQuery($query);
         $merged = [];
         foreach ($this->places->findAllOrdered() as $place) {
-            $aliases = self::aliases($place);
+            $directoryEntry = $this->directory->find($place->plz);
+            $aliases = array_values(array_unique([
+                ...self::aliases($place),
+                ...($directoryEntry->aliases ?? []),
+            ]));
             $rank = $parsed->rank($place->plz, $place->name, $aliases);
             if (null !== $rank) {
+                $matchedLabel = $parsed->matchedLabel($place->name, $aliases);
                 $merged[$place->plz] = [
                     'rank' => $rank,
                     'name' => $place->name,
                     'plz' => $place->plz,
                     'data' => [
                         ...$place->toArray(),
+                        'displayName' =>
+                            null !== $matchedLabel && $matchedLabel !== $place->name
+                                ? $matchedLabel
+                                : $place->displayName(),
                         'kind' => 'plz',
                         'key' => $place->plz,
                         'level' => 'plz',
@@ -48,12 +57,14 @@ final readonly class PlzSuggestionProvider
                 $merged[$entry->plz]['rank'] = min($merged[$entry->plz]['rank'], $match['rank']);
                 continue;
             }
+            $matchedLabel = $parsed->matchedLabel($entry->name, $entry->aliases);
             $merged[$entry->plz] = [
                 'rank' => $match['rank'],
                 'name' => $entry->name,
                 'plz' => $entry->plz,
                 'data' => [
                     ...$entry->toArray(),
+                    'displayName' => $matchedLabel ?? $entry->name,
                     'kind' => 'plz',
                     'key' => $entry->plz,
                     'level' => 'plz',

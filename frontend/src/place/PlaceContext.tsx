@@ -86,7 +86,15 @@ function parseStoredPlace(candidate: Record<string, unknown>): SelectedPlace | n
   if (!PLZ_PATTERN.test(candidate.plz)) {
     return null;
   }
-  return { plz: candidate.plz, name: candidate.name, displayName: candidate.displayName };
+  const aliases = Array.isArray(candidate.aliases)
+    ? candidate.aliases.filter((alias): alias is string => typeof alias === 'string' && alias !== '')
+    : [];
+  return {
+    plz: candidate.plz,
+    name: candidate.name,
+    displayName: candidate.displayName,
+    ...(aliases.length > 0 ? { aliases } : {}),
+  };
 }
 
 function readStoredSelection(): StoredSelection {
@@ -124,7 +132,12 @@ function writeStoredPlace(place: SelectedPlace | null): void {
     } else {
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ plz: place.plz, name: place.name, displayName: place.displayName }),
+        JSON.stringify({
+          plz: place.plz,
+          name: place.name,
+          displayName: place.displayName,
+          ...(place.aliases && place.aliases.length > 0 ? { aliases: place.aliases } : {}),
+        }),
       );
     }
   } catch {

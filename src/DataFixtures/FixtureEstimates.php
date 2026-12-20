@@ -24,6 +24,7 @@ final readonly class FixtureEstimates
     public function __construct(
         private OrientationBucketRepository $buckets,
         private PlaceResolver $places,
+        private FixtureAuxiliaryData $auxiliary,
         #[Autowire('%app.estimation.performance_ratio%')]
         private float $performanceRatio,
     ) {}
@@ -41,6 +42,7 @@ final readonly class FixtureEstimates
         };
 
         $now = new DateTimeImmutable();
+        $defaultPlaces = [];
         foreach ($this->places->all() as $place) {
             $inputs = [];
             foreach ($this->buckets->findAllForPlace($place) as $bucket) {
@@ -77,7 +79,14 @@ final readonly class FixtureEstimates
             $run = new ImportRun(ImportType::IRRADIANCE, $now, $place);
             $run->succeed(count($inputs), $now, 'Synthetic clear-sky fixture');
             $manager->persist($run);
+            if ($place->isDefault) {
+                $defaultPlaces[] = $place;
+            }
         }
         $manager->flush();
+
+        foreach ($defaultPlaces as $place) {
+            $this->auxiliary->load($manager, $place, $now);
+        }
     }
 }

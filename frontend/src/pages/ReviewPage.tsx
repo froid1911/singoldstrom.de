@@ -12,7 +12,7 @@ const ReviewMonthsChart = lazy(() =>
 );
 
 export function ReviewPage({ year }: { year: number | null }) {
-  const { place, placeName } = usePlace();
+  const { place, placeName, defaultPlaceName, setPlace } = usePlace();
   const years = useApi<ReviewYears>('/api/review');
   const selected = year ?? (years.status === 'ok' ? (years.data.years[0] ?? null) : null);
   const isDefaultPlace = place === null;
@@ -53,9 +53,18 @@ export function ReviewPage({ year }: { year: number | null }) {
       </div>
       <div className="container-page -mt-10 space-y-8">
         {!isDefaultPlace ? (
-          <p className="card">
-            Wechsle zurück zum Standardort, um den Jahresrückblick mit Erzeugung, Zubau, CO₂ und E-Auto-Anteil zu sehen.
-          </p>
+          <div className="card">
+            <p>
+              Wechsle zurück zum Standardort, um den Jahresrückblick mit Erzeugung, Zubau, CO₂ und E-Auto-Anteil zu sehen.
+            </p>
+            <button
+              type="button"
+              onClick={() => setPlace(null)}
+              className="mt-4 inline-flex min-h-11 items-center rounded-full bg-btn px-5 font-semibold text-btn-text"
+            >
+              Zum Standardort ({defaultPlaceName}) wechseln
+            </button>
+          </div>
         ) : years.status === 'error' ? (
           <p role="alert" className="card">
             Der Jahresrückblick konnte nicht geladen werden.

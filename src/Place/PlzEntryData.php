@@ -54,6 +54,13 @@ final readonly class PlzEntryData
 
     public function toEntry(): PlzDirectoryEntry
     {
-        return new PlzDirectoryEntry($this->plz, $this->name, $this->state, $this->latitude, $this->longitude);
+        return new PlzDirectoryEntry(
+            $this->plz,
+            $this->name,
+            $this->state,
+            $this->latitude,
+            $this->longitude,
+            $this->aliases,
+        );
     }
 }

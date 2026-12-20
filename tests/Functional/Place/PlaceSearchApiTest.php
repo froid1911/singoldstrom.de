@@ -88,6 +88,29 @@ final class PlaceSearchApiTest extends ApiTestCase
         static::assertSame('01945', $alias[0]['plz']);
     }
 
+    public function testSearchFindsAliasAndReturnsSharedPlzAliases(): void
+    {
+        $this->searchWorld();
+
+        $alias = $this->search('Mainstockheim');
+        static::assertNotEmpty($alias);
+        static::assertSame('97320', $alias[0]['plz']);
+        static::assertSame('Buchbrunn', $alias[0]['name']);
+        static::assertSame('Mainstockheim', $alias[0]['displayName']);
+
+        $byPlz = $this->search('97320');
+        static::assertSame('Buchbrunn', $byPlz[0]['displayName']);
+
+        $this->client->request('GET', '/api/places/97320');
+        static::assertResponseIsSuccessful();
+        /** @var array{name: string, aliases: list<string>} $place */
+        $place = json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        static::assertSame('Buchbrunn', $place['name']);
+        static::assertContains('Mainstockheim', $place['aliases']);
+        static::assertContains('Albertshofen', $place['aliases']);
+        static::assertNotContains('Buchbrunn', $place['aliases']);
+    }
+
     public function testSearchRespectsTheLimit(): void
     {
         $this->searchWorld();

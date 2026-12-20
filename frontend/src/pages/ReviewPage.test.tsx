@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { mockApi, review, reviewYears } from '../test/fixtures';
@@ -102,6 +103,10 @@ describe('ReviewPage', () => {
     expect(await screen.findByText(/nur für den Standardort/)).toBeInTheDocument();
     expect(screen.getByText(/Wechsle zurück zum Standardort/)).toBeInTheDocument();
     expect(screen.queryByText(/Noch kein Jahresrückblick/)).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Zum Standardort (Schwabmünchen) wechseln' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Jahresrückblick 2025' })).toBeInTheDocument();
+    expect(window.location.search).toBe('');
     window.history.replaceState(null, '', '/');
   });
 });

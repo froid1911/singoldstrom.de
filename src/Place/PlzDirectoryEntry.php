@@ -9,12 +9,16 @@ namespace App\Place;
  */
 final readonly class PlzDirectoryEntry
 {
+    /**
+     * @param list<string> $aliases
+     */
     public function __construct(
         public string $plz,
         public string $name,
         public ?string $state,
         public float $latitude,
         public float $longitude,
+        public array $aliases = [],
     ) {}
 
     public function toGeocodedPlace(): GeocodedPlace

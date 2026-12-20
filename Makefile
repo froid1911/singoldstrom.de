@@ -13,7 +13,7 @@ endif
 export UID := $(shell id -u)
 export GID := $(shell id -g)
 
-.PHONY: help up down build restart logs sh db-reset install test coverage lint fix fmt-check analyze \
+.PHONY: help up down build restart logs sh db-reset migrate install test coverage lint fix fmt-check analyze \
         api-contract api-contract-check npm-install npm-test npm-coverage typecheck check precommit migrations-check npm-build commitlint cron hooks fixtures \
         mastr-extract mastr-import charging-extract charging-import
 
@@ -65,7 +65,11 @@ charging-germany: ## Alle öffentlichen Ladesäulen Deutschlands exportieren (va
 	mkdir -p var/charging
 	$(PHP) bin/console app:charging:extract var/charging/ladesaeulenregister.csv --download --all --output var/charging/charging-germany.ndjson
 
+migrate: ## Ausstehende Migrationen in der Dev-Datenbank ausführen
+	$(PHP) bin/console doctrine:migrations:migrate -n
+
 fixtures: ## Dev-Datenbank füllen: echte Daten aus var/ (falls vorhanden) oder tests/Fixtures, dazu synthetische Einstrahlung
+	$(PHP) bin/console doctrine:migrations:migrate -n --allow-no-migration
 	$(PHP) bin/console doctrine:fixtures:load -n
 
 test: ## PHPUnit ausführen

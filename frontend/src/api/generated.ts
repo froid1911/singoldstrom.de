@@ -276,6 +276,8 @@ export interface PlaceDetails {
   kind?: "plz";
   key?: string;
   level?: "plz";
+  /** Weitere Ortsnamen derselben PLZ */
+  aliases?: Array<string>;
 }
 
 export interface AreaDetails {

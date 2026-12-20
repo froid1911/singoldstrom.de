@@ -22,6 +22,7 @@ final class PlaceDetailsDto extends AbstractDto
     public ?string $kind = null;
     public ?string $key = null;
     public ?string $level = null;
+    public ?array $aliases = null;
 
     /**
      * @param array<string, mixed> $data

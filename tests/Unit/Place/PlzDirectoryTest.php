@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Place;
 
 use App\Place\PlzDirectory;
+use App\Place\PlzQuery;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -82,6 +83,16 @@ final class PlzDirectoryTest extends TestCase
         $lindenau = $directory->search('Lindenau');
         static::assertNotEmpty($lindenau);
         static::assertSame('01945', $lindenau[0]->plz);
+
+        $mainstockheim = $directory->search('Mainstockheim');
+        static::assertNotEmpty($mainstockheim);
+        static::assertSame('97320', $mainstockheim[0]->plz);
+        static::assertSame('Buchbrunn', $mainstockheim[0]->name);
+        static::assertContains('Mainstockheim', $mainstockheim[0]->aliases);
+        static::assertSame('Mainstockheim', new PlzQuery('Mainstockheim')->matchedLabel(
+            $mainstockheim[0]->name,
+            $mainstockheim[0]->aliases,
+        ));
 
         $combined = $directory->search('10317 berlin');
         static::assertSame('10317', $combined[0]->plz);
