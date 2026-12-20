@@ -6,7 +6,6 @@ namespace App\Source\Sync\Handler;
 
 use App\Import\ChargingImporter;
 use App\Import\NationalChargingImporter;
-use App\Place\PlaceResolver;
 use App\Source\Sync\SourceSyncContext;
 use App\Source\Sync\SourceSyncHandler;
 use App\Source\Sync\SourceSyncResult;
@@ -19,7 +18,6 @@ final readonly class ChargingSyncHandler implements SourceSyncHandler
     public function __construct(
         private ChargingImporter $importer,
         private NationalChargingImporter $germany,
-        private PlaceResolver $places,
     ) {}
 
     #[Override]
@@ -37,7 +35,7 @@ final readonly class ChargingSyncHandler implements SourceSyncHandler
         if ('germany' === $context->option('scope') || 'aggregate' === $context->option('mode')) {
             return SourceSyncResult::fromArray($this->germany->import($context->payload));
         }
-        $run = $this->importer->import($context->payload, $context->place ?? $this->places->defaultPlace());
+        $run = $this->importer->import($context->payload, $context->place);
 
         return SourceSyncResult::fromRun($run);
     }

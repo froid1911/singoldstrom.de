@@ -26,7 +26,7 @@ final readonly class SourceSyncRunner
      */
     public function sync(
         string $key,
-        ?Place $place = null,
+        Place $place,
         ?array $payload = null,
         ?string $rawBody = null,
         array $options = [],

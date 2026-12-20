@@ -17,7 +17,7 @@ final readonly class SourceSyncContext
      */
     public function __construct(
         public SourceDescriptor $source,
-        public ?Place $place = null,
+        public Place $place,
         public ?array $payload = null,
         public ?string $rawBody = null,
         public array $options = [],

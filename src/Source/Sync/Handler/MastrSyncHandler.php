@@ -6,7 +6,6 @@ namespace App\Source\Sync\Handler;
 
 use App\Import\GermanyAggregateImporter;
 use App\Import\MastrImporter;
-use App\Place\PlaceResolver;
 use App\Source\Sync\SourceSyncContext;
 use App\Source\Sync\SourceSyncHandler;
 use App\Source\Sync\SourceSyncResult;
@@ -19,7 +18,6 @@ final readonly class MastrSyncHandler implements SourceSyncHandler
     public function __construct(
         private MastrImporter $importer,
         private GermanyAggregateImporter $germany,
-        private PlaceResolver $places,
     ) {}
 
     #[Override]
@@ -53,11 +51,7 @@ final readonly class MastrSyncHandler implements SourceSyncHandler
         if (null === $context->payload) {
             return new SourceSyncResult(false, message: 'Payload required for the place MaStR import.');
         }
-        $run = $this->importer->import(
-            $context->payload,
-            $context->place ?? $this->places->defaultPlace(),
-            true === $context->option('force'),
-        );
+        $run = $this->importer->import($context->payload, $context->place, true === $context->option('force'));
 
         return SourceSyncResult::fromRun($run);
     }

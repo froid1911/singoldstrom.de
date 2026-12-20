@@ -40,10 +40,21 @@ final readonly class SourceSyncCommand
         #[Option(description: 'Total row count for chunked imports')]
         ?int $total = null,
     ): int {
+        $plz = trim($plz);
+        if ('' !== $plz && 1 !== preg_match('/^\d{5}$/', $plz)) {
+            $io->error('Option --plz must be a 5-digit German postal code.');
+
+            return Command::FAILURE;
+        }
         try {
-            $place = '' === trim($plz) ? $this->places->defaultPlace() : $this->places->findOrCreate(trim($plz));
+            $place = '' === $plz ? $this->places->defaultPlace() : $this->places->findOrCreate($plz);
         } catch (GeocodingFailed $exception) {
             $io->error($exception->getMessage());
+
+            return Command::FAILURE;
+        }
+        if (null === $place) {
+            $io->error(sprintf('PLZ %s wurde nicht gefunden.', $plz));
 
             return Command::FAILURE;
         }
