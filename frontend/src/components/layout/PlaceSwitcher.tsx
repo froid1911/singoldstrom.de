@@ -11,21 +11,46 @@ import {
 } from '../../place/selectedPlace';
 import { PlaceSearch } from '../place/PlaceSearch';
 
-const QUICK_PICKS: { key: string; name: string }[] = [
-  { key: 'de', name: 'Deutschland' },
-  { key: 'stadt-berlin', name: 'Berlin' },
-  { key: 'stadt-hamburg', name: 'Hamburg' },
-  { key: 'stadt-muenchen', name: 'München' },
-  { key: 'stadt-koeln', name: 'Köln' },
-  { key: 'stadt-frankfurt-am-main', name: 'Frankfurt' },
-  { key: 'stadt-stuttgart', name: 'Stuttgart' },
-  { key: 'stadt-leipzig', name: 'Leipzig' },
-  { key: 'stadt-dresden', name: 'Dresden' },
-];
+interface QuickPick {
+  key: string;
+  name: string;
+}
+
+function readQuickPicks(): QuickPick[] {
+  const element = document.getElementById('place-quick-picks');
+  if (element === null) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(element.textContent ?? '');
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    const picks: QuickPick[] = [];
+    for (const item of parsed) {
+      if (
+        typeof item === 'object'
+        && item !== null
+        && 'key' in item
+        && typeof item.key === 'string'
+        && item.key !== ''
+        && 'name' in item
+        && typeof item.name === 'string'
+        && item.name !== ''
+      ) {
+        picks.push({ key: item.key, name: item.name });
+      }
+    }
+    return picks;
+  } catch {
+    return [];
+  }
+}
 
 /** Ortswechsler im Header: öffnet ein Panel (mobil als Bottom-Sheet) mit Suche, Schnellwahl und Standort. */
 export function PlaceSwitcher() {
   const { place, setPlace, defaultPlaceName } = usePlace();
+  const [quickPicks] = useState(readQuickPicks);
   const [open, setOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [recent, setRecent] = useState<SelectedPlace[]>([]);
@@ -208,7 +233,7 @@ export function PlaceSwitcher() {
             <div className="mt-4">
               <p className="text-xs font-semibold tracking-wide text-hero-muted uppercase">Schnellwahl</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                {QUICK_PICKS.map((item) => (
+                {quickPicks.map((item) => (
                   <button
                     key={item.key}
                     type="button"

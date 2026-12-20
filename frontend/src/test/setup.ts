@@ -6,6 +6,23 @@ import { afterEach, vi } from 'vitest';
 // (Recharts) can take longer than the default 1000 ms of the findBy* queries.
 configure({ asyncUtilTimeout: 5000 });
 
+// Vom Server-Template gerenderte Schnellwahl; Tests setzen denselben Vertrag.
+const quickPicks = document.createElement('script');
+quickPicks.id = 'place-quick-picks';
+quickPicks.type = 'application/json';
+quickPicks.textContent = JSON.stringify([
+  { key: 'de', name: 'Deutschland' },
+  { key: 'stadt-berlin', name: 'Berlin' },
+  { key: 'stadt-hamburg', name: 'Hamburg' },
+  { key: 'stadt-muenchen', name: 'München' },
+  { key: 'stadt-koeln', name: 'Köln' },
+  { key: 'stadt-frankfurt-am-main', name: 'Frankfurt' },
+  { key: 'stadt-stuttgart', name: 'Stuttgart' },
+  { key: 'stadt-leipzig', name: 'Leipzig' },
+  { key: 'stadt-dresden', name: 'Dresden' },
+]);
+document.head.appendChild(quickPicks);
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
