@@ -15,13 +15,17 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: DailyGenerationRepository::class)]
 #[ORM\Table(name: 'daily_generation')]
-#[ORM\UniqueConstraint(name: 'uniq_daily_generation_day', columns: ['day'])]
+#[ORM\UniqueConstraint(name: 'uniq_daily_generation_day', columns: ['place_id', 'day'])]
 class DailyGeneration
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     public private(set) ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Place::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public private(set) Place $place;
 
     #[ORM\Column(type: Types::FLOAT)]
     public private(set) float $energyKwh = 0.0;
@@ -51,8 +55,10 @@ class DailyGeneration
         #[ORM\Column(type: Types::DATE_IMMUTABLE)]
         public private(set) DateTimeImmutable $day,
         DateTimeImmutable $updatedAt,
+        Place $place,
     ) {
         $this->updatedAt = $updatedAt;
+        $this->place = $place;
     }
 
     public function apply(DailyFigures $figures, DateTimeImmutable $updatedAt): void

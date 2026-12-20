@@ -7,6 +7,7 @@ namespace App\Daily;
 use App\Api\LocalTime;
 use App\Consumption\ConsumptionEstimator;
 use App\Entity\GenerationEstimate;
+use App\Entity\Place;
 use App\Estimation\IrradianceUpdater;
 use App\Repository\GenerationEstimateRepository;
 use DateTimeImmutable;
@@ -38,15 +39,19 @@ final readonly class DailyGenerationBuilder
     /**
      * @return DailyFigures|null the stored figures, null if the day has no estimates (any old row is removed)
      */
-    public function rebuild(DateTimeImmutable $localDay): ?DailyFigures
+    public function rebuild(Place $place, DateTimeImmutable $localDay): ?DailyFigures
     {
+        $placeId = $place->id;
+        if (null === $placeId) {
+            throw new RuntimeException('Place must be saved before rebuilding daily generation.');
+        }
         $day = $localDay->setTimezone($this->time->zone)->setTime(0, 0);
         [$from, $to] = $this->time->dayRange($day);
         // A quarter hour has begun once its end is at most 15 minutes after now
         $until = $this->time->now()->modify('+15 minutes');
         $quarters = [];
         if ($day <= $this->time->today()) {
-            foreach ($this->estimates->findBetween($from, $to) as $estimate) {
+            foreach ($this->estimates->findBetween($place, $from, $to) as $estimate) {
                 if ($estimate->timestamp > $until) {
                     break;
                 }
@@ -61,12 +66,14 @@ final readonly class DailyGenerationBuilder
             $figures,
             $date,
             $updatedAt,
+            $placeId,
         ): void {
-            $connection->delete('daily_generation', ['day' => $date]);
+            $connection->delete('daily_generation', ['place_id' => $placeId, 'day' => $date]);
             if (null === $figures) {
                 return;
             }
             $connection->insert('daily_generation', [
+                'place_id' => $placeId,
                 'day' => $date,
                 'energy_kwh' => $figures->energyKwh,
                 'peak_kw' => $figures->peakKw,
@@ -95,11 +102,11 @@ final readonly class DailyGenerationBuilder
     /**
      * @return int number of days that have a row afterwards
      */
-    public function rebuildRange(DateTimeImmutable $from, DateTimeImmutable $to): int
+    public function rebuildRange(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): int
     {
         $count = 0;
         for ($day = $from; $day <= $to; $day = $day->modify('+1 day')) {
-            if (null === $this->rebuild($day)) {
+            if (null === $this->rebuild($place, $day)) {
                 continue;
             }
             ++$count;
@@ -113,11 +120,11 @@ final readonly class DailyGenerationBuilder
      *
      * @return string suffix for the run message
      */
-    public function updateRecent(): string
+    public function updateRecent(Place $place): string
     {
         $today = $this->time->today();
         try {
-            $this->rebuildRange($today->modify(sprintf('-%d days', $this->recomputeDays)), $today);
+            $this->rebuildRange($place, $today->modify(sprintf('-%d days', $this->recomputeDays)), $today);
         } catch (DbalException|RuntimeException $exception) {
             return 'daily figures failed: ' . $exception->getMessage();
         }

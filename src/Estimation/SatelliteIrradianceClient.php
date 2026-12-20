@@ -21,10 +21,6 @@ final readonly class SatelliteIrradianceClient
 
     public function __construct(
         private HttpClientInterface $httpClient,
-        #[Autowire('%app.city.latitude%')]
-        private float $latitude,
-        #[Autowire('%app.city.longitude%')]
-        private float $longitude,
         #[Autowire('%app.estimation.satellite_model%')]
         private string $model,
     ) {}
@@ -40,15 +36,15 @@ final readonly class SatelliteIrradianceClient
      *
      * @return array<string, array<int, float|null>> plane key => unix timestamp (UTC) => GTI in W/m²
      */
-    public function fetch(array $planes, int $pastDays = 2): array
+    public function fetch(array $planes, float $latitude, float $longitude, int $pastDays = 2): array
     {
         // One plane after another: Open-Meteo answers 429 "Too many concurrent requests" to parallel calls
         $series = [];
         foreach ($planes as $key => $plane) {
             $response = $this->httpClient->request('GET', self::ENDPOINT, [
                 'query' => [
-                    'latitude' => $this->latitude,
-                    'longitude' => $this->longitude,
+                    'latitude' => $latitude,
+                    'longitude' => $longitude,
                     'hourly' => IrradianceSeries::VARIABLE,
                     'tilt' => $plane->tilt,
                     'azimuth' => $plane->azimuth,

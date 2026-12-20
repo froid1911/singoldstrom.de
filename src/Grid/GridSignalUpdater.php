@@ -6,6 +6,7 @@ namespace App\Grid;
 
 use App\Api\LocalTime;
 use App\Entity\GridSignal;
+use App\Entity\Place;
 use App\Repository\GridSignalRepository;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -32,21 +33,19 @@ final readonly class GridSignalUpdater
         private int $refreshHours,
         #[Autowire('%app.best_times.retention_days%')]
         private int $retentionDays,
-        #[Autowire('%app.best_times.postal_code%')]
-        private string $postalCode,
     ) {}
 
     /**
      * @return string suffix for the run message, empty if nothing was due
      */
-    public function updateIfDue(): string
+    public function updateIfDue(Place $place): string
     {
-        if (!$this->isDue()) {
+        if (!$this->isDue($place)) {
             return '';
         }
 
         try {
-            $trafficLightError = $this->update();
+            $trafficLightError = $this->update($place);
         } catch (HttpClientException|RuntimeException $exception) {
             return 'grid signals failed: ' . $exception->getMessage();
         }
@@ -56,35 +55,38 @@ final readonly class GridSignalUpdater
             : 'grid signals updated, traffic light failed: ' . $trafficLightError;
     }
 
-    public function isDue(): bool
+    public function isDue(Place $place): bool
     {
         $now = $this->time->now();
-        $latest = $this->signals->findLatestFetchedAt();
+        $latest = $this->signals->findLatestFetchedAt($place);
         if (null === $latest || ($now->getTimestamp() - $latest->getTimestamp()) >= ($this->refreshHours * 3600)) {
             return true;
         }
 
         [$from, $to] = $this->time->dayRange($this->time->today()->modify('+1 day'));
 
-        return (int) $now->format('G') >= $this->publishHour && !$this->signals->hasPriceBetween($from, $to);
+        return (int) $now->format('G') >= $this->publishHour && !$this->signals->hasPriceBetween($place, $from, $to);
     }
 
     /**
      * @return string|null error of the traffic light request, null on success
      */
-    private function update(): ?string
+    private function update(Place $place): ?string
     {
         $today = $this->time->today();
         // Date-only bounds may be read as UTC or as exclusive: one day of margin on each side covers both local days
         $prices = $this->client->prices($today->modify('-1 day'), $today->modify('+2 days'));
         $shares = $this->client->renewableShares();
-        // The traffic light is extra information: its failure must not cost the prices and shares
+        // The traffic light is extra information: its failure must not cost the prices and shares. Regions have no
+        // single postal code, so only price and renewable share are fetched for them.
         $lights = [];
         $trafficLightError = null;
-        try {
-            $lights = $this->client->trafficLights($this->postalCode);
-        } catch (HttpClientException|RuntimeException $exception) {
-            $trafficLightError = $exception->getMessage();
+        if (1 === preg_match('/^\d{5}$/', $place->plz)) {
+            try {
+                $lights = $this->client->trafficLights($place->plz);
+            } catch (HttpClientException|RuntimeException $exception) {
+                $trafficLightError = $exception->getMessage();
+            }
         }
         $timestamps = array_keys($prices + $shares + $lights);
         if ([] === $timestamps) {
@@ -94,13 +96,14 @@ final readonly class GridSignalUpdater
         // Stored like every other timestamp: UTC wall time in a zone-less DATETIME column
         $now = $this->time->now()->setTimezone(new DateTimeZone('UTC'));
         $existing = $this->signals->findIndexedBetween(
+            $place,
             new DateTimeImmutable('@' . min($timestamps)),
             new DateTimeImmutable('@' . (max($timestamps) + 1)),
         );
         foreach ($timestamps as $timestamp) {
             $signal = $existing[$timestamp] ?? null;
             if (null === $signal) {
-                $signal = new GridSignal(new DateTimeImmutable('@' . $timestamp), $now);
+                $signal = new GridSignal(new DateTimeImmutable('@' . $timestamp), $now, $place);
                 $this->entityManager->persist($signal);
             }
             $price = $prices[$timestamp] ?? null;
@@ -117,7 +120,7 @@ final readonly class GridSignalUpdater
             }
         }
         $this->entityManager->flush();
-        $this->signals->deleteBefore($now->modify(sprintf('-%d days', $this->retentionDays)));
+        $this->signals->deleteBefore($place, $now->modify(sprintf('-%d days', $this->retentionDays)));
 
         return $trafficLightError;
     }

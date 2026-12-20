@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\Place;
 use App\Estimation\OpenMeteoClient;
 use App\Estimation\SatelliteIrradianceClient;
 use App\Grid\EnergyChartsClient;
 use App\Import\MastrImporter;
+use App\Place\PlaceResolver;
 use App\Weather\WeatherClient;
 use Closure;
 use DateTimeImmutable;
@@ -26,7 +28,15 @@ abstract class EstimationTestCase extends WebTestCase
 
     protected const string NOW = '2026-12-17 11:00:00 UTC';
 
-    protected static function importMastrFixture(): void
+    protected static function defaultPlace(): Place
+    {
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+
+        return $resolver->defaultPlace();
+    }
+
+    protected static function importMastrFixture(?Place $place = null): void
     {
         $payload = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/mastr/mastr-schwabmuenchen.json'),
@@ -36,7 +46,7 @@ abstract class EstimationTestCase extends WebTestCase
         static::assertIsArray($payload);
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        $importer->import($payload);
+        $importer->import($payload, $place ?? self::defaultPlace());
     }
 
     protected static function mockOpenMeteo(
@@ -48,7 +58,7 @@ abstract class EstimationTestCase extends WebTestCase
     ): void {
         $fixture = (string) file_get_contents(__DIR__ . '/../Fixtures/open-meteo/gti.json');
         $client = $forecast ?? new MockHttpClient(static fn(): MockResponse => $response ?? new MockResponse($fixture));
-        static::getContainer()->set(OpenMeteoClient::class, new OpenMeteoClient($client, 48.1789, 10.7578));
+        static::getContainer()->set(OpenMeteoClient::class, new OpenMeteoClient($client));
         self::mockSatellite($satellite);
         self::mockEnergyCharts($energyCharts);
         // The irradiance cron also fetches the heat pump weather
@@ -88,10 +98,7 @@ abstract class EstimationTestCase extends WebTestCase
 
     protected static function mockWeather(?MockHttpClient $client = null): void
     {
-        static::getContainer()->set(
-            WeatherClient::class,
-            new WeatherClient($client ?? self::weatherResponses(), 48.1789, 10.7578),
-        );
+        static::getContainer()->set(WeatherClient::class, new WeatherClient($client ?? self::weatherResponses()));
     }
 
     /**
@@ -170,7 +177,7 @@ abstract class EstimationTestCase extends WebTestCase
         $client = new MockHttpClient(static fn(): MockResponse => $response ?? new MockResponse($fixture));
         static::getContainer()->set(
             SatelliteIrradianceClient::class,
-            new SatelliteIrradianceClient($client, 48.1789, 10.7578, 'eumetsat_lsa_saf_msg'),
+            new SatelliteIrradianceClient($client, 'eumetsat_lsa_saf_msg'),
         );
     }
 }

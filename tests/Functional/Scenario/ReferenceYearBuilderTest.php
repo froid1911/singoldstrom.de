@@ -37,10 +37,7 @@ final class ReferenceYearBuilderTest extends EstimationTestCase
                 'global_tilted_irradiance' => array_fill(0, count($times), $gti),
             ]]);
         });
-        static::getContainer()->set(
-            ArchiveIrradianceClient::class,
-            new ArchiveIrradianceClient($client, 48.1789, 10.7578),
-        );
+        static::getContainer()->set(ArchiveIrradianceClient::class, new ArchiveIrradianceClient($client));
     }
 
     private static function builder(): ReferenceYearBuilder

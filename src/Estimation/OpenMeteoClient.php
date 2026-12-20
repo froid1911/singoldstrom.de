@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Estimation;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -17,10 +16,6 @@ final readonly class OpenMeteoClient
 
     public function __construct(
         private HttpClientInterface $httpClient,
-        #[Autowire('%app.city.latitude%')]
-        private float $latitude,
-        #[Autowire('%app.city.longitude%')]
-        private float $longitude,
     ) {}
 
     /**
@@ -28,14 +23,19 @@ final readonly class OpenMeteoClient
      *
      * @return array<string, array<int, float|null>> plane key => unix timestamp (UTC) => GTI in W/m²
      */
-    public function fetch(array $planes, int $pastDays = 2, int $forecastDays = 2): array
-    {
+    public function fetch(
+        array $planes,
+        float $latitude,
+        float $longitude,
+        int $pastDays = 2,
+        int $forecastDays = 2,
+    ): array {
         $series = [];
         foreach ($planes as $key => $plane) {
             $response = $this->httpClient->request('GET', self::ENDPOINT, [
                 'query' => [
-                    'latitude' => $this->latitude,
-                    'longitude' => $this->longitude,
+                    'latitude' => $latitude,
+                    'longitude' => $longitude,
                     'minutely_15' => 'global_tilted_irradiance',
                     'tilt' => $plane->tilt,
                     'azimuth' => $plane->azimuth,

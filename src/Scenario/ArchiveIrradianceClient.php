@@ -6,7 +6,6 @@ namespace App\Scenario;
 
 use App\Estimation\IrradianceSeries;
 use App\Estimation\PlaneOfArray;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -19,10 +18,6 @@ final readonly class ArchiveIrradianceClient
 
     public function __construct(
         private HttpClientInterface $httpClient,
-        #[Autowire('%app.city.latitude%')]
-        private float $latitude,
-        #[Autowire('%app.city.longitude%')]
-        private float $longitude,
     ) {}
 
     /**
@@ -30,14 +25,14 @@ final readonly class ArchiveIrradianceClient
      *
      * @return array<string, array<int, float|null>> plane key => unix timestamp (UTC, end of the hour) => GTI in W/m²
      */
-    public function fetch(array $planes, int $year): array
+    public function fetch(array $planes, float $latitude, float $longitude, int $year): array
     {
         $series = [];
         foreach ($planes as $key => $plane) {
             $response = $this->httpClient->request('GET', self::ENDPOINT, [
                 'query' => [
-                    'latitude' => $this->latitude,
-                    'longitude' => $this->longitude,
+                    'latitude' => $latitude,
+                    'longitude' => $longitude,
                     'hourly' => 'global_tilted_irradiance',
                     'tilt' => $plane->tilt,
                     'azimuth' => $plane->azimuth,

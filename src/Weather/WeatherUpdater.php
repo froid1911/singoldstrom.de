@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Weather;
 
 use App\Entity\ImportRun;
+use App\Entity\Place;
 use App\Enum\ImportType;
 use App\Import\ImportFinishedEvent;
 use App\Repository\ImportRunRepository;
@@ -39,19 +40,24 @@ final readonly class WeatherUpdater
     /**
      * @return ImportRun|null null if the last successful run is more recent than the interval
      */
-    public function updateIfDue(): ?ImportRun
+    public function updateIfDue(Place $place): ?ImportRun
     {
         $now = $this->clock->now();
-        $lastAt = $this->importRuns->findLatestSuccessful(ImportType::Weather)?->finishedAt;
+        $lastAt = $this->importRuns->findLatestSuccessful(ImportType::Weather, $place)?->finishedAt;
         if (null !== $lastAt && ($now->getTimestamp() - $lastAt->getTimestamp()) < ($this->intervalMinutes * 60)) {
             return null;
         }
 
-        $run = new ImportRun(ImportType::Weather, $now);
+        $run = new ImportRun(ImportType::Weather, $now, $place);
         $this->importRuns->save($run);
         try {
-            $forecast = $this->rows->upsert($this->client->forecast(), WeatherHourRepository::FORECAST, $now);
-            $archive = $this->backfill($now);
+            $forecast = $this->rows->upsert(
+                $place,
+                $this->client->forecast($place->latitude, $place->longitude),
+                WeatherHourRepository::FORECAST,
+                $now,
+            );
+            $archive = $this->backfill($place, $now);
             $run->succeed(
                 $forecast + $archive,
                 $this->clock->now(),
@@ -67,22 +73,27 @@ final readonly class WeatherUpdater
         return $run;
     }
 
-    private function backfill(DateTimeImmutable $now): int
+    private function backfill(Place $place, DateTimeImmutable $now): int
     {
         $utc = new DateTimeZone('UTC');
         $start = new DateTimeImmutable(sprintf('%d-01-01 00:00', (int) $now->setTimezone($utc)->format('Y') - 1), $utc);
-        $earliest = $this->rows->earliestHour();
+        $earliest = $this->rows->earliestHour($place);
         // One day of slack: the archive may start with a few empty hours
         if (null !== $earliest && $earliest <= $start->modify('+1 day')) {
             return 0;
         }
 
-        $hours = $this->client->archive($start, $now->modify(sprintf('-%d days', self::ARCHIVE_LAG_DAYS)));
+        $hours = $this->client->archive(
+            $place->latitude,
+            $place->longitude,
+            $start,
+            $now->modify(sprintf('-%d days', self::ARCHIVE_LAG_DAYS)),
+        );
         // Otherwise an empty answer would trigger the whole download again every hour, unnoticed
         if ([] === $hours) {
             throw new RuntimeException('Open-Meteo archive returned no hours');
         }
 
-        return $this->rows->upsert($hours, WeatherHourRepository::ARCHIVE, $now);
+        return $this->rows->upsert($place, $hours, WeatherHourRepository::ARCHIVE, $now);
     }
 }

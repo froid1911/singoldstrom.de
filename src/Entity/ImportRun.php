@@ -23,6 +23,11 @@ class ImportRun
     #[ORM\Column]
     public private(set) ?int $id = null;
 
+    /** Place the import belongs to (null for place-independent runs like the KBA electric car share) */
+    #[ORM\ManyToOne(targetEntity: Place::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    public private(set) ?Place $place = null;
+
     #[ORM\Column(length: 16, enumType: ImportType::class)]
     public private(set) ImportType $type;
 
@@ -45,10 +50,11 @@ class ImportRun
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $changes = null;
 
-    public function __construct(ImportType $type, DateTimeImmutable $startedAt)
+    public function __construct(ImportType $type, DateTimeImmutable $startedAt, ?Place $place = null)
     {
         $this->type = $type;
         $this->startedAt = $startedAt;
+        $this->place = $place;
     }
 
     public function succeed(

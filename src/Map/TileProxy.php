@@ -11,14 +11,19 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Serves OpenStreetMap tiles from our own server with a file cache, so the visitors' browsers never
- * contact a third party. Limited to the area around the town and a zoom range, to stay within the
- * OSM tile usage policy and to avoid being an open proxy.
+ * contact a third party. Limited to Germany and a zoom range, to stay within the OSM tile usage
+ * policy and to avoid being an open proxy.
  */
 final readonly class TileProxy
 {
     public const int MIN_ZOOM = 11;
     public const int MAX_ZOOM = 18;
     private const int MAX_AGE = 30 * 86_400;
+    // Generous bounding box around Germany so every selected place lies inside
+    private const float MIN_LATITUDE = 47.0;
+    private const float MAX_LATITUDE = 55.2;
+    private const float MIN_LONGITUDE = 5.5;
+    private const float MAX_LONGITUDE = 15.5;
 
     public function __construct(
         private HttpClientInterface $httpClient,
@@ -41,11 +46,8 @@ final readonly class TileProxy
         if ($z < self::MIN_ZOOM || $z > self::MAX_ZOOM) {
             return false;
         }
-        // Bounding box around the centre; 1° latitude ≈ 111 km
-        $dLat = $this->radiusKm / 111.0;
-        $dLon = $this->radiusKm / (111.0 * cos(deg2rad($this->latitude)));
-        [$minX, $minY] = self::tile($this->latitude + $dLat, $this->longitude - $dLon, $z);
-        [$maxX, $maxY] = self::tile($this->latitude - $dLat, $this->longitude + $dLon, $z);
+        [$minX, $minY] = self::tile(self::MAX_LATITUDE, self::MIN_LONGITUDE, $z);
+        [$maxX, $maxY] = self::tile(self::MIN_LATITUDE, self::MAX_LONGITUDE, $z);
 
         return $x >= $minX && $x <= $maxX && $y >= $minY && $y <= $maxY;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\GridSignal;
+use App\Entity\Place;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -24,12 +25,14 @@ class GridSignalRepository extends ServiceEntityRepository
     /**
      * @return list<GridSignal> ordered by time, from inclusive, to exclusive
      */
-    public function findBetween(DateTimeImmutable $from, DateTimeImmutable $to): array
+    public function findBetween(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         /** @var list<GridSignal> */
         return $this
             ->createQueryBuilder('s')
-            ->where('s.timestamp >= :from AND s.timestamp < :to')
+            ->where('s.place = :place')
+            ->andWhere('s.timestamp >= :from AND s.timestamp < :to')
+            ->setParameter('place', $place)
             ->setParameter('from', self::utc($from), Types::DATETIME_IMMUTABLE)
             ->setParameter('to', self::utc($to), Types::DATETIME_IMMUTABLE)
             ->orderBy('s.timestamp', 'ASC')
@@ -40,21 +43,23 @@ class GridSignalRepository extends ServiceEntityRepository
     /**
      * @return array<int, GridSignal> indexed by unix timestamp
      */
-    public function findIndexedBetween(DateTimeImmutable $from, DateTimeImmutable $to): array
+    public function findIndexedBetween(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
     {
         $indexed = [];
-        foreach ($this->findBetween($from, $to) as $signal) {
+        foreach ($this->findBetween($place, $from, $to) as $signal) {
             $indexed[$signal->timestamp->getTimestamp()] = $signal;
         }
 
         return $indexed;
     }
 
-    public function findLatestFetchedAt(): ?DateTimeImmutable
+    public function findLatestFetchedAt(Place $place): ?DateTimeImmutable
     {
         /** @var GridSignal|null $latest */
         $latest = $this
             ->createQueryBuilder('s')
+            ->where('s.place = :place')
+            ->setParameter('place', $place)
             ->orderBy('s.fetchedAt', 'DESC')
             ->setMaxResults(1)
             ->getQuery()
@@ -63,12 +68,14 @@ class GridSignalRepository extends ServiceEntityRepository
         return $latest?->fetchedAt;
     }
 
-    public function findLatestPriceTimestamp(): ?DateTimeImmutable
+    public function findLatestPriceTimestamp(Place $place): ?DateTimeImmutable
     {
         /** @var GridSignal|null $latest */
         $latest = $this
             ->createQueryBuilder('s')
-            ->where('s.priceEurMwh IS NOT NULL')
+            ->where('s.place = :place')
+            ->andWhere('s.priceEurMwh IS NOT NULL')
+            ->setParameter('place', $place)
             ->orderBy('s.timestamp', 'DESC')
             ->setMaxResults(1)
             ->getQuery()
@@ -77,12 +84,14 @@ class GridSignalRepository extends ServiceEntityRepository
         return $latest?->timestamp;
     }
 
-    public function hasPriceBetween(DateTimeImmutable $from, DateTimeImmutable $to): bool
+    public function hasPriceBetween(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): bool
     {
         $count = $this
             ->createQueryBuilder('s')
             ->select('COUNT(s.id)')
-            ->where('s.timestamp >= :from AND s.timestamp < :to AND s.priceEurMwh IS NOT NULL')
+            ->where('s.place = :place')
+            ->andWhere('s.timestamp >= :from AND s.timestamp < :to AND s.priceEurMwh IS NOT NULL')
+            ->setParameter('place', $place)
             ->setParameter('from', self::utc($from), Types::DATETIME_IMMUTABLE)
             ->setParameter('to', self::utc($to), Types::DATETIME_IMMUTABLE)
             ->getQuery()
@@ -91,12 +100,14 @@ class GridSignalRepository extends ServiceEntityRepository
         return (int) $count > 0;
     }
 
-    public function deleteBefore(DateTimeImmutable $before): int
+    public function deleteBefore(Place $place, DateTimeImmutable $before): int
     {
         $deleted = $this
             ->createQueryBuilder('s')
             ->delete()
-            ->where('s.timestamp < :before')
+            ->where('s.place = :place')
+            ->andWhere('s.timestamp < :before')
+            ->setParameter('place', $place)
             ->setParameter('before', self::utc($before), Types::DATETIME_IMMUTABLE)
             ->getQuery()
             ->execute();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Place;
 use App\Entity\StorageUnit;
 use App\Enum\UnitStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -20,19 +21,32 @@ class StorageUnitRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<StorageUnit>
+     */
+    public function findAllForPlace(Place $place): array
+    {
+        return $this->findBy(['place' => $place]);
+    }
+
+    /**
      * @return array<string, StorageUnit>
      */
-    public function findAllIndexedByNumber(): array
+    public function findAllIndexedByNumber(Place $place): array
     {
         /** @var array<string, StorageUnit> */
-        return $this->createQueryBuilder('s', 's.mastrNumber')->getQuery()->getResult();
+        return $this
+            ->createQueryBuilder('s', 's.mastrNumber')
+            ->where('s.place = :place')
+            ->setParameter('place', $place)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
      * @return list<StorageUnit>
      */
-    public function findOperating(): array
+    public function findOperating(Place $place): array
     {
-        return $this->findBy(['status' => UnitStatus::Operating]);
+        return $this->findBy(['place' => $place, 'status' => UnitStatus::Operating]);
     }
 }

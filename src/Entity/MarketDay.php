@@ -15,13 +15,17 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: MarketDayRepository::class)]
 #[ORM\Table(name: 'market_day')]
-#[ORM\UniqueConstraint(name: 'uniq_market_day_date', columns: ['date'])]
+#[ORM\UniqueConstraint(name: 'uniq_market_day_date', columns: ['place_id', 'date'])]
 class MarketDay
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     public private(set) ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Place::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public private(set) Place $place;
 
     #[ORM\Column(type: Types::FLOAT)]
     public private(set) float $energyKwh = 0.0;
@@ -44,7 +48,10 @@ class MarketDay
         public private(set) DateTimeImmutable $date,
         #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
         public private(set) DateTimeImmutable $computedAt,
-    ) {}
+        Place $place,
+    ) {
+        $this->place = $place;
+    }
 
     public function record(MarketDayFigures $figures, DateTimeImmutable $at): void
     {

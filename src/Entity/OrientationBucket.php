@@ -14,7 +14,12 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: OrientationBucketRepository::class)]
 #[ORM\Table(name: 'orientation_bucket')]
-#[ORM\UniqueConstraint(name: 'uniq_orientation_bucket_plane', columns: ['azimuth_deg', 'tilt_deg', 'factor'])]
+#[ORM\UniqueConstraint(name: 'uniq_orientation_bucket_plane', columns: [
+    'place_id',
+    'azimuth_deg',
+    'tilt_deg',
+    'factor',
+])]
 class OrientationBucket
 {
     #[ORM\Id]
@@ -23,6 +28,9 @@ class OrientationBucket
     public private(set) ?int $id = null;
 
     public function __construct(
+        #[ORM\ManyToOne(targetEntity: Place::class)]
+        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        public private(set) Place $place,
         #[ORM\Column]
         public private(set) int $azimuthDeg,
         #[ORM\Column]

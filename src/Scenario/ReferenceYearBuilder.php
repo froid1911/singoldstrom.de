@@ -8,6 +8,7 @@ use App\Consumption\ConsumptionEstimator;
 use App\Entity\OrientationBucket;
 use App\Estimation\GenerationEstimator;
 use App\Estimation\PlaneOfArray;
+use App\Place\PlaceResolver;
 use App\Repository\OrientationBucketRepository;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
@@ -25,6 +26,7 @@ final readonly class ReferenceYearBuilder
         private ArchiveIrradianceClient $client,
         private ConsumptionEstimator $consumption,
         private ClockInterface $clock,
+        private PlaceResolver $places,
         #[Autowire('%app.estimation.performance_ratio%')]
         private float $performanceRatio,
     ) {}
@@ -34,7 +36,8 @@ final readonly class ReferenceYearBuilder
      */
     public function build(int $year): array
     {
-        $buckets = array_values($this->buckets->findAll());
+        $place = $this->places->defaultPlace();
+        $buckets = array_values($this->buckets->findAllForPlace($place));
         $totalKwp = array_sum(array_map(static fn(OrientationBucket $bucket): float => $bucket->totalKwp, $buckets));
         if ($totalKwp <= 0) {
             throw new RuntimeException('No orientation buckets. Import the MaStR data first.');
@@ -44,7 +47,7 @@ final readonly class ReferenceYearBuilder
         foreach ($buckets as $bucket) {
             $planes[self::key($bucket)] = new PlaneOfArray($bucket->azimuthDeg, $bucket->tiltDeg);
         }
-        $series = $this->client->fetch($planes, $year);
+        $series = $this->client->fetch($planes, $place->latitude, $place->longitude, $year);
         $estimate = GenerationEstimator::estimate(array_map(static fn(OrientationBucket $bucket): array => [
             'kwp' => $bucket->totalKwp,
             'factor' => $bucket->factor,

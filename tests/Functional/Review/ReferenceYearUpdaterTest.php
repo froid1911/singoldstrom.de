@@ -74,12 +74,11 @@ final class ReferenceYearUpdaterTest extends EstimationTestCase
         static::mockTime('2027-01-08 10:00:00 UTC');
         static::bootKernel();
         self::importMastrFixture();
-        static::getContainer()->set(
-            ArchiveIrradianceClient::class,
-            new ArchiveIrradianceClient(new MockHttpClient(new MockResponse('', [
+        static::getContainer()->set(ArchiveIrradianceClient::class, new ArchiveIrradianceClient(new MockHttpClient(
+            new MockResponse('', [
                 'http_code' => 503,
-            ])), 48.1789, 10.7578),
-        );
+            ]),
+        )));
 
         $run = self::updater()->updateIfDue();
         static::assertNotNull($run);

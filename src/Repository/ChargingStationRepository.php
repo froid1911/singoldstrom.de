@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\ChargingStation;
+use App\Entity\Place;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -19,19 +20,32 @@ class ChargingStationRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<ChargingStation>
+     */
+    public function findAllForPlace(Place $place): array
+    {
+        return $this->findBy(['place' => $place]);
+    }
+
+    /**
      * @return array<string, ChargingStation>
      */
-    public function findAllIndexedById(): array
+    public function findAllIndexedById(Place $place): array
     {
         /** @var array<string, ChargingStation> */
-        return $this->createQueryBuilder('c', 'c.externalId')->getQuery()->getResult();
+        return $this
+            ->createQueryBuilder('c', 'c.externalId')
+            ->where('c.place = :place')
+            ->setParameter('place', $place)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
      * @return list<ChargingStation>
      */
-    public function findAllOrdered(): array
+    public function findAllOrdered(Place $place): array
     {
-        return $this->findBy([], ['totalPowerKw' => 'DESC', 'externalId' => 'ASC']);
+        return $this->findBy(['place' => $place], ['totalPowerKw' => 'DESC', 'externalId' => 'ASC']);
     }
 }

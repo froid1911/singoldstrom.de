@@ -8,6 +8,7 @@ use App\Daily\DailyFigures;
 use App\Daily\DailyGenerationBuilder;
 use App\Entity\DailyGeneration;
 use App\Entity\GenerationEstimate;
+use App\Entity\Place;
 use App\Enum\ImportStatus;
 use App\Estimation\IrradianceUpdater;
 use App\Repository\DailyGenerationRepository;
@@ -58,7 +59,14 @@ final class DailyGenerationTest extends EstimationTestCase
         $to = new DateTimeImmutable($toUtc)->getTimestamp();
         for ($timestamp = $from + 900; $timestamp <= $to; $timestamp += 900) {
             self::em()->persist(
-                new GenerationEstimate(new DateTimeImmutable('@' . $timestamp), $kw, 100.0, $source, $now),
+                new GenerationEstimate(
+                    self::defaultPlace(),
+                    new DateTimeImmutable('@' . $timestamp),
+                    $kw,
+                    100.0,
+                    $source,
+                    $now,
+                ),
             );
         }
         self::em()->flush();
@@ -71,9 +79,9 @@ final class DailyGenerationTest extends EstimationTestCase
         // 16.12. local = 15.12. 23:00 UTC to 16.12. 23:00 UTC; 4 quarter hours of 1,000 kW
         self::estimates('2026-12-16 10:00 UTC', '2026-12-16 11:00 UTC', 1000.0);
 
-        $figures = self::builder()->rebuild(self::local('2026-12-16'));
+        $figures = self::builder()->rebuild(self::defaultPlace(), self::local('2026-12-16'));
         static::assertInstanceOf(DailyFigures::class, $figures);
-        $day = self::repository()->findOneByDay(self::local('2026-12-16'));
+        $day = self::repository()->findOneByDay(self::defaultPlace(), self::local('2026-12-16'));
         static::assertInstanceOf(DailyGeneration::class, $day);
         static::assertEqualsWithDelta(1000.0, $day->energyKwh, 0.001);
         static::assertSame(1000.0, $day->peakKw);
@@ -83,10 +91,10 @@ final class DailyGenerationTest extends EstimationTestCase
         );
 
         self::estimates('2026-12-16 11:00 UTC', '2026-12-16 12:00 UTC', 2000.0, 'satellite');
-        self::builder()->rebuild(self::local('2026-12-16'));
+        self::builder()->rebuild(self::defaultPlace(), self::local('2026-12-16'));
         self::em()->clear();
 
-        $reloaded = self::repository()->findOneByDay(self::local('2026-12-16'));
+        $reloaded = self::repository()->findOneByDay(self::defaultPlace(), self::local('2026-12-16'));
         static::assertInstanceOf(DailyGeneration::class, $reloaded);
         static::assertEqualsWithDelta(3000.0, $reloaded->energyKwh, 0.001);
         static::assertTrue($reloaded->corrected);
@@ -98,7 +106,7 @@ final class DailyGenerationTest extends EstimationTestCase
         static::mockTime(self::NOW);
         static::bootKernel();
 
-        static::assertNull(self::builder()->rebuild(self::local('2026-12-10')));
+        static::assertNull(self::builder()->rebuild(self::defaultPlace(), self::local('2026-12-10')));
         static::assertCount(0, self::repository()->findAll());
     }
 
@@ -109,13 +117,13 @@ final class DailyGenerationTest extends EstimationTestCase
         // Forecast for the whole of 17.12. and 18.12.
         self::estimates('2026-12-16 23:00 UTC', '2026-12-18 23:00 UTC', 100.0);
 
-        self::builder()->updateRecent();
+        self::builder()->updateRecent(self::defaultPlace());
 
-        $today = self::repository()->findOneByDay(self::local('2026-12-17'));
+        $today = self::repository()->findOneByDay(self::defaultPlace(), self::local('2026-12-17'));
         static::assertInstanceOf(DailyGeneration::class, $today);
         // Quarter hours ending 23:15 … 11:15 UTC have begun: 49 × 25 kWh
         static::assertEqualsWithDelta(49 * 25.0, $today->energyKwh, 0.001);
-        static::assertNull(self::repository()->findOneByDay(self::local('2026-12-18')));
+        static::assertNull(self::repository()->findOneByDay(self::defaultPlace(), self::local('2026-12-18')));
     }
 
     public function testDaylightSavingDayHasAllQuarterHours(): void
@@ -125,7 +133,7 @@ final class DailyGenerationTest extends EstimationTestCase
         // 29.03.2026 local: 28.03. 23:00 UTC to 29.03. 22:00 UTC = 23 hours = 92 quarter hours
         self::estimates('2026-03-28 22:00 UTC', '2026-03-29 23:00 UTC', 4.0);
 
-        $day = self::builder()->rebuild(self::local('2026-03-29'));
+        $day = self::builder()->rebuild(self::defaultPlace(), self::local('2026-03-29'));
 
         static::assertInstanceOf(DailyFigures::class, $day);
         static::assertEqualsWithDelta(92 * 1.0, $day->energyKwh, 0.001);
@@ -140,13 +148,14 @@ final class DailyGenerationTest extends EstimationTestCase
         $updater = static::getContainer()->get(IrradianceUpdater::class);
         static::assertInstanceOf(IrradianceUpdater::class, $updater);
 
-        $run = $updater->update();
+        $run = $updater->update(self::defaultPlace());
 
         static::assertStringContainsString('daily figures updated', (string) $run->message);
         // Fixture covers 15.–18.12.; recompute_days = 2 → 15., 16., 17. (today); never the future
-        $days = array_map(static fn(DailyGeneration $day): string => $day->day->format(
-            'Y-m-d',
-        ), self::repository()->findUntil(self::local('2026-12-31')));
+        $days = array_map(
+            static fn(DailyGeneration $day): string => $day->day->format('Y-m-d'),
+            self::repository()->findUntil(self::defaultPlace(), self::local('2026-12-31')),
+        );
         static::assertSame(['2026-12-15', '2026-12-16', '2026-12-17'], $days);
     }
 
@@ -214,6 +223,7 @@ final class DailyGenerationTest extends EstimationTestCase
         self::em()
             ->getConnection()
             ->insert('daily_generation', [
+                'place_id' => self::defaultPlace()->id,
                 'day' => '2026-12-17',
                 'energy_kwh' => 1.0,
                 'peak_kw' => 1.0,
@@ -226,7 +236,7 @@ final class DailyGenerationTest extends EstimationTestCase
         static::getContainer()->set(DailyGenerationRepository::class, new class($doctrine) extends
             DailyGenerationRepository {
             #[\Override]
-            public function findOneByDay(DateTimeImmutable $localDay): ?DailyGeneration
+            public function findOneByDay(Place $place, DateTimeImmutable $localDay): ?DailyGeneration
             {
                 return null;
             }
@@ -234,7 +244,7 @@ final class DailyGenerationTest extends EstimationTestCase
         $updater = static::getContainer()->get(IrradianceUpdater::class);
         static::assertInstanceOf(IrradianceUpdater::class, $updater);
 
-        $run = $updater->update();
+        $run = $updater->update(self::defaultPlace());
 
         static::assertTrue(self::em()->isOpen());
         static::assertSame(ImportStatus::Success, $run->status);

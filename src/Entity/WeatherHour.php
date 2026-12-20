@@ -14,13 +14,17 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: WeatherHourRepository::class)]
 #[ORM\Table(name: 'weather_hour')]
-#[ORM\UniqueConstraint(name: 'uniq_weather_hour_hour', columns: ['hour'])]
+#[ORM\UniqueConstraint(name: 'uniq_weather_hour_hour', columns: ['place_id', 'hour'])]
 class WeatherHour
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     public private(set) ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Place::class)]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    public private(set) Place $place;
 
     /** Start of the hour, UTC */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
@@ -36,9 +40,10 @@ class WeatherHour
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     public private(set) DateTimeImmutable $updatedAt;
 
-    public function __construct(DateTimeImmutable $hour, DateTimeImmutable $updatedAt)
+    public function __construct(DateTimeImmutable $hour, DateTimeImmutable $updatedAt, Place $place)
     {
         $this->hour = $hour;
         $this->updatedAt = $updatedAt;
+        $this->place = $place;
     }
 }

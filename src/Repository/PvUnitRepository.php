@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Enum\UnitStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -20,20 +21,33 @@ class PvUnitRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<PvUnit>
+     */
+    public function findAllForPlace(Place $place): array
+    {
+        return $this->findBy(['place' => $place]);
+    }
+
+    /**
      * @return array<string, PvUnit>
      */
-    public function findAllIndexedByNumber(): array
+    public function findAllIndexedByNumber(Place $place): array
     {
         /** @var array<string, PvUnit> */
-        return $this->createQueryBuilder('u', 'u.mastrNumber')->getQuery()->getResult();
+        return $this
+            ->createQueryBuilder('u', 'u.mastrNumber')
+            ->where('u.place = :place')
+            ->setParameter('place', $place)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
      * @return list<PvUnit>
      */
-    public function findOperating(): array
+    public function findOperating(Place $place): array
     {
-        return $this->findBy(['status' => UnitStatus::Operating]);
+        return $this->findBy(['place' => $place, 'status' => UnitStatus::Operating]);
     }
 
     /**
@@ -41,17 +55,21 @@ class PvUnitRepository extends ServiceEntityRepository
      *
      * @return list<PvUnit>
      */
-    public function findMunicipalOperating(): array
+    public function findMunicipalOperating(Place $place): array
     {
-        return $this->findBy(['status' => UnitStatus::Operating, 'municipal' => true], ['grossKwp' => 'DESC']);
+        return $this->findBy(['place' => $place, 'status' => UnitStatus::Operating, 'municipal' => true], [
+            'grossKwp' => 'DESC',
+        ]);
     }
 
-    public function sumOperatingKwp(): float
+    public function sumOperatingKwp(Place $place): float
     {
         $value = $this
             ->createQueryBuilder('u')
             ->select('COALESCE(SUM(u.grossKwp), 0)')
-            ->where('u.status = :status')
+            ->where('u.place = :place')
+            ->andWhere('u.status = :status')
+            ->setParameter('place', $place)
             ->setParameter('status', UnitStatus::Operating)
             ->getQuery()
             ->getSingleScalarResult();

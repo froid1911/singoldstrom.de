@@ -19,7 +19,7 @@ final class ArchiveIrradianceClientTest extends TestCase
     {
         $fixture = (string) file_get_contents(__DIR__ . '/../../Fixtures/open-meteo/archive-gti.json');
         $urls = [];
-        $client = new MockHttpClient(static function (string $method, string $url) use (
+        $client = new MockHttpClient(static function (string $_method, string $url) use (
             &$urls,
             $fixture,
         ): MockResponse {
@@ -28,10 +28,15 @@ final class ArchiveIrradianceClientTest extends TestCase
             return new MockResponse($fixture);
         });
 
-        $series = new ArchiveIrradianceClient($client, 48.1789, 10.7578)->fetch([
-            'south' => new PlaneOfArray(0, 30),
-            'east' => new PlaneOfArray(-90, 13),
-        ], 2025);
+        $series = new ArchiveIrradianceClient($client)->fetch(
+            [
+                'south' => new PlaneOfArray(0, 30),
+                'east' => new PlaneOfArray(-90, 13),
+            ],
+            48.1789,
+            10.7578,
+            2025,
+        );
 
         static::assertCount(2, $urls);
         static::assertStringStartsWith('https://archive-api.open-meteo.com/v1/archive', $urls[0]);
@@ -58,7 +63,7 @@ final class ArchiveIrradianceClientTest extends TestCase
         );
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Invalid date');
-        new ArchiveIrradianceClient($client, 48.1789, 10.7578)->fetch(['south' => new PlaneOfArray(0, 30)], 2025);
+        $this->expectExceptionMessageMatches('/Invalid date/');
+        new ArchiveIrradianceClient($client)->fetch(['south' => new PlaneOfArray(0, 30)], 48.1789, 10.7578, 2025);
     }
 }

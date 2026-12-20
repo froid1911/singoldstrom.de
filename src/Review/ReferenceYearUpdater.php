@@ -8,6 +8,7 @@ use App\Api\LocalTime;
 use App\Entity\ImportRun;
 use App\Enum\ImportType;
 use App\Import\ImportFinishedEvent;
+use App\Place\PlaceResolver;
 use App\Repository\ImportRunRepository;
 use App\Scenario\ReferenceYearBuilder;
 use Psr\Clock\ClockInterface;
@@ -32,6 +33,7 @@ final readonly class ReferenceYearUpdater
         private EventDispatcherInterface $dispatcher,
         private ClockInterface $clock,
         private LocalTime $time,
+        private PlaceResolver $places,
         #[Autowire('%app.review.build_from_day%')]
         private int $buildFromDay,
     ) {}
@@ -50,7 +52,7 @@ final readonly class ReferenceYearUpdater
             return null;
         }
 
-        $run = new ImportRun(ImportType::ReferenceYear, $this->clock->now());
+        $run = new ImportRun(ImportType::ReferenceYear, $this->clock->now(), $this->places->defaultPlace());
         $this->importRuns->save($run);
         try {
             $path = $this->files->generatedPath($year);

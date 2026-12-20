@@ -19,7 +19,7 @@ final class OpenMeteoClientTest extends TestCase
     {
         $fixture = (string) file_get_contents(__DIR__ . '/../../Fixtures/open-meteo/gti.json');
         $urls = [];
-        $client = new MockHttpClient(static function (string $method, string $url) use (
+        $client = new MockHttpClient(static function (string $_method, string $url) use (
             &$urls,
             $fixture,
         ): MockResponse {
@@ -28,10 +28,14 @@ final class OpenMeteoClientTest extends TestCase
             return new MockResponse($fixture);
         });
 
-        $series = new OpenMeteoClient($client, 48.1789, 10.7578)->fetch([
-            'south' => new PlaneOfArray(0, 30),
-            'east' => new PlaneOfArray(-90, 13, 0.5),
-        ]);
+        $series = new OpenMeteoClient($client)->fetch(
+            [
+                'south' => new PlaneOfArray(0, 30),
+                'east' => new PlaneOfArray(-90, 13, 0.5),
+            ],
+            48.1789,
+            10.7578,
+        );
 
         static::assertCount(2, $urls);
         static::assertStringContainsString('minutely_15=global_tilted_irradiance', $urls[1]);
@@ -49,7 +53,7 @@ final class OpenMeteoClientTest extends TestCase
 
     public function testNegativeValuesAreClampedAndBrokenTimesSkipped(): void
     {
-        $series = new OpenMeteoClient(new MockHttpClient(), 48.0, 10.0)->parse([
+        $series = new OpenMeteoClient(new MockHttpClient())->parse([
             'minutely_15' => ['time' => ['2026-12-17T12:00', 'kaputt', 7], 'global_tilted_irradiance' => [-3, 5, 1]],
         ]);
 
@@ -70,7 +74,7 @@ final class OpenMeteoClientTest extends TestCase
             'Open-Meteo HTTP 429: Daily API request limit exceeded. Please try again tomorrow.',
         );
 
-        new OpenMeteoClient($client, 48.0, 10.0)->fetch(['south' => new PlaneOfArray(0, 30)]);
+        new OpenMeteoClient($client)->fetch(['south' => new PlaneOfArray(0, 30)], 48.0, 10.0);
     }
 
     public function testRateLimitReasonSurvivesTheOtherPendingRequests(): void
@@ -87,11 +91,15 @@ final class OpenMeteoClientTest extends TestCase
             'Open-Meteo HTTP 429: Daily API request limit exceeded. Please try again tomorrow.',
         );
 
-        new OpenMeteoClient($client, 48.0, 10.0)->fetch([
-            'south' => new PlaneOfArray(0, 30),
-            'east' => new PlaneOfArray(-90, 30),
-            'west' => new PlaneOfArray(90, 30),
-        ]);
+        new OpenMeteoClient($client)->fetch(
+            [
+                'south' => new PlaneOfArray(0, 30),
+                'east' => new PlaneOfArray(-90, 30),
+                'west' => new PlaneOfArray(90, 30),
+            ],
+            48.0,
+            10.0,
+        );
     }
 
     public function testErrorWithoutReasonReportsTheStatusCode(): void
@@ -101,19 +109,15 @@ final class OpenMeteoClientTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIs('Open-Meteo HTTP 502: no reason given');
 
-        new OpenMeteoClient($client, 48.0, 10.0)->fetch(['south' => new PlaneOfArray(0, 30)]);
+        new OpenMeteoClient($client)->fetch(['south' => new PlaneOfArray(0, 30)], 48.0, 10.0);
     }
 
     public function testInvalidResponseFails(): void
     {
-        $client = new OpenMeteoClient(
-            new MockHttpClient(new JsonMockResponse(['error' => true, 'reason' => 'x'])),
-            48.0,
-            10.0,
-        );
+        $client = new OpenMeteoClient(new MockHttpClient(new JsonMockResponse(['error' => true, 'reason' => 'x'])));
 
         $this->expectException(RuntimeException::class);
-        $client->fetch(['s' => new PlaneOfArray(0, 30)]);
+        $client->fetch(['s' => new PlaneOfArray(0, 30)], 48.0, 10.0);
     }
 
     public function testRequestsThePlanesOneAfterAnother(): void
@@ -127,11 +131,15 @@ final class OpenMeteoClientTest extends TestCase
         });
 
         try {
-            new OpenMeteoClient($client, 48.0, 10.0)->fetch([
-                'south' => new PlaneOfArray(0, 30),
-                'east' => new PlaneOfArray(-90, 30),
-                'west' => new PlaneOfArray(90, 30),
-            ]);
+            new OpenMeteoClient($client)->fetch(
+                [
+                    'south' => new PlaneOfArray(0, 30),
+                    'east' => new PlaneOfArray(-90, 30),
+                    'west' => new PlaneOfArray(90, 30),
+                ],
+                48.0,
+                10.0,
+            );
             static::fail('Expected an exception');
         } catch (RuntimeException $exception) {
             static::assertSame('Open-Meteo HTTP 400: Invalid tilt', $exception->getMessage());

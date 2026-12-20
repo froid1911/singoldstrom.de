@@ -6,6 +6,7 @@ namespace App\Command;
 
 use App\Api\LocalTime;
 use App\Daily\DailyGenerationBuilder;
+use App\Place\PlaceResolver;
 use App\Repository\GenerationEstimateRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -19,6 +20,7 @@ final readonly class DailyRebuildCommand
         private DailyGenerationBuilder $builder,
         private GenerationEstimateRepository $estimates,
         private LocalTime $time,
+        private PlaceResolver $places,
     ) {}
 
     public function __invoke(
@@ -27,8 +29,17 @@ final readonly class DailyRebuildCommand
         ?string $from = null,
         #[Option(description: 'Last local day (YYYY-MM-DD), default: today')]
         ?string $to = null,
+        #[Option(description: 'Postal code of the place, default: default place')]
+        string $plz = '',
     ): int {
-        $first = $this->estimates->findFirstTimestamp();
+        $plz = trim($plz);
+        $place = '' === $plz ? $this->places->defaultPlace() : $this->places->findByPlz($plz);
+        if (null === $place) {
+            $io->error(sprintf('PLZ %s ist nicht bekannt.', $plz));
+
+            return Command::INVALID;
+        }
+        $first = $this->estimates->findFirstTimestamp($place);
         $start = null === $from
             ? $first?->setTimezone($this->time->zone)->setTime(0, 0)
             : $this->time->parseDate($from);
@@ -44,7 +55,7 @@ final readonly class DailyRebuildCommand
             return Command::SUCCESS;
         }
 
-        $count = $this->builder->rebuildRange($start, $end);
+        $count = $this->builder->rebuildRange($place, $start, $end);
         $io->success(sprintf(
             '%d Tage neu berechnet (%s bis %s).',
             $count,

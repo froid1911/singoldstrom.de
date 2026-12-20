@@ -67,7 +67,7 @@ final class MarketDayUpdaterTest extends EstimationTestCase
         $client->request('GET', '/api/internal/cron/irradiance?token=test-cron-token');
         static::assertResponseIsSuccessful();
 
-        $today = self::repository()->findOneByDate(self::local('2026-12-17'));
+        $today = self::repository()->findOneByDate(self::defaultPlace(), self::local('2026-12-17'));
         static::assertInstanceOf(MarketDay::class, $today);
         static::assertGreaterThan(0.0, $today->energyKwh);
         static::assertGreaterThan(0.0, $today->valueEur);
@@ -86,7 +86,7 @@ final class MarketDayUpdaterTest extends EstimationTestCase
         }
         static::assertEqualsWithDelta($expected, $today->energyKwh, 1e-6);
         // 16. and 15.12. have no prices in the fixture and are skipped
-        static::assertNull(self::repository()->findOneByDate(self::local('2026-12-16')));
+        static::assertNull(self::repository()->findOneByDate(self::defaultPlace(), self::local('2026-12-16')));
     }
 
     public function testNegativePricesAreCounted(): void
@@ -109,10 +109,10 @@ final class MarketDayUpdaterTest extends EstimationTestCase
         // DQL updates bypass the identity map: drop the managed signals so the updater reads the new prices
         self::em()->clear();
 
-        static::assertSame('market days updated', self::updater()->update());
+        static::assertSame('market days updated', self::updater()->update(self::defaultPlace()));
 
         self::em()->clear();
-        $today = self::repository()->findOneByDate(self::local('2026-12-17'));
+        $today = self::repository()->findOneByDate(self::defaultPlace(), self::local('2026-12-17'));
         static::assertInstanceOf(MarketDay::class, $today);
         static::assertSame(4, $today->negativeQuarterHours);
         static::assertGreaterThan(0.0, $today->negativeEnergyKwh);
@@ -127,10 +127,12 @@ final class MarketDayUpdaterTest extends EstimationTestCase
         self::mockOpenMeteo();
         $client->request('GET', '/api/internal/cron/irradiance?token=test-cron-token');
 
-        static::assertInstanceOf(MarketDay::class, self::repository()->findOneByDate(self::local('2026-12-17')));
-        static::assertInstanceOf(MarketDay::class, self::repository()->findOneByDate(self::local('2026-12-18')));
+        static::assertInstanceOf(MarketDay::class, self::repository()
+            ->findOneByDate(self::defaultPlace(), self::local('2026-12-17')));
+        static::assertInstanceOf(MarketDay::class, self::repository()
+            ->findOneByDate(self::defaultPlace(), self::local('2026-12-18')));
 
-        self::updater()->update();
+        self::updater()->update(self::defaultPlace());
         static::assertSame(2, self::repository()->count());
     }
 
@@ -138,7 +140,11 @@ final class MarketDayUpdaterTest extends EstimationTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        $stored = new MarketDay(self::local('2026-12-16'), new DateTimeImmutable('2026-12-17 00:15 UTC'));
+        $stored = new MarketDay(
+            self::local('2026-12-16'),
+            new DateTimeImmutable('2026-12-17 00:15 UTC'),
+            self::defaultPlace(),
+        );
         $stored->record(
             new MarketDayFigures(5000.0, 450.0, 0, 0.0, 1.0, 96),
             new DateTimeImmutable('2026-12-17 00:15 UTC'),
@@ -147,9 +153,12 @@ final class MarketDayUpdaterTest extends EstimationTestCase
         self::em()->flush();
         self::em()->clear();
 
-        static::assertSame('market days updated', self::updater()->update());
+        static::assertSame('market days updated', self::updater()->update(self::defaultPlace()));
 
-        static::assertSame(450.0, self::repository()->findOneByDate(self::local('2026-12-16'))?->valueEur);
+        static::assertSame(
+            450.0,
+            self::repository()->findOneByDate(self::defaultPlace(), self::local('2026-12-16'))?->valueEur,
+        );
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Daily\DailyGenerationBuilder;
 use App\Entity\GenerationEstimate;
 use App\Entity\ImportRun;
 use App\Entity\OrientationBucket;
+use App\Entity\Place;
 use App\Enum\ImportType;
 use App\Grid\GridSignalUpdater;
 use App\Import\ImportFinishedEvent;
@@ -52,35 +53,35 @@ final readonly class IrradianceUpdater
         private int $retrySeconds,
     ) {}
 
-    public function update(): ImportRun
+    public function update(Place $place): ImportRun
     {
-        $run = new ImportRun(ImportType::Irradiance, $this->clock->now());
+        $run = new ImportRun(ImportType::Irradiance, $this->clock->now(), $place);
         $this->importRuns->save($run);
 
         $count = 0;
         $message = '';
         $error = null;
         try {
-            $buckets = $this->buckets();
-            [$series, $retried] = $this->fetchForecast($this->planes($buckets));
-            $count = $this->store($this->estimate($buckets, $series), self::SOURCE);
+            $buckets = $this->buckets($place);
+            [$series, $retried] = $this->fetchForecast($place, $this->planes($buckets));
+            $count = $this->store($place, $this->estimate($buckets, $series), self::SOURCE);
             $message = sprintf(
                 '%d estimates%s%s',
                 $count,
                 null === $retried ? '' : ', retried after HTTP ' . $retried,
-                $this->correct($buckets),
+                $this->correct($place, $buckets),
             );
         } catch (HttpClientException|RuntimeException $exception) {
             $error = $exception->getMessage();
         }
 
         // Grid signals do not depend on the irradiance: fetched even if Open-Meteo failed, and never fail the run
-        $grid = $this->grid->updateIfDue();
+        $grid = $this->grid->updateIfDue($place);
         $suffix = '' === $grid ? '' : ', ' . $grid;
         // Market value after the grid signals, so new prices count at once; it never fails the run either
-        $suffix .= ', ' . $this->market->update();
+        $suffix .= ', ' . $this->market->update($place);
         // Daily figures last: they read the estimates just stored; never fail the run either
-        $suffix .= ', ' . $this->daily->updateRecent();
+        $suffix .= ', ' . $this->daily->updateRecent($place);
         if (null === $error) {
             $run->succeed($count, $this->clock->now(), $message . $suffix);
         } else {
@@ -102,26 +103,26 @@ final readonly class IrradianceUpdater
      *
      * @return array{array<string, array<int, float|null>>, ?int} series and the HTTP status that caused a retry
      */
-    private function fetchForecast(array $planes): array
+    private function fetchForecast(Place $place, array $planes): array
     {
         try {
-            return [$this->client->fetch($planes), null];
+            return [$this->client->fetch($planes, $place->latitude, $place->longitude), null];
         } catch (RetryableException $exception) {
             if ($this->retrySeconds <= 0) {
                 throw $exception;
             }
             $this->clock->sleep($this->retrySeconds);
 
-            return [$this->client->fetch($planes), $exception->getCode()];
+            return [$this->client->fetch($planes, $place->latitude, $place->longitude), $exception->getCode()];
         }
     }
 
     /**
      * @return list<OrientationBucket>
      */
-    private function buckets(): array
+    private function buckets(Place $place): array
     {
-        $buckets = array_values($this->buckets->findAll());
+        $buckets = array_values($this->buckets->findAllForPlace($place));
         if ([] === $buckets) {
             throw new RuntimeException('No orientation buckets. Import the MaStR data first.');
         }
@@ -169,7 +170,7 @@ final readonly class IrradianceUpdater
      *
      * @return string suffix for the run message
      */
-    private function correct(array $buckets): string
+    private function correct(Place $place, array $buckets): string
     {
         $now = $this->clock->now();
         if (!$this->satellite->isEnabled() || (int) $now->format('i') >= 15) {
@@ -178,10 +179,10 @@ final readonly class IrradianceUpdater
 
         try {
             $series = IrradianceSeries::complete(
-                $this->satellite->fetch($this->planes($buckets)),
+                $this->satellite->fetch($this->planes($buckets), $place->latitude, $place->longitude),
                 $now->getTimestamp(),
             );
-            $count = $this->store($this->estimate($buckets, $series), self::SOURCE_SATELLITE);
+            $count = $this->store($place, $this->estimate($buckets, $series), self::SOURCE_SATELLITE);
         } catch (HttpClientException|RuntimeException $exception) {
             return ', satellite correction failed: ' . $exception->getMessage();
         }
@@ -192,7 +193,7 @@ final readonly class IrradianceUpdater
     /**
      * @param array<int, array{kw: float, irradiance: float}> $values
      */
-    private function store(array $values, string $source): int
+    private function store(Place $place, array $values, string $source): int
     {
         if ([] === $values) {
             return 0;
@@ -201,7 +202,7 @@ final readonly class IrradianceUpdater
         $timestamps = array_keys($values);
         $from = new DateTimeImmutable('@' . min($timestamps));
         $to = new DateTimeImmutable('@' . (max($timestamps) + 1));
-        $existing = $this->estimates->findIndexedBetween($from, $to);
+        $existing = $this->estimates->findIndexedBetween($place, $from, $to);
         $now = $this->clock->now();
 
         foreach ($values as $timestamp => $value) {
@@ -216,6 +217,7 @@ final readonly class IrradianceUpdater
             }
             $this->entityManager->persist(
                 new GenerationEstimate(
+                    $place,
                     new DateTimeImmutable('@' . $timestamp),
                     $value['kw'],
                     $value['irradiance'],

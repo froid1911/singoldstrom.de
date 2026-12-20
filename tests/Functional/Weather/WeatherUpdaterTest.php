@@ -40,7 +40,7 @@ final class WeatherUpdaterTest extends EstimationTestCase
     {
         $start = new DateTimeImmutable($hour);
 
-        return array_values(self::rows()->temperatures($start, $start->modify('+1 hour')));
+        return array_values(self::rows()->temperatures(self::defaultPlace(), $start, $start->modify('+1 hour')));
     }
 
     public function testFirstRunFetchesForecastAndBackfillsTheArchive(): void
@@ -49,11 +49,14 @@ final class WeatherUpdaterTest extends EstimationTestCase
         static::bootKernel();
         self::mockWeather();
 
-        $run = self::updater()->updateIfDue();
+        $run = self::updater()->updateIfDue(self::defaultPlace());
 
         static::assertNotNull($run);
         static::assertSame(ImportStatus::Success, $run->status);
-        static::assertEquals(new DateTimeImmutable('2025-01-01 00:00 UTC'), self::rows()->earliestHour());
+        static::assertEquals(
+            new DateTimeImmutable('2025-01-01 00:00 UTC'),
+            self::rows()->earliestHour(self::defaultPlace()),
+        );
         // Archive (0 °C) until 11.12., forecast (2 °C) from 15.12.
         static::assertSame([0.0], self::at('2025-06-01 00:00 UTC'));
         static::assertSame([0.0], self::at('2026-12-11 23:00 UTC'));
@@ -77,13 +80,13 @@ final class WeatherUpdaterTest extends EstimationTestCase
             return $factory($method, $url);
         }));
 
-        self::updater()->updateIfDue();
+        self::updater()->updateIfDue(self::defaultPlace());
         static::assertCount(2, $calls);
-        static::assertNull(self::updater()->updateIfDue());
+        static::assertNull(self::updater()->updateIfDue(self::defaultPlace()));
         static::assertCount(2, $calls);
 
         static::mockTime('2026-12-17 12:01:00 UTC');
-        static::assertNotNull(self::updater()->updateIfDue());
+        static::assertNotNull(self::updater()->updateIfDue(self::defaultPlace()));
         // Only the forecast: the archive is complete
         static::assertCount(3, $calls);
     }
@@ -94,12 +97,12 @@ final class WeatherUpdaterTest extends EstimationTestCase
         static::bootKernel();
         self::mockWeather(new MockHttpClient(new MockResponse('', ['http_code' => 503])));
 
-        $run = self::updater()->updateIfDue();
+        $run = self::updater()->updateIfDue(self::defaultPlace());
 
         static::assertNotNull($run);
         static::assertSame(ImportStatus::Failed, $run->status);
         // No successful run within the interval: the next cron tries again
-        static::assertNotNull(self::updater()->updateIfDue());
+        static::assertNotNull(self::updater()->updateIfDue(self::defaultPlace()));
     }
 
     public function testEmptyArchiveAnswerFailsTheRun(): void
@@ -113,7 +116,7 @@ final class WeatherUpdaterTest extends EstimationTestCase
                 : $factory($method, $url)
         )));
 
-        $run = self::updater()->updateIfDue();
+        $run = self::updater()->updateIfDue(self::defaultPlace());
 
         static::assertNotNull($run);
         static::assertSame(ImportStatus::Failed, $run->status);
