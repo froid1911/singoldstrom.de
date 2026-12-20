@@ -364,6 +364,33 @@ final class ApiContract
                     responseOverrides: [500 => 'InternalMigrationResponse'],
                 ),
             ],
+            '/api/internal/source/{key}/sync' => [
+                'post' => self::operation(
+                    'syncSource',
+                    'InternalRunResponse',
+                    parameters: [
+                        ['name' => 'plz', 'in' => 'query', 'required' => false, 'schema' => Schema::string()],
+                        ['name' => 'scope', 'in' => 'query', 'required' => false, 'schema' => Schema::string()],
+                        ['name' => 'mode', 'in' => 'query', 'required' => false, 'schema' => Schema::string()],
+                        ['name' => 'force', 'in' => 'query', 'required' => false, 'schema' => Schema::boolean()],
+                        ['name' => 'gzip', 'in' => 'query', 'required' => false, 'schema' => Schema::boolean()],
+                        ['name' => 'chunk', 'in' => 'query', 'required' => false, 'schema' => Schema::integer()],
+                        ['name' => 'chunks', 'in' => 'query', 'required' => false, 'schema' => Schema::integer()],
+                        ['name' => 'total', 'in' => 'query', 'required' => false, 'schema' => Schema::integer()],
+                    ],
+                    pathParameters: [
+                        'key' => [
+                            'name' => 'key',
+                            'in' => 'path',
+                            'required' => true,
+                            'schema' => Schema::string(null, '^[A-Za-z0-9-]{2,64}$'),
+                        ],
+                    ],
+                    errors: [400, 422],
+                    security: $import,
+                    responseOverrides: [400 => 'InternalRunResponse', 422 => 'InternalRunResponse'],
+                ),
+            ],
             '/api/internal/places' => [
                 'get' => self::operation('getInternalPlaces', 'InternalPlacesResponse', security: $import),
             ],

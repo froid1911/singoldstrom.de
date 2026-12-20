@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Source;
 
-use App\Enum\ImportType;
 
 /**
  * Single source of truth for one data source: public attribution, catalog visibility, import wiring and status
@@ -23,12 +22,14 @@ final readonly class SourceDescriptor
         public ?string $catalogKeyOverride = null,
         public ?string $statusKeyOverride = null,
         public ?string $statusLabelOverride = null,
-        public ?ImportType $importType = null,
+        public ?string $importType = null,
         public ?SourceStatusKind $statusKind = null,
         public ?SourceImportPolicy $importPolicy = null,
         public bool $metaImport = false,
         public bool $metaImportPlace = false,
         public bool $metaImportPlaceFallback = false,
+        public SourceCapabilities $capabilities = new SourceCapabilities(),
+        public ?SourceHealthPolicy $healthPolicy = null,
     ) {}
 
     public function catalogKey(): string

@@ -79,7 +79,7 @@ jobs:
               -H "Content-Type: application/x-ndjson" \
               -H "Content-Encoding: gzip" \
               --data-binary @"${file}.gz" \
-              "${APP_URL}/api/internal/import/mastr-germany?chunk=${chunk}&chunks=${chunks}&total=${total}"
+              "${APP_URL}/api/internal/source/mastr/sync?mode=aggregate&chunk=${chunk}&chunks=${chunks}&total=${total}"
             chunk=$((chunk + 1))
           done
           # Detaildaten des Standardorts (Anlagenkarte, kommunale Anlagen, Anlagenänderungen)
@@ -87,4 +87,4 @@ jobs:
             -H "Authorization: Bearer ${{ secrets.IMPORT_TOKEN }}" \
             -H "Content-Type: application/json" \
             --data-binary @mastr-schwabmuenchen.json \
-            "${APP_URL}/api/internal/import/mastr${FORCE}"
+            "${APP_URL}/api/internal/source/mastr/sync${FORCE}"

@@ -63,6 +63,19 @@ final class ImportRunTest extends TestCase
         static::assertNull($run->changes());
     }
 
+    public function testRecordsOpenSourceKeyAndSyncMetadata(): void
+    {
+        $run = new ImportRun('custom-source', new DateTimeImmutable('2026-12-17 03:00'));
+        $until = new DateTimeImmutable('2026-12-16 23:00');
+        $run->recordSyncState('cursor-1', 'etag-1', 'checksum-1', $until);
+
+        static::assertSame('custom-source', $run->type);
+        static::assertSame('cursor-1', $run->syncCursor);
+        static::assertSame('etag-1', $run->syncEtag);
+        static::assertSame('checksum-1', $run->syncChecksum);
+        static::assertSame($until, $run->dataUntil);
+    }
+
     public function testBrokenStoredChangesReadAsNull(): void
     {
         $run = new ImportRun(ImportType::Mastr, new DateTimeImmutable('2026-12-17 03:00'));

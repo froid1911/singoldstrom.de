@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Source\Definition;
 
 use App\Source\DataSource;
+use App\Source\SourceCadence;
+use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
 use App\Source\SourceStatusKind;
 use Override;
@@ -25,6 +27,7 @@ final readonly class ReferenceYearSource implements DataSource
             priority: 10,
             showInCatalog: false,
             statusKind: SourceStatusKind::ReferenceYear,
+            capabilities: new SourceCapabilities(delivery: SourceDelivery::Cron, cadence: SourceCadence::AdHoc),
         );
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\ImportStatus;
-use App\Enum\ImportType;
 use App\Import\UnitChanges;
 use App\Repository\ImportRunRepository;
 use DateTimeImmutable;
@@ -28,8 +27,20 @@ class ImportRun
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     public private(set) ?Place $place = null;
 
-    #[ORM\Column(length: 16, enumType: ImportType::class)]
-    public private(set) ImportType $type;
+    #[ORM\Column(length: 64)]
+    public private(set) string $type;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    public private(set) ?string $syncCursor = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    public private(set) ?string $syncEtag = null;
+
+    #[ORM\Column(length: 64, nullable: true)]
+    public private(set) ?string $syncChecksum = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public private(set) ?DateTimeImmutable $dataUntil = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     public private(set) DateTimeImmutable $startedAt;
@@ -50,7 +61,7 @@ class ImportRun
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $changes = null;
 
-    public function __construct(ImportType $type, DateTimeImmutable $startedAt, ?Place $place = null)
+    public function __construct(string $type, DateTimeImmutable $startedAt, ?Place $place = null)
     {
         $this->type = $type;
         $this->startedAt = $startedAt;
@@ -82,6 +93,19 @@ class ImportRun
         } catch (InvalidArgumentException) {
             return null;
         }
+    }
+
+    /** Records incremental-sync metadata without coupling callers to a specific source implementation. */
+    public function recordSyncState(
+        ?string $cursor = null,
+        ?string $etag = null,
+        ?string $checksum = null,
+        ?DateTimeImmutable $dataUntil = null,
+    ): void {
+        $this->syncCursor = $cursor;
+        $this->syncEtag = $etag;
+        $this->syncChecksum = $checksum;
+        $this->dataUntil = $dataUntil;
     }
 
     public function fail(string $message, DateTimeImmutable $finishedAt): void

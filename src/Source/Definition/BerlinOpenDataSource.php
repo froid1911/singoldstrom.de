@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Source\Definition;
 
 use App\Source\DataSource;
+use App\Source\SourceCadence;
+use App\Source\SourceCapabilities;
 use App\Source\SourceDescriptor;
+use App\Source\SourceScope;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -22,6 +25,7 @@ final readonly class BerlinOpenDataSource implements DataSource
             url: 'https://daten.berlin.de',
             license: 'CC BY 3.0 DE',
             priority: 20,
+            capabilities: new SourceCapabilities(scope: SourceScope::Regional, cadence: SourceCadence::Static),
         );
     }
 }

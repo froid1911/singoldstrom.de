@@ -7,7 +7,6 @@ namespace App\Repository;
 use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Enum\ImportStatus;
-use App\Enum\ImportType;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -25,7 +24,7 @@ class ImportRunRepository extends ServiceEntityRepository
     /**
      * @param Place|null $place Restrict to runs of one place; null returns the latest run of any place
      */
-    public function findLatest(ImportType $type, ?Place $place = null): ?ImportRun
+    public function findLatest(string $type, ?Place $place = null): ?ImportRun
     {
         return $this->findOneBy(['type' => $type, ...(null === $place ? [] : ['place' => $place])], [
             'startedAt' => 'DESC',
@@ -55,7 +54,7 @@ class ImportRunRepository extends ServiceEntityRepository
         return array_fill_keys(array_map(intval(...), $rows), true);
     }
 
-    public function findLatestSuccessful(ImportType $type, ?Place $place = null): ?ImportRun
+    public function findLatestSuccessful(string $type, ?Place $place = null): ?ImportRun
     {
         return $this->findOneBy([
             'type' => $type,
@@ -67,12 +66,12 @@ class ImportRunRepository extends ServiceEntityRepository
     /**
      * Latest run of the type for the place; falls back to the latest place-independent run (nationwide import).
      */
-    public function findLatestForPlace(ImportType $type, Place $place): ?ImportRun
+    public function findLatestForPlace(string $type, Place $place): ?ImportRun
     {
         return $this->findLatest($type, $place) ?? $this->findLatest($type);
     }
 
-    public function findLatestSuccessfulForPlace(ImportType $type, Place $place): ?ImportRun
+    public function findLatestSuccessfulForPlace(string $type, Place $place): ?ImportRun
     {
         return $this->findLatestSuccessful($type, $place) ?? $this->findLatestSuccessful($type);
     }
@@ -83,14 +82,14 @@ class ImportRunRepository extends ServiceEntityRepository
      *
      * @return array{status: string, rowCount: int, startedAt: DateTimeImmutable, finishedAt: ?DateTimeImmutable}|null
      */
-    public function latestState(ImportType $type, Place $place): ?array
+    public function latestState(string $type, Place $place): ?array
     {
         $row = $this
             ->getEntityManager()
             ->getConnection()
             ->fetchAssociative(
                 'SELECT status, row_count, started_at, finished_at FROM import_run WHERE type = ? AND place_id = ? ORDER BY started_at DESC, id DESC LIMIT 1',
-                [$type->value, $place->id],
+                [$type, $place->id],
             );
         if (false === $row) {
             return null;

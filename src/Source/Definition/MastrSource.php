@@ -6,8 +6,12 @@ namespace App\Source\Definition;
 
 use App\Enum\ImportType;
 use App\Source\DataSource;
+use App\Source\SourceCadence;
+use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
 use App\Source\SourceFreshness;
+use App\Source\SourceHealthKind;
+use App\Source\SourceHealthPolicy;
 use App\Source\SourceImportPolicy;
 use App\Source\SourceStatusKind;
 use Override;

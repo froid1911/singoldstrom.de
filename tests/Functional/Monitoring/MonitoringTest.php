@@ -29,7 +29,7 @@ final class MonitoringTest extends EstimationTestCase
         static::ensureKernelShutdown();
     }
 
-    private static function save(ImportType $type, string $startedAt, bool $success): ImportRun
+    private static function save(string $type, string $startedAt, bool $success): ImportRun
     {
         $run = new ImportRun(
             $type,

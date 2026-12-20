@@ -45,6 +45,9 @@ final class CommonSchemas
             'ErrorResponse' => Schema::object([
                 'error' => Schema::string(),
             ], ['error']),
+            'PlaceRefreshResponse' => Schema::object([
+                'status' => Schema::enum(['ok']),
+            ], ['status']),
         ];
     }
 }

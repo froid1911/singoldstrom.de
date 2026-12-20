@@ -37,7 +37,7 @@ final class SourceStatusTest extends WebTestCase
         return $em;
     }
 
-    private static function saveRun(ImportType $type, string $finishedAt, bool $ok = true, string $message = 'ok'): void
+    private static function saveRun(string $type, string $finishedAt, bool $ok = true, string $message = 'ok'): void
     {
         $at = new DateTimeImmutable($finishedAt);
         $run = new ImportRun(

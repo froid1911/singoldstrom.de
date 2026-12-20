@@ -282,23 +282,33 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Bundesland-Code getrennt (`region_key`, `state_code`). Cron-Endpunkte delegieren an `App\Cron\*`-Jobs;
   die Verbrauchsauflösung liefert `ConsumptionResolution` mit `available|missing|failed`. Das Frontend
   nutzt einen gemeinsamen Query-Client mit In-Flight-Deduplizierung und einem Polling-Timer je URL;
-  Footer-Quellen kommen aus dem zentralen `/api/meta`-Katalog (mit statischem Fallback vor dem Laden).
+  Footer-Quellen kommen aus dem zentralen `/api/meta`-Katalog; bei Ladefehlern gibt es keinen zweiten
+  statischen Quellenkatalog im Frontend.
 - **Response-DTOs und Ladesäulen-Cluster:** `bin/console app:api:contract` erzeugt zusätzlich pro
-  Objekt-Schema eine PHP-DTO-Klasse unter `src/Api/Dto`. Die Controller geben diese DTOs aus; ein
-  generischer Hydrator übernimmt verschachtelte Referenzen und erhält optionale Felder nur dann, wenn
-  sie in der Quelle vorkommen. Die Provider bleiben intern array-basiert, die API-Grenze ist typisiert.
-  Für sehr große Ladesäulen-Gebiete liefert `/api/charging-stations` serverseitige Cluster. Mit
-  `bbox` und `zoom` fordert die Karte beim Verschieben/Zoomen den sichtbaren Ausschnitt neu an; kleine
-  Ausschnitte liefern wieder einzelne Standorte, große bleiben geclustert.
-- **Quellen-Registry:** Globale Datenquellen implementieren `App\Source\DataSource` und werden über
-  `#[AutoconfigureTag('app.data.source')]` von `App\Source\SourceRegistry` gesammelt. Der Descriptor
-  enthält Metadaten, Katalog-/Status-Aliase, Import-Verknüpfung (`ImportType`), Frischeregeln und
-  Meta-Import-Flags. `SourceCatalog`, `MetaProvider`, `SourceStatus` und `ImportStatusResolver` lesen
-  daraus statt aus eigenen Quellenlisten; eine neue Quelle braucht nur Descriptor, Import-/Provider-
-  Implementierung und Tests. Verbrauchsquellen behalten ihre feinere `ConsumptionSourceRegistry` mit
-  Scope, Priorität und Cache-Policy.
-- **Berechnungsgrenzen:** Die Provider bleiben Read-Model-Bauer auf Array-Basis; die Contract-Schicht
-  und die generierten Response-DTOs erzwingen ihre Form an der API-Grenze.
+  Objekt-Schema eine PHP-DTO-Klasse unter `src/Api/Dto`. Die antwortbildenden Provider-Methoden geben
+  diese DTOs direkt aus; Controller liefern sie ohne erneute Array-Konvertierung. `AbstractDto`
+  implementiert `ArrayAccess`, damit interne Konsumenten wie `DataExport` und Kalender weiter
+  funktionieren. Für sehr große Ladesäulen-Gebiete liefert `/api/charging-stations` serverseitige
+  Cluster. Mit `bbox` und `zoom` fordert die Karte beim Verschieben/Zoomen den sichtbaren Ausschnitt
+  neu an; kleine Ausschnitte liefern wieder einzelne Standorte, große bleiben geclustert.
+- **Quellen-Registry und Sync-Lifecycle:** Globale Datenquellen implementieren `App\Source\DataSource`
+  und werden über `#[AutoconfigureTag('app.data.source')]` von `App\Source\SourceRegistry` gesammelt.
+  Der Descriptor enthält Metadaten, Katalog-/Status-Aliase, `ImportType`, Frischeregeln, räumliche/
+  Liefer-/Kadenz-Capabilities (`SourceCapabilities`) und Health-Policies; `SourceCatalog`,
+  `MetaProvider`, `SourceStatus`, `ImportStatusResolver` und `DataHealth` lesen daraus. Push- und
+  Pull-Syncs laufen über `SourceSyncHandler` (`app.source.sync`), den generischen Command
+  `app:source:sync` und `/api/internal/source/{key}/sync`; die GitHub-Workflows rufen den generischen
+  Endpoint auf. `ImportRun` speichert offene String-Keys plus optionale Sync-Metadaten (`sync_cursor`,
+  `sync_etag`, `sync_checksum`, `data_until`). Verbrauchsquellen behalten ihre feinere
+  `ConsumptionSourceRegistry`, werden aber über denselben `ConsumptionSyncHandler` in den Sync-Lifecycle
+  eingebunden.
+- **Expliziter Refresh statt Read-Path-Nebenwirkung:** `PlaceRequest` löst nur noch Orts-/Gebietsauflösung
+  aus. Die Vorbereitung eines Aggregatorts läuft über `POST /api/places/{plz}/refresh` bzw.
+  `POST /api/areas/{key}/refresh`; das Frontend wartet auf diesen Aufruf, bevor es die Dashboard-Endpunkte
+  lädt. Tests rufen `PlaceRefresher` in ihrem Fixture-Setup explizit auf.
+- **Berechnungsgrenzen:** Die antwortbildenden Provider-Methoden liefern DTOs; interne Hilfsmethoden
+  (z. B. `BuildoutProvider::years`, `ChargingProvider::summary`) bleiben aus Kompatibilitätsgründen
+  array-basiert und werden an der Provider-Grenze hydriert.
 - **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-
    Schlüssel/-Namen, kreisfreie Städte) und den Berliner Bezirks-/PLZ-Grenzen von Berlin Open Data
    erzeugt: Deutschland (`de`), Bundesländer, Kreise/kreisfreie Städte und die zwölf Berliner Bezirke.

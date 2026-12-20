@@ -88,4 +88,23 @@ final class SourceRegistry
             static fn(SourceDescriptor $source): bool => $source->metaImport && null !== $source->importType,
         ));
     }
+
+    /**
+     * @return list<SourceDescriptor>
+     */
+    public function healthSources(): array
+    {
+        $sources = array_values(array_filter(
+            $this->all(),
+            static fn(SourceDescriptor $source): bool => null !== $source->healthPolicy,
+        ));
+        usort(
+            $sources,
+            static fn(SourceDescriptor $a, SourceDescriptor $b): int => (
+                [$b->healthPolicy?->priority ?? 0, $a->key] <=> [$a->healthPolicy?->priority ?? 0, $b->key]
+            ),
+        );
+
+        return $sources;
+    }
 }

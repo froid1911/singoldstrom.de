@@ -6,9 +6,14 @@ namespace App\Source\Definition;
 
 use App\Enum\ImportType;
 use App\Source\DataSource;
+use App\Source\SourceCadence;
+use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
 use App\Source\SourceFreshness;
+use App\Source\SourceHealthKind;
+use App\Source\SourceHealthPolicy;
 use App\Source\SourceImportPolicy;
+use App\Source\SourceScope;
 use App\Source\SourceStatusKind;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -33,6 +38,12 @@ final readonly class IrradianceSource implements DataSource
             importPolicy: new SourceImportPolicy(SourceFreshness::CronMinutes, failureIsRed: false),
             metaImport: true,
             metaImportPlace: true,
+            capabilities: new SourceCapabilities(
+                scope: SourceScope::Place,
+                delivery: SourceDelivery::Cron,
+                cadence: SourceCadence::Minutes15,
+            ),
+            healthPolicy: new SourceHealthPolicy('Einstrahlung', SourceHealthKind::Irradiance, priority: 100),
         );
     }
 }

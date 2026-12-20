@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace App\Monitoring;
 
 use App\Api\LocalTime;
+use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Enum\ImportStatus;
-use App\Enum\ImportType;
 use App\Repository\GridSignalRepository;
 use App\Repository\ImportRunRepository;
+use App\Source\SourceDescriptor;
+use App\Source\SourceHealthKind;
+use App\Source\SourceRegistry;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Decides whether the dashboard shows "Daten veraltet": a failed last import, a cron that has not
- * run for too long, MaStR/charging data older than two weeks, or missing day-ahead prices for tomorrow in the
- * afternoon.
+ * Decides whether the dashboard shows "Daten veraltet". Source coverage and labels come from the SourceRegistry;
+ * only the configured threshold groups remain in one place here.
  */
 final readonly class DataHealth
 {
@@ -25,6 +27,7 @@ final readonly class DataHealth
     public function __construct(
         private ImportRunRepository $importRuns,
         private ClockInterface $clock,
+        private SourceRegistry $sources,
         #[Autowire('%app.monitoring.max_cron_age_minutes%')]
         private int $maxCronAgeMinutes,
         private GridSignalRepository $gridSignals,
@@ -43,33 +46,35 @@ final readonly class DataHealth
         $problems = [];
         $now = $this->clock->now()->getTimestamp();
 
-        $irradiance = $this->importRuns->findLatestSuccessful(ImportType::Irradiance, $place);
+        return $problems;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function irradianceProblems(SourceDescriptor $source, Place $place, int $now): array
+    {
+        $type = $source->importType ?? throw new \LogicException('Irradiance health source needs an import type.');
+        $irradiance = $this->importRuns->findLatestSuccessful($type, $place);
         $irradianceAt = $irradiance?->finishedAt ?? $irradiance?->startedAt;
         if (
             ($place->isDefault || null !== $irradiance)
             && (null === $irradianceAt || ($now - $irradianceAt->getTimestamp()) > ($this->maxCronAgeMinutes * 60))
         ) {
-            $problems[] =
-                'Die Einstrahlung wurde seit über ' . $this->maxCronAgeMinutes . ' Minuten nicht aktualisiert.';
+            return [];
         }
 
         [$tomorrowFrom, $tomorrowTo] = $this->time->dayRange($this->time->today()->modify('+1 day'));
         $hasSignals = null !== $this->gridSignals->findLatestFetchedAt($place);
         if (
-            ($place->isDefault || $hasSignals)
-            && (int) $this->time->now()->format('G') >= $this->priceStaleHour
-            && !$this->gridSignals->hasPriceBetween($place, $tomorrowFrom, $tomorrowTo)
+            !($place->isDefault || $hasSignals)
+            || (int) $this->time->now()->format('G') < $this->priceStaleHour
+            || $this->gridSignals->hasPriceBetween($place, $tomorrowFrom, $tomorrowTo)
         ) {
-            $problems[] = 'Die Strompreise für morgen fehlen.';
+            return [];
         }
 
-        return [
-            ...$problems,
-            ...$this->importProblems(ImportType::Mastr, 'Anlagendaten', $now, place: $place),
-            ...$this->importProblems(ImportType::Charging, 'Ladesäulendaten', $now, place: $place),
-            // The KBA publishes quarterly
-            ...$this->importProblems(ImportType::EvShare, 'E-Auto-Daten', $now, $this->evShareMaxAgeDays),
-        ];
+        return ['Die Strompreise für morgen fehlen.'];
     }
 
     /**

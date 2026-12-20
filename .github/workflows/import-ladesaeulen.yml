@@ -62,6 +62,6 @@ jobs:
               -H "Content-Type: application/json" \
               -H "Content-Encoding: gzip" \
               --data-binary @"${file}.json.gz" \
-              "${APP_URL}/api/internal/import/charging-germany"
+              "${APP_URL}/api/internal/source/charging/sync?scope=germany"
             chunk=$((chunk + 1))
           done

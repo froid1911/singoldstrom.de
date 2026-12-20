@@ -6,7 +6,11 @@ namespace App\Source\Definition;
 
 use App\Enum\ImportType;
 use App\Source\DataSource;
+use App\Source\SourceCadence;
+use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
+use App\Source\SourceHealthKind;
+use App\Source\SourceHealthPolicy;
 use App\Source\SourceStatusKind;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -29,6 +33,8 @@ final readonly class EvShareSource implements DataSource
             importType: ImportType::EvShare,
             statusKind: SourceStatusKind::EvShare,
             metaImport: true,
+            capabilities: new SourceCapabilities(delivery: SourceDelivery::Cron, cadence: SourceCadence::Quarterly),
+            healthPolicy: new SourceHealthPolicy('E-Auto-Daten', SourceHealthKind::EvShare, priority: 60),
         );
     }
 }
