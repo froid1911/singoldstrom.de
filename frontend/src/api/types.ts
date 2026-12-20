@@ -120,9 +120,92 @@ export interface Co2Meta {
   url: string | null;
 }
 
+export type AreaLevel = 'country' | 'state' | 'kreis' | 'city' | 'district';
+export type PlaceLevel = AreaLevel | 'plz';
+
+export interface PlaceInfo {
+  plz: string;
+  name: string;
+  displayName: string;
+  district: string | null;
+  state: string | null;
+  latitude: number;
+  longitude: number;
+  isDefault: boolean;
+}
+
+export interface AreaInfo {
+  kind: 'area';
+  key: string;
+  level: AreaLevel;
+  name: string;
+  displayName: string;
+  district: string | null;
+  state: string | null;
+  latitude: number;
+  longitude: number;
+  isDefault: false;
+  plzCount: number;
+}
+
+export interface PlacesResponse {
+  /** Standardort zuerst */
+  places: PlaceInfo[];
+}
+
+export interface PlaceDetails extends PlaceInfo {
+  dataAvailable: boolean;
+  kind?: 'plz';
+  key?: string;
+  level?: 'plz';
+}
+
+export interface AreaDetails extends AreaInfo {
+  dataAvailable: boolean;
+}
+
+export type ResolvedPlace = PlaceDetails | AreaDetails;
+
+interface SuggestionBase {
+  name: string;
+  displayName: string;
+  district: string | null;
+  state: string | null;
+  latitude: number;
+  longitude: number;
+  isDefault: boolean;
+  known?: boolean;
+  plzCount?: number;
+}
+
+/** Treffer der Ortssuche: bekannte Orte/PLZ-Einträge oder Gebiete (Deutschland, Städte, Bezirke) */
+export interface PlzSuggestion extends SuggestionBase {
+  kind?: 'plz';
+  plz: string;
+  key?: string;
+  level?: 'plz';
+}
+
+export interface AreaSuggestion extends SuggestionBase {
+  kind: 'area';
+  key: string;
+  level: AreaLevel;
+}
+
+export type PlaceSuggestion = PlzSuggestion | AreaSuggestion;
+
+export interface PlaceSearchResponse {
+  results: PlaceSuggestion[];
+}
+
+export interface PlaceNearbyResponse {
+  place: PlaceInfo;
+}
+
 export interface Meta {
   /** null, solange kein CO₂-Faktor konfiguriert ist */
   co2: Co2Meta | null;
+  place?: PlaceInfo;
   sources: { key: string; name: string; publisher: string; url: string; license: string }[];
   equivalents: Equivalent[];
   imports: { mastr: ImportStatus; charging: ImportStatus; irradiance: ImportStatus; evShare: ImportStatus };
@@ -135,7 +218,8 @@ export interface Meta {
     greenThreshold: number;
     fallbackShare: number;
     location: { latitude: number; longitude: number };
-    consumption: ConsumptionAssumptions;
+    /** null für Orte ohne Energienutzungsplan */
+    consumption: ConsumptionAssumptions | null;
     bestTimes: { weightRenewable: number; weightPrice: number; weightPv: number; windowHours: number };
     market: { minPricedShare: number };
     scenario: { roundTripEfficiency: number; fallbackSpecificYield: number };
@@ -208,8 +292,24 @@ export interface ChargingStationFeature {
   };
 }
 
+export interface MapCenter {
+  latitude: number;
+  longitude: number;
+}
+
 export interface ChargingStations {
   type: 'FeatureCollection';
+  /** Ortsmitte, um die die Ladesäulen gefiltert sind */
+  center: MapCenter;
+  radiusKm: number;
+  /** radius = Umkreis um die Ortsmitte, area = alle Stationen im gewählten Gebiet */
+  scope?: 'radius' | 'area';
+  /** Kennzahlen des gesamten Gebiets (auch wenn die Liste gekürzt ist) */
+  summary?: { stationCount: number; chargePointCount: number; fastChargePointCount: number };
+  /** Gesamtzahl der Stationen im Gebiet (auch wenn die Liste gekürzt ist) */
+  totalStations?: number;
+  /** true, wenn zu viele Stationen für Karte/Liste im Gebiet liegen */
+  truncated?: boolean;
   features: ChargingStationFeature[];
 }
 
@@ -403,6 +503,8 @@ export interface PlantFeature {
 
 export interface Plants {
   type: 'FeatureCollection';
+  /** Ortsmitte des gewählten Orts */
+  center: MapCenter;
   features: PlantFeature[];
   /** alles in Betrieb, was nicht einzeln gezeigt wird, für das ganze Stadtgebiet */
   aggregate: {

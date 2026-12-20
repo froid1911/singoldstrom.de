@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Co2Source } from './Co2Source';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { PlaceBanner } from './PlaceBanner';
 
 export function PageShell({ path, children, dataStatus }: { path: string; children: ReactNode; dataStatus?: ReactNode }) {
   return (
@@ -10,6 +11,7 @@ export function PageShell({ path, children, dataStatus }: { path: string; childr
         Zum Inhalt springen
       </a>
       <Header path={path} />
+      <PlaceBanner />
       <main id="inhalt" className="flex-1">
         {children}
       </main>

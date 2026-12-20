@@ -163,6 +163,8 @@ const station = (id: string, type: 'normal' | 'fast', powerKw: number, chargePoi
 
 export const chargingStations: ChargingStations = {
   type: 'FeatureCollection',
+  center: { latitude: 48.1789, longitude: 10.7578 },
+  radiusKm: 5,
   features: [
     station('900002', 'fast', 600, 4, [10.7651, 48.1895], 'Muster Schnellladen GmbH'),
     station('900003', 'normal', 44, 2, [10.7489, 48.1731], 'Beispiel Energie GmbH'),
@@ -333,6 +335,7 @@ const plant = (id: string, coordinates: [number, number], properties: Omit<Plant
 
 export const plants: Plants = {
   type: 'FeatureCollection',
+  center: { latitude: 48.1789, longitude: 10.7578 },
   features: [
     plant('SEE900000000303', [10.7612, 48.1731], { kind: 'pv-ground', kw: 400, kwh: null, commissioned: '2022-05', name: null, municipal: false }),
     plant('SEE900000000301', [10.7601, 48.1711], { kind: 'pv-roof', kw: 120, kwh: null, commissioned: '2021-03', name: 'Stadt Schwabmünchen', municipal: true }),

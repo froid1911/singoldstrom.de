@@ -14,6 +14,7 @@ import { RecordsPage } from './pages/RecordsPage';
 import { ReviewPage } from './pages/ReviewPage';
 import { ScenarioPage } from './pages/ScenarioPage';
 import { StatusPage } from './pages/StatusPage';
+import { PlaceProvider } from './place/PlaceContext';
 
 const ROUTES: Record<string, { title: string; render: () => ReactElement }> = {
   '/': { title: 'Singoldstrom – Sonnenstrom in Schwabmünchen', render: () => <HomePage /> },
@@ -48,8 +49,10 @@ export function App({ path }: { path: string }) {
   }
 
   return (
-    <PageShell path={normalized} dataStatus={<DataStatus />}>
-      {route ? route.render() : <NotFoundPage />}
-    </PageShell>
+    <PlaceProvider>
+      <PageShell path={normalized} dataStatus={<DataStatus />}>
+        {route ? route.render() : <NotFoundPage />}
+      </PageShell>
+    </PlaceProvider>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ThemeToggle } from '../../theme/ThemeToggle';
 import { Logo } from './Logo';
+import { PlaceSwitcher } from './PlaceSwitcher';
 
 interface NavItem {
   href: string;
@@ -42,7 +43,7 @@ export function Header({ path }: { path: string }) {
     <header className="bg-hero pt-[env(safe-area-inset-top)] text-white">
       <div className="container-page py-5">
         <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 [&_span]:hidden sm:[&_span]:inline">
             <Logo />
           </div>
           <nav aria-label="Hauptnavigation" className="hidden lg:block">
@@ -55,6 +56,7 @@ export function Header({ path }: { path: string }) {
             </ul>
           </nav>
           <ThemeToggle />
+          <PlaceSwitcher />
           <button
             ref={buttonRef}
             type="button"

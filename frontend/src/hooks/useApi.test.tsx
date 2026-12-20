@@ -1,10 +1,27 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { useApi } from './useApi';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PlaceDetails } from '../api/types';
+import { PlaceProvider, usePlace } from '../place/PlaceContext';
+import { useApi, withPlaceParam } from './useApi';
 
 const ok = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200 });
 
+const placeDetails = (plz: string): PlaceDetails => ({
+  plz,
+  name: 'Ort',
+  displayName: `Ort ${plz}`,
+  district: null,
+  state: null,
+  latitude: 0,
+  longitude: 0,
+  isDefault: false,
+  dataAvailable: false,
+});
+
 describe('useApi', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
   it('loads data', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(ok({ a: 1 }))));
     const { result } = renderHook(() => useApi<{ a: number }>('/api/x'));
@@ -56,5 +73,92 @@ describe('useApi', () => {
     const { result, unmount } = renderHook(() => useApi('/api/slow'));
     unmount();
     expect(result.current.status).toBe('loading');
+  });
+
+  it('adds the place parameter only once and only to API URLs', () => {
+    expect(withPlaceParam('/api/x', '10317')).toBe('/api/x?plz=10317');
+    expect(withPlaceParam('/api/x?foo=1', '10317')).toBe('/api/x?foo=1&plz=10317');
+    expect(withPlaceParam('/api/x?plz=10115', '10317')).toBe('/api/x?plz=10115');
+    expect(withPlaceParam('/api/x', null, 'stadt-berlin')).toBe('/api/x?area=stadt-berlin');
+    expect(withPlaceParam('/api/x?foo=1', null, 'de')).toBe('/api/x?foo=1&area=de');
+    expect(withPlaceParam('/api/x?area=de', null, 'stadt-berlin')).toBe('/api/x?area=de');
+    expect(withPlaceParam('/tiles/1/2/3.png', '10317')).toBe('/tiles/1/2/3.png');
+    expect(withPlaceParam('/api/x', null)).toBe('/api/x');
+  });
+
+  it('appends the selected postal code to API requests', async () => {
+    window.history.replaceState(null, '', '/?plz=10317');
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+      if (url.startsWith('/api/places/')) {
+        return Promise.resolve(ok(placeDetails(url.slice('/api/places/'.length))));
+      }
+      return Promise.resolve(ok({ a: 1 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useApi<{ a: number }>('/api/x'), { wrapper: PlaceProvider });
+
+    await waitFor(() => expect(result.current).toEqual({ status: 'ok', data: { a: 1 } }));
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('/api/x?plz=10317');
+  });
+
+  it('appends the selected area and refetches on place changes', async () => {
+    window.history.replaceState(null, '', '/?area=de');
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+      if (url.startsWith('/api/areas/')) {
+        return Promise.resolve(
+          ok({
+            kind: 'area',
+            key: 'de',
+            level: 'country',
+            name: 'Deutschland',
+            displayName: 'Deutschland',
+            district: null,
+            state: null,
+            latitude: 51,
+            longitude: 10,
+            isDefault: false,
+            plzCount: 10815,
+            dataAvailable: true,
+          }),
+        );
+      }
+      const area = new URL(url, 'http://localhost').searchParams.get('area');
+      return Promise.resolve(ok({ area }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => ({ api: useApi<{ area: string | null }>('/api/x'), place: usePlace() }), {
+      wrapper: PlaceProvider,
+    });
+
+    await waitFor(() => expect(result.current.api).toEqual({ status: 'ok', data: { area: 'de' } }));
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('/api/x?area=de');
+  });
+
+  it('refetches when the selected place changes', async () => {
+    window.history.replaceState(null, '', '/?plz=10317');
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;
+      if (url.startsWith('/api/places/')) {
+        return Promise.resolve(ok(placeDetails(url.slice('/api/places/'.length))));
+      }
+      const plz = new URL(url, 'http://localhost').searchParams.get('plz');
+      return Promise.resolve(ok({ plz }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => ({ api: useApi<{ plz: string | null }>('/api/x'), place: usePlace() }), {
+      wrapper: PlaceProvider,
+    });
+
+    await waitFor(() => expect(result.current.api).toEqual({ status: 'ok', data: { plz: '10317' } }));
+    act(() => {
+      result.current.place.setPlace({ plz: '10115', name: 'Berlin', displayName: 'Berlin-Mitte' });
+    });
+    await waitFor(() => expect(result.current.api).toEqual({ status: 'ok', data: { plz: '10115' } }));
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('/api/x?plz=10115');
   });
 });

@@ -1,0 +1,234 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ResolvedPlace } from '../api/types';
+import {
+  isAreaLevel,
+  selectionFromDetails,
+  selectionMatches,
+  type SelectedPlace,
+} from './selectedPlace';
+
+export type { SelectedPlace } from './selectedPlace';
+
+interface PlaceContextValue {
+  place: SelectedPlace | null;
+  /** fünfstellige PLZ oder Gebietsschlüssel des gewählten Orts */
+  plz: string | null;
+  placeName: string;
+  setPlace(place: SelectedPlace | null): void;
+}
+
+const DEFAULT_PLACE_NAME = 'Schwabmünchen';
+const STORAGE_KEY = 'singoldstrom.place';
+const PLZ_PATTERN = /^\d{5}$/;
+const AREA_PATTERN = /^[a-z0-9-]{2,64}$/;
+
+const PlaceContext = createContext<PlaceContextValue>({
+  place: null,
+  plz: null,
+  placeName: DEFAULT_PLACE_NAME,
+  setPlace: () => undefined,
+});
+
+interface SelectionKey {
+  key: string;
+  kind: 'plz' | 'area';
+}
+
+function readUrlSelection(): SelectionKey | null {
+  const params = new URLSearchParams(window.location.search);
+  const area = params.get('area')?.trim() ?? '';
+  if (AREA_PATTERN.test(area)) {
+    return { key: area, kind: 'area' };
+  }
+  const plz = params.get('plz')?.trim() ?? '';
+  return PLZ_PATTERN.test(plz) ? { key: plz, kind: 'plz' } : null;
+}
+
+interface StoredSelection {
+  selection: SelectionKey | null;
+  place: SelectedPlace | null;
+}
+
+function parseStoredPlace(candidate: Record<string, unknown>): SelectedPlace | null {
+  if (typeof candidate.plz !== 'string' || typeof candidate.name !== 'string' || candidate.name === '') {
+    return null;
+  }
+  if (typeof candidate.displayName !== 'string' || candidate.displayName === '') {
+    return null;
+  }
+  if (candidate.kind === 'area') {
+    if (!AREA_PATTERN.test(candidate.plz)) {
+      return null;
+    }
+    const base = {
+      plz: candidate.plz,
+      kind: 'area' as const,
+      name: candidate.name,
+      displayName: candidate.displayName,
+    };
+    return isAreaLevel(candidate.level) ? { ...base, level: candidate.level } : base;
+  }
+  if (!PLZ_PATTERN.test(candidate.plz)) {
+    return null;
+  }
+  return { plz: candidate.plz, name: candidate.name, displayName: candidate.displayName };
+}
+
+function readStoredSelection(): StoredSelection {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return { selection: null, place: null };
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) {
+      return { selection: null, place: null };
+    }
+    const candidate = parsed as Record<string, unknown>;
+    const isArea = candidate.kind === 'area';
+    const key = typeof candidate.plz === 'string' ? candidate.plz : '';
+    if (!(isArea ? AREA_PATTERN.test(key) : PLZ_PATTERN.test(key))) {
+      return { selection: null, place: null };
+    }
+    const selection: SelectionKey = { key, kind: isArea ? 'area' : 'plz' };
+    return { selection, place: parseStoredPlace(candidate) };
+  } catch {
+    return { selection: null, place: null };
+  }
+}
+
+function writeStoredPlace(place: SelectedPlace | null): void {
+  try {
+    if (place === null) {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } else if (place.kind === 'area') {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ plz: place.plz, kind: 'area', level: place.level, name: place.name, displayName: place.displayName }),
+      );
+    } else {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ plz: place.plz, name: place.name, displayName: place.displayName }),
+      );
+    }
+  } catch {
+    // Storage may be unavailable (private mode); the selection still works for this page view.
+  }
+}
+
+function replaceUrlSelection(next: SelectedPlace | null): void {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('plz');
+  url.searchParams.delete('area');
+  if (next !== null) {
+    if (next.kind === 'area') {
+      url.searchParams.set('area', next.plz);
+    } else {
+      url.searchParams.set('plz', next.plz);
+    }
+  }
+  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+}
+
+interface InitialState {
+  selection: SelectionKey | null;
+  place: SelectedPlace | null;
+  needsFetch: boolean;
+}
+
+function readInitialState(): InitialState {
+  const urlSelection = readUrlSelection();
+  const stored = readStoredSelection();
+  if (urlSelection !== null) {
+    return {
+      selection: urlSelection,
+      place: stored.place !== null && selectionMatches(stored.place, { plz: urlSelection.key, kind: urlSelection.kind }) ? stored.place : null,
+      needsFetch: true,
+    };
+  }
+  if (stored.selection !== null) {
+    return { selection: stored.selection, place: stored.place, needsFetch: true };
+  }
+  return { selection: null, place: null, needsFetch: false };
+}
+
+export function PlaceProvider({ children }: { children: ReactNode }) {
+  const [initial] = useState(readInitialState);
+  const [place, setPlaceState] = useState<SelectedPlace | null>(initial.place);
+  const [key, setKey] = useState<string | null>(initial.selection?.key ?? null);
+  const pendingFetch = useRef<AbortController | null>(null);
+
+  const setPlace = useCallback((next: SelectedPlace | null) => {
+    pendingFetch.current?.abort();
+    pendingFetch.current = null;
+    setPlaceState(next);
+    setKey(next?.plz ?? null);
+    writeStoredPlace(next);
+    replaceUrlSelection(next);
+  }, []);
+
+  useEffect(() => {
+    if (!initial.needsFetch || initial.selection === null) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    pendingFetch.current = controller;
+    let active = true;
+    const resource =
+      initial.selection.kind === 'area'
+        ? `/api/areas/${encodeURIComponent(initial.selection.key)}`
+        : `/api/places/${encodeURIComponent(initial.selection.key)}`;
+
+    const load = async (): Promise<void> => {
+      try {
+        const response = await fetch(resource, {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = (await response.json()) as ResolvedPlace;
+        if (!active) {
+          return;
+        }
+        const next = selectionFromDetails(data);
+        setPlaceState(next);
+        setKey(next.plz);
+        writeStoredPlace(next);
+      } catch (error) {
+        if (!active || controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
+          return;
+        }
+        setPlaceState(null);
+        setKey(null);
+        writeStoredPlace(null);
+        replaceUrlSelection(null);
+      } finally {
+        if (pendingFetch.current === controller) {
+          pendingFetch.current = null;
+        }
+      }
+    };
+
+    void load();
+    return () => {
+      active = false;
+      controller.abort();
+      if (pendingFetch.current === controller) {
+        pendingFetch.current = null;
+      }
+    };
+  }, [initial]);
+
+  return (
+    <PlaceContext.Provider value={{ place, plz: key, placeName: place ? place.displayName : DEFAULT_PLACE_NAME, setPlace }}>
+      {children}
+    </PlaceContext.Provider>
+  );
+}
+
+export function usePlace(): PlaceContextValue {
+  return useContext(PlaceContext);
+}

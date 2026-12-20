@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { usePlace } from '../../place/PlaceContext';
 
 export interface FooterProps {
   /** Datenstand, z. B. „MaStR: 14.12.2026“ – kommt aus /api/meta */
@@ -8,6 +9,7 @@ export interface FooterProps {
 }
 
 export function Footer({ dataStatus, extraSources }: FooterProps) {
+  const { placeName } = usePlace();
   return (
     <footer className="mt-16 bg-hero pb-[env(safe-area-inset-bottom)] text-hero-muted">
       <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-8 py-10 text-sm md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -20,7 +22,7 @@ export function Footer({ dataStatus, extraSources }: FooterProps) {
               <a className="underline hover:text-white" href="https://www.govdata.de/dl-de/by-2-0">
                 dl-de/by-2-0
               </a>
-              , Daten verändert (auf Schwabmünchen gefiltert und zusammengefasst)
+              , Daten verändert (auf {placeName} gefiltert und zusammengefasst)
             </li>
             <li>
               Ladepunkte: <a className="underline hover:text-white" href="https://www.bundesnetzagentur.de/ladesaeulenregister">Ladesäulenregister</a>,
@@ -28,7 +30,7 @@ export function Footer({ dataStatus, extraSources }: FooterProps) {
               <a className="underline hover:text-white" href="https://creativecommons.org/licenses/by/4.0/deed.de">
                 CC BY 4.0
               </a>
-              , Daten verändert (auf den Umkreis gefiltert)
+              , Daten verändert (auf den Umkreis bzw. das gewählte Gebiet gefiltert)
             </li>
             <li>
               Einstrahlung und Temperatur: <a className="underline hover:text-white" href="https://open-meteo.com">Open-Meteo.com</a>, CC BY 4.0;
@@ -59,6 +61,12 @@ export function Footer({ dataStatus, extraSources }: FooterProps) {
               , eigene Darstellung
             </li>
             {extraSources}
+            <li>
+              Orte und PLZ: <a className="underline hover:text-white" href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0
+            </li>
+            <li>
+              Bezirke Berlin: <a className="underline hover:text-white" href="https://daten.berlin.de">Berlin Open Data</a>, CC BY 3.0 DE
+            </li>
             <li>
               Karte: © <a className="underline hover:text-white" href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende, ODbL
             </li>
