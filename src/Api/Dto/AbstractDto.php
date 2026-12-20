@@ -54,6 +54,30 @@ abstract class AbstractDto implements JsonSerializable, ArrayAccess
         return $result;
     }
 
+    #[Override]
+    public function offsetExists(mixed $offset): bool
+    {
+        return is_string($offset) && array_key_exists($offset, $this->jsonSerialize());
+    }
+
+    #[Override]
+    public function offsetGet(mixed $offset): mixed
+    {
+        return is_string($offset) ? $this->jsonSerialize()[$offset] ?? null : null;
+    }
+
+    #[Override]
+    public function offsetSet(mixed $offset, mixed $value): void
+    {
+        throw new LogicException('DTOs are immutable.');
+    }
+
+    #[Override]
+    public function offsetUnset(mixed $offset): void
+    {
+        throw new LogicException('DTOs are immutable.');
+    }
+
     private static function normalize(mixed $value): mixed
     {
         if ($value instanceof JsonSerializable) {

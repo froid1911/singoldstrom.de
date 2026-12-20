@@ -30,7 +30,10 @@ final readonly class BalconyProvider
     {
         $aggregate = $this->fleet->aggregate($place);
         if (null !== $aggregate) {
-            return new AggregateBalcony($this->minGroup)->balcony($aggregate, (int) $this->time->now()->format('Y'));
+            return BalconyDto::fromArray(new AggregateBalcony($this->minGroup)->balcony(
+                $aggregate,
+                (int) $this->time->now()->format('Y'),
+            ));
         }
         $all = $this->pvUnits->findAllForPlace($place);
         $operating = array_values(array_filter(

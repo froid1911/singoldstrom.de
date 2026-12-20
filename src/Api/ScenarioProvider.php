@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\ScenarioDto;
 use App\Consumption\ConsumptionData;
 use App\Consumption\ConsumptionResolver;
 use App\Entity\Place;
