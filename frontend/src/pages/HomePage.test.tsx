@@ -119,13 +119,14 @@ describe('HomePage', () => {
     expect(screen.queryByRole('heading', { name: 'Sonnenstrom pro Kopf' })).not.toBeInTheDocument();
   });
 
-  it('hides the stale data banner on the dashboard', async () => {
+  it('warns about stale data on the dashboard', async () => {
     const { summary } = await import('../test/fixtures');
     mockApi({ '/api/summary': { ...summary, dataStatus: { stale: true, problems: ['Der letzte Import der Anlagendaten ist fehlgeschlagen.'] } } });
     render(<HomePage />);
 
-    expect(await screen.findByTestId('live-kw')).toBeInTheDocument();
-    expect(screen.queryByText('Daten veraltet')).not.toBeInTheDocument();
+    expect(await screen.findByText('Daten veraltet')).toBeInTheDocument();
+    expect(screen.getByText('Der letzte Import der Anlagendaten ist fehlgeschlagen.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Status der Datenquellen' })).toHaveAttribute('href', '/status');
   });
 
   it('shows loading and error states', async () => {

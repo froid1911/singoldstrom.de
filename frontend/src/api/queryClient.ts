@@ -101,8 +101,10 @@ function fetchInto(url: string, entry: Entry, pollMs?: number): Promise<void> {
         }
       }
     } finally {
-      entry.inFlight = null;
-      entry.controller = null;
+      if (entry.controller === controller) {
+        entry.inFlight = null;
+        entry.controller = null;
+      }
     }
   })();
   entry.inFlight = promise;

@@ -138,6 +138,33 @@ describe('PlantMapPage', () => {
     expect(screen.getByRole('checkbox', { name: /Wasserkraft/ })).not.toBeChecked();
   });
 
+  it('keeps layer controls and the map visible when all layers are unchecked', async () => {
+    mockApi();
+    render(<App path="/karte" />);
+    await screen.findByTestId('map');
+
+    while (
+      within(screen.getByRole('group', { name: 'Ebenen' }))
+        .getAllByRole('checkbox')
+        .some((checkbox) => (checkbox as HTMLInputElement).checked)
+    ) {
+      const checked = within(screen.getByRole('group', { name: 'Ebenen' }))
+        .getAllByRole('checkbox')
+        .find((checkbox) => (checkbox as HTMLInputElement).checked);
+      if (!checked) {
+        break;
+      }
+      await userEvent.click(checked);
+    }
+
+    expect(screen.getByRole('group', { name: 'Ebenen' })).toBeInTheDocument();
+    expect(screen.getByTestId('map')).toBeInTheDocument();
+    expect(screen.queryByText(/werden keine einzelnen Anlagen gezeigt/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /Wasserkraft/ }));
+    expect(screen.getAllByTestId('marker')).toHaveLength(1);
+  });
+
   it('sizes circles by capacity and colours them per layer', async () => {
     mockApi();
     render(<App path="/karte" />);

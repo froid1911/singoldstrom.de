@@ -219,6 +219,38 @@ describe('PlaceContext', () => {
     expect(result.current.plz).toBe('10317');
   });
 
+  it('keeps the default place when the user leaves while a deep link is preparing', async () => {
+    window.history.replaceState(null, '', '/?plz=10317');
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === '/api/places/10317') {
+        return Promise.resolve(json(berlin));
+      }
+      if (url === '/api/places/10317/refresh') {
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        });
+      }
+      return Promise.resolve(new Response('', { status: 404 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => usePlace(), { wrapper: PlaceProvider });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/places/10317/refresh', expect.any(Object)));
+
+    act(() => {
+      result.current.setPlace(null);
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(result.current.place).toBeNull();
+    expect(result.current.placeName).toBe('Schwabmünchen');
+    expect(window.location.search).toBe('');
+  });
+
   it('updates the URL while preserving path, other parameters and hash', async () => {
     window.history.replaceState(null, '', '/karte?foo=1#abschnitt');
     const { result } = renderHook(() => usePlace(), { wrapper: PlaceProvider });

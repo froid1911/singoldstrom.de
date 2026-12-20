@@ -47,6 +47,8 @@ function PlantMapContent({ plants, stations }: { plants: Plants; stations: Charg
   const [active, setActive] = useState<Set<Layer>>(() => new Set(LAYERS.map((layer) => layer.key)));
   const visible = plants.features.filter((plant) => active.has(plant.properties.kind));
   const visibleStations = active.has('charging') && stations ? stations.features : [];
+  const hasPlants = plants.features.length > 0;
+  const hasStations = (stations?.features.length ?? 0) > 0;
   const count = (layer: Layer): number =>
     layer === 'charging' ? (stations?.features.length ?? 0) : plants.features.filter((plant) => plant.properties.kind === layer).length;
   const toggle = (layer: Layer): void =>
@@ -66,7 +68,7 @@ function PlantMapContent({ plants, stations }: { plants: Plants; stations: Charg
       <h2 id="plant-map-heading" className="text-h2 font-semibold">
         Karte und Liste
       </h2>
-      {visible.length > 0 || visibleStations.length > 0 ? (
+      {hasPlants || hasStations ? (
         <fieldset className="mt-4">
           <legend className="sr-only">Ebenen</legend>
           <div className="flex flex-wrap gap-2">
@@ -81,7 +83,7 @@ function PlantMapContent({ plants, stations }: { plants: Plants; stations: Charg
         </fieldset>
       ) : null}
 
-      {visible.length > 0 || visibleStations.length > 0 ? (
+      {hasPlants || hasStations ? (
         <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="h-96 lg:h-[36rem]">
             <Suspense fallback={<div className="h-full rounded-tile bg-track" role="status">Karte wird geladen …</div>}>

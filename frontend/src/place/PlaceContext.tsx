@@ -272,7 +272,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
         const next = data.isDefault ? null : selectionFromDetails(data);
         if (next !== null) {
           await preparePlace(next, controller.signal);
-          if (!active) {
+          if (!active || controller.signal.aborted) {
             return;
           }
         }

@@ -14,6 +14,7 @@ import { ReviewTeaser } from '../components/dashboard/ReviewTeaser';
 import { MunicipalSection } from '../components/dashboard/MunicipalSection';
 import { Placeholder } from '../components/dashboard/Placeholder';
 import { SegmentTable } from '../components/dashboard/SegmentTable';
+import { StaleBanner } from '../components/dashboard/StaleBanner';
 import { useApi } from '../hooks/useApi';
 import { usePlace } from '../place/PlaceContext';
 
@@ -51,6 +52,9 @@ export function HomePage() {
   return (
     <>
       <div className="bg-hero pb-20 pt-6">
+        {summary.status === 'ok' && summary.data.dataStatus.stale ? (
+          <StaleBanner problems={summary.data.dataStatus.problems} />
+        ) : null}
         {summary.status === 'ok' && summary.data.pv.unitCount === 0 ? (
           <div className="container-page mb-6">
             <div role="status" className="flex gap-3 rounded-tile border border-hero-line bg-hero-card px-4 py-3 text-sm text-white">
