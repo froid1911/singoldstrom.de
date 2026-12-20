@@ -33,16 +33,26 @@ class ImportRunRepository extends ServiceEntityRepository
         ]);
     }
 
-    public function hasDeferredRefresh(Place $place): bool
+    /**
+     * Place IDs whose latest irradiance or weather run deferred auxiliary work.
+     *
+     * @return array<int, true>
+     */
+    public function deferredPlaceIds(): array
     {
-        foreach ([ImportType::Irradiance, ImportType::Weather] as $type) {
-            $run = $this->findLatest($type, $place);
-            if (null !== $run && str_contains((string) $run->message, 'deferred')) {
-                return true;
-            }
-        }
+        $rows = $this
+            ->getEntityManager()
+            ->getConnection()
+            ->fetchFirstColumn(
+                'SELECT DISTINCT ir.place_id FROM import_run ir '
+                . 'INNER JOIN ('
+                . 'SELECT place_id, type, MAX(id) AS latest_id FROM import_run '
+                . "WHERE place_id IS NOT NULL AND type IN ('irradiance', 'weather') GROUP BY place_id, type"
+                . ') latest ON latest.latest_id = ir.id '
+                . "WHERE ir.message LIKE '%deferred%'",
+            );
 
-        return false;
+        return array_fill_keys(array_map(intval(...), $rows), true);
     }
 
     public function findLatestSuccessful(ImportType $type, ?Place $place = null): ?ImportRun

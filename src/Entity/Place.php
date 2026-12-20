@@ -105,6 +105,14 @@ class Place
         }
     }
 
+    /** Fills in the state of an existing default place created before app.city.state was configured. */
+    public function rememberState(string $state): void
+    {
+        if (null === $this->state || '' === $this->state) {
+            $this->state = $state;
+        }
+    }
+
     /**
      * Human-readable place for headings: "Schwabmünchen", or "Berlin-Lichtenberg" for districts of a city.
      */

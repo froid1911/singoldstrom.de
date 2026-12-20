@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Internal;
 
 use App\Entity\ImportRun;
+use App\Entity\OrientationBucket;
 use App\Entity\PlaceAggregate;
 use App\Enum\ImportStatus;
 use App\Enum\ImportType;
 use App\Import\NationalChargingNdjsonImporter;
+use App\Place\PlaceResolver;
 use App\Repository\ImportRunRepository;
 use App\Repository\NationalChargingStationRepository;
+use App\Repository\OrientationBucketRepository;
 use App\Repository\PlaceAggregateRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -155,6 +158,33 @@ final class GermanyImportTest extends WebTestCase
         static::assertSame(1, $aggregates->count([]));
         static::assertNotNull($aggregates->findByPlz('20095'));
         static::assertNull($aggregates->findByPlz('10317'));
+    }
+
+    public function testMastrGermanyImportInvalidatesAggregateBucketsOnly(): void
+    {
+        $client = static::createClient();
+        $em = self::em();
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+        $default = $resolver->defaultPlace();
+        $place = $resolver->findOrCreate('01067');
+        static::assertNotNull($place);
+        $em->persist(new OrientationBucket($default, 0, 30, 1.0, 100.0, 1));
+        $em->persist(new OrientationBucket($place, 0, 30, 1.0, 50.0, 1));
+        $em->flush();
+
+        $snapshot = self::ndjson([
+            ['meta' => ['generatedAt' => '2026-12-17T10:00:00+00:00']],
+            ['plz' => '01067', 'data' => self::aggregate('dresden')],
+        ]);
+        self::post($client, 'mastr-germany', $snapshot);
+        static::assertResponseIsSuccessful();
+
+        $buckets = static::getContainer()->get(OrientationBucketRepository::class);
+        static::assertInstanceOf(OrientationBucketRepository::class, $buckets);
+        $em->clear();
+        static::assertCount(1, $buckets->findAllForPlace($default));
+        static::assertCount(0, $buckets->findAllForPlace($place));
     }
 
     public function testMastrGermanyRejectsInvalidRequests(): void

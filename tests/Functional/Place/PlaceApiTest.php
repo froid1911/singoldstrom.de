@@ -103,6 +103,7 @@ final class PlaceApiTest extends ApiTestCase
         $meta = $this->json('/api/meta');
         static::assertSame('86830', $meta['place']['plz']);
         static::assertSame('Schwabmünchen', $meta['place']['name']);
+        static::assertSame('Bayern', $meta['place']['state']);
         static::assertIsArray($meta['assumptions']['consumption']);
         static::assertSame(48.1789, $meta['assumptions']['location']['latitude']);
     }

@@ -36,12 +36,19 @@ final readonly class PlaceResolver
         private float $defaultLatitude,
         #[Autowire('%app.city.longitude%')]
         private float $defaultLongitude,
+        #[Autowire('%app.city.state%')]
+        private string $defaultState = 'Bayern',
     ) {}
 
     public function defaultPlace(): Place
     {
         $place = $this->places->findDefault();
         if (null !== $place) {
+            if (null === $place->state || '' === $place->state) {
+                $place->rememberState($this->defaultState);
+                $this->entityManager->flush();
+            }
+
             return $place;
         }
 
@@ -51,6 +58,7 @@ final readonly class PlaceResolver
             $this->defaultLatitude,
             $this->defaultLongitude,
             $this->clock->now(),
+            state: $this->defaultState,
             municipalityKey: $this->defaultMunicipalityKey,
             postalCodes: $this->defaultPostalCodes,
             isDefault: true,

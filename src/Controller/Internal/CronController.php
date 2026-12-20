@@ -50,6 +50,7 @@ final readonly class CronController
         $status = ImportStatus::Success;
         $rowCount = 0;
         $messages = [];
+        $deferredPlaceIds = $this->runs->deferredPlaceIds();
         foreach ($this->places->all() as $place) {
             // Other places without imported units have nothing to estimate yet. Nationwide aggregate places refresh
             // lazily on visit (PlaceRefresher); the cron only completes aggregate places whose first light refresh
@@ -57,7 +58,7 @@ final readonly class CronController
             if (!$place->isDefault) {
                 $buckets = $this->buckets->findAllForPlace($place);
                 $aggregate = $this->fleet->aggregate($place);
-                if ([] === $buckets || null !== $aggregate && !$this->runs->hasDeferredRefresh($place)) {
+                if ([] === $buckets || null !== $aggregate && !isset($deferredPlaceIds[$place->id ?? 0])) {
                     continue;
                 }
             }

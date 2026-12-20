@@ -264,6 +264,7 @@ final class DashboardApiTest extends ApiTestCase
         static::assertContains('consumption', array_column($data['sources'], 'key'));
         static::assertContains('load-profiles', array_column($data['sources'], 'key'));
         static::assertSame(76_500.0, $data['assumptions']['consumption']['annualMwh']);
+        static::assertSame('Bayern', $data['place']['state']);
         static::assertSame(0.5, $data['assumptions']['consumption']['commercialBandShare']);
         static::assertSame(2022, $data['assumptions']['consumption']['dataYear']);
         static::assertSame(0.44, $data['assumptions']['consumption']['reportRenewableShare']);
