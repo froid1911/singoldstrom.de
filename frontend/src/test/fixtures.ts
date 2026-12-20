@@ -119,6 +119,27 @@ export const meta: Meta = {
       license: 'CC BY 4.0 (Open-Meteo)',
     },
     {
+      key: 'energy-charts',
+      name: 'Börsenstrompreise und Erneuerbaren-Anteil',
+      publisher: 'Bundesnetzagentur | SMARD.de und Fraunhofer ISE, über Energy-Charts',
+      url: 'https://www.energy-charts.info',
+      license: 'CC BY 4.0',
+    },
+    {
+      key: 'geonames',
+      name: 'GeoNames – Postleitzahlen Deutschland',
+      publisher: 'GeoNames',
+      url: 'https://www.geonames.org/',
+      license: 'CC BY 4.0',
+    },
+    {
+      key: 'berlin-open-data',
+      name: 'Berlin Open Data – Postleitzahlen und Bezirksgrenzen',
+      publisher: 'Amt für Statistik Berlin-Brandenburg / GDI Berlin',
+      url: 'https://daten.berlin.de',
+      license: 'CC BY 3.0 DE',
+    },
+    {
       key: 'consumption',
       name: 'Stromverbrauch (Datenstand 2022)',
       publisher: 'Interkommunaler Energienutzungsplan Lech-Wertach, bifa Umweltinstitut, 2025',
