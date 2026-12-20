@@ -19,11 +19,13 @@ use App\Repository\GenerationEstimateRepository;
 use App\Repository\ImportRunRepository;
 use App\Repository\OrientationBucketRepository;
 use App\Tests\Functional\Api\ApiTestCase;
+use App\Tests\Functional\EvShare\EvShareUpdaterTest;
 use App\Tests\Functional\Scenario\ReferenceYearBuilderTest;
 use App\Tests\Support\FakePlzGeocoder;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Override;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
 /**
  * A place without own imported units uses the nationwide per-postal-code aggregate and refreshes its irradiance
@@ -470,6 +472,25 @@ final class GermanyApiTest extends ApiTestCase
     {
         $this->berlinWorld();
         ReferenceYearBuilderTest::mockArchive(500.0);
+        EvShareUpdaterTest::mockKba([
+            new JsonMockResponse(['features' => [['attributes' => ['AGS' => '11000000', 'Gemeinde' => 'Berlin']]]]),
+            new JsonMockResponse([
+                'features' => [
+                    ['attributes' => [
+                        'AGS' => '11000000',
+                        'Gemeinde' => 'Berlin',
+                        'Berichtszeitpunkt' => '2026.10',
+                        'Pkw_Elektro_Anteil' => 7.6,
+                    ]],
+                    ['attributes' => [
+                        'AGS' => '11000000',
+                        'Gemeinde' => 'Berlin',
+                        'Berichtszeitpunkt' => '2026.07',
+                        'Pkw_Elektro_Anteil' => 7.3,
+                    ]],
+                ],
+            ]),
+        ]);
 
         $generation = $this->json('/api/generation?plz=10317');
         static::assertNotEmpty($generation);
@@ -480,11 +501,17 @@ final class GermanyApiTest extends ApiTestCase
             '/api/heat-pump?plz=10317',
             '/api/status?plz=10317',
             '/api/records?plz=10317',
-            '/api/ev-share?plz=10317',
             '/api/review?plz=10317',
         ] as $url) {
             $this->json($url);
         }
+        $evShare = $this->json('/api/ev-share?plz=10317');
+        static::assertSame('11000000', $evShare['primaryAgs']);
+        static::assertSame('Berlin', $evShare['series'][0]['name']);
+        static::assertSame(
+            [['period' => '2026-07', 'share' => 7.3], ['period' => '2026-10', 'share' => 7.6]],
+            $evShare['series'][0]['points'],
+        );
         $municipal = $this->json('/api/municipal?plz=10317');
         static::assertSame([], $municipal['units']);
 

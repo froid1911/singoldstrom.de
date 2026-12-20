@@ -9,6 +9,7 @@ use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Enum\ImportStatus;
 use App\Enum\ImportType;
+use App\Repository\EvShareRepository;
 use App\Repository\GridSignalRepository;
 use App\Repository\ImportRunRepository;
 use App\Review\ReferenceYearFiles;
@@ -24,6 +25,7 @@ final readonly class SourceStatus
     public function __construct(
         private ImportRunRepository $importRuns,
         private GridSignalRepository $gridSignals,
+        private EvShareRepository $evShareRows,
         private ReferenceYearFiles $referenceYears,
         private LocalTime $time,
         #[Autowire('%app.monitoring.max_cron_age_minutes%')]
@@ -89,15 +91,35 @@ final readonly class SourceStatus
                 $place,
             ),
             $this->prices($place),
-            $this->import(
-                'evShare',
-                'E-Auto-Anteil (Kraftfahrt-Bundesamt)',
-                ImportType::EvShare,
-                null,
-                $this->evShareMaxAgeDays * $day,
-                true,
-            ),
+            $this->evShare(),
             $this->referenceYear(),
+        ];
+    }
+
+    /**
+     * @return array{key: string, label: string, level: string, lastSuccessAt: ?string, lastRunAt: ?string, lastRunOk: ?bool, dataUntil: ?string}
+     */
+    private function evShare(): array
+    {
+        $latest = $this->importRuns->findLatest(ImportType::EvShare);
+        $success = $this->importRuns->findLatestSuccessful(ImportType::EvShare);
+        $successAt = self::at($success) ?? $this->evShareRows->latestFetchedAt();
+        $lastRunOk = null === $latest ? null : ImportStatus::Failed !== $latest->status;
+        $age = null === $successAt ? null : $this->time->now()->getTimestamp() - $successAt->getTimestamp();
+        $level = match (true) {
+            null === $successAt => 'unknown',
+            false === $lastRunOk, null === $age, $age > ($this->evShareMaxAgeDays * 86_400) => 'red',
+            default => 'green',
+        };
+
+        return [
+            'key' => 'evShare',
+            'label' => 'E-Auto-Anteil (Kraftfahrt-Bundesamt)',
+            'level' => $level,
+            'lastSuccessAt' => null === $successAt ? null : $this->time->format($successAt),
+            'lastRunAt' => null === $latest ? null : $this->time->format(self::at($latest) ?? $latest->startedAt),
+            'lastRunOk' => $lastRunOk,
+            'dataUntil' => null,
         ];
     }
 

@@ -97,6 +97,14 @@ class Place
         return $this->kind->isArea();
     }
 
+    /** Stores a dynamically resolved municipality key once; configured keys stay untouched. */
+    public function rememberMunicipalityKey(string $municipalityKey): void
+    {
+        if (null === $this->municipalityKey || '' === $this->municipalityKey) {
+            $this->municipalityKey = $municipalityKey;
+        }
+    }
+
     /**
      * Human-readable place for headings: "Schwabmünchen", or "Berlin-Lichtenberg" for districts of a city.
      */

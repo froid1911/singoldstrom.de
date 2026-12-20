@@ -13,8 +13,10 @@ use App\Place\PlaceResolver;
 use App\Place\PlzGeocoder;
 use App\Repository\PlaceRepository;
 use App\Tests\Functional\Api\ApiTestCase;
+use App\Tests\Functional\EvShare\EvShareUpdaterTest;
 use App\Tests\Support\FakePlzGeocoder;
 use Override;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
 /**
  * Postal code lookup and place-scoped API requests: default place stays Schwabmünchen, other places get their own
@@ -168,6 +170,7 @@ final class PlaceApiTest extends ApiTestCase
     public function testUnknownPlaceShowsEmptyOwnDataWithoutConsumptionEstimate(): void
     {
         $this->berlinWorld();
+        EvShareUpdaterTest::mockKba([new JsonMockResponse(['features' => []])]);
 
         $summary = $this->json('/api/summary?plz=10317');
         static::assertSame(0.0, $summary['pv']['installedKwp']);
@@ -187,7 +190,7 @@ final class PlaceApiTest extends ApiTestCase
         static::assertContains('mastr', $sourceKeys);
         static::assertContains('geonames', $sourceKeys);
 
-        // No reference year and no electric car share for a place without AGS
+        // No reference year and no electric car share when KBA has no municipality for the point
         static::assertSame(['years' => []], $this->json('/api/review?plz=10317'));
         $scenario = $this->json('/api/scenario?plz=10317', 503);
         static::assertArrayHasKey('error', $scenario);

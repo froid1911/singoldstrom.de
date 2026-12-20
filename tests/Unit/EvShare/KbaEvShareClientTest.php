@@ -41,6 +41,39 @@ final class KbaEvShareClientTest extends TestCase
         );
     }
 
+    public function testResolvesMunicipalityByPoint(): void
+    {
+        $url = '';
+        $http = new MockHttpClient(static function (string $_method, string $requested) use (&$url): JsonMockResponse {
+            $url = urldecode($requested);
+
+            return new JsonMockResponse([
+                'features' => [['attributes' => ['AGS' => '11000000', 'Gemeinde' => 'Berlin']]],
+            ]);
+        });
+
+        $resolved = new KbaEvShareClient($http, 'https://example.test/query')->resolve(52.4979, 13.4907);
+
+        static::assertSame(['ags' => '11000000', 'municipality' => 'Berlin'], $resolved);
+        static::assertStringContainsString('geometry=13.490700,52.497900', $url);
+        static::assertStringContainsString('geometryType=esriGeometryPoint', $url);
+        static::assertStringContainsString('inSR=4326', $url);
+        static::assertStringContainsString('resultRecordCount=1', $url);
+    }
+
+    public function testResolveReturnsNullWithoutFeature(): void
+    {
+        $http = new MockHttpClient(new JsonMockResponse(['features' => []]));
+
+        static::assertNull(new KbaEvShareClient($http, 'https://example.test/query')->resolve(52.4979, 13.4907));
+    }
+
+    public function testResolveRejectsInvalidCoordinates(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new KbaEvShareClient(new MockHttpClient(), 'https://example.test/query')->resolve(91.0, 13.0);
+    }
+
     public function testErrorObjectWithHttp200Throws(): void
     {
         $http = new MockHttpClient(new JsonMockResponse(['error' => ['code' => 400, 'message' => 'Invalid query']]));

@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Tests\Functional\EvShare;
 
 use App\Entity\EvShare;
+use App\Entity\Place;
 use App\Enum\ImportStatus;
+use App\Enum\PlaceKind;
 use App\EvShare\EvShareUpdater;
 use App\EvShare\KbaEvShareClient;
 use App\Repository\EvShareRepository;
 use App\Repository\ImportRunRepository;
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -140,18 +144,69 @@ final class EvShareUpdaterTest extends KernelTestCase
         static::assertCount(3, self::rows());
     }
 
+    public function testLazyFetchResolvesMunicipalityByPointAndCachesRows(): void
+    {
+        static::bootKernel();
+        self::mockKba([
+            new JsonMockResponse(['features' => [['attributes' => ['AGS' => '11000000', 'Gemeinde' => 'Berlin']]]]),
+            new JsonMockResponse([
+                'features' => [
+                    ['attributes' => [
+                        'AGS' => '11000000',
+                        'Gemeinde' => 'Berlin',
+                        'Berichtszeitpunkt' => '2026.10',
+                        'Pkw_Elektro_Anteil' => 7.6,
+                    ]],
+                    ['attributes' => [
+                        'AGS' => '11000000',
+                        'Gemeinde' => 'Berlin',
+                        'Berichtszeitpunkt' => '2026.07',
+                        'Pkw_Elektro_Anteil' => 7.3,
+                    ]],
+                ],
+            ]),
+        ]);
+        $em = self::service(EntityManagerInterface::class);
+        $place = new Place(
+            '10317',
+            'Berlin',
+            52.4979,
+            13.4907,
+            new DateTimeImmutable('2026-12-17 11:00 UTC'),
+            district: 'Lichtenberg',
+            state: 'Berlin',
+            kind: PlaceKind::Plz,
+        );
+        $em->persist($place);
+        $em->flush();
+
+        self::updater()->ensureForPlace($place);
+        self::updater()->ensureForPlace($place);
+
+        static::assertSame('11000000', $place->municipalityKey);
+        $rows = self::rows();
+        static::assertCount(2, $rows);
+        static::assertSame('Berlin', $rows[0]->municipality);
+        static::assertSame(7.3, $rows[0]->sharePercent);
+    }
+
     public function testInvalidConfiguredAgsFailsTheRun(): void
     {
         static::bootKernel();
-        static::getContainer()->set(EvShareUpdater::class, new EvShareUpdater(
-            self::kbaClient(),
-            self::service(EvShareRepository::class),
-            self::service(ImportRunRepository::class),
-            self::service(EntityManagerInterface::class),
-            self::service(EventDispatcherInterface::class),
-            self::service(ClockInterface::class),
-            [['ags' => '9772200', 'name' => 'Schwabmünchen']],
-        ));
+        static::getContainer()->set(
+            EvShareUpdater::class,
+            new EvShareUpdater(
+                self::kbaClient(),
+                self::service(EvShareRepository::class),
+                self::service(ImportRunRepository::class),
+                self::service(EntityManagerInterface::class),
+                self::service(EventDispatcherInterface::class),
+                self::service(ClockInterface::class),
+                new NullLogger(),
+                [['ags' => '9772200', 'name' => 'Schwabmünchen']],
+                120,
+            ),
+        );
 
         $run = self::updater()->update();
 

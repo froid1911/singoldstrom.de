@@ -6,6 +6,7 @@ namespace App\Api;
 
 use App\Entity\Place;
 use App\Enum\ImportType;
+use App\EvShare\EvShareUpdater;
 use App\Repository\EvShareRepository;
 use App\Repository\ImportRunRepository;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -21,6 +22,7 @@ final readonly class EvShareProvider
     public function __construct(
         private EvShareRepository $rows,
         private ImportRunRepository $importRuns,
+        private EvShareUpdater $updater,
         #[Autowire('%app.ev_share.municipalities%')]
         private array $municipalities,
     ) {}
@@ -30,12 +32,15 @@ final readonly class EvShareProvider
      */
     public function evShare(Place $place): array
     {
+        $this->updater->ensureForPlace($place);
         $points = [];
+        $names = [];
         foreach ($this->rows->findAllOrdered() as $row) {
             $points[$row->ags][] = ['period' => $row->period->format('Y-m'), 'share' => $row->sharePercent];
+            $names[$row->ags] = $row->municipality;
         }
         $run = $this->importRuns->findLatestSuccessful(ImportType::EvShare);
-        $fetchedAt = $run?->finishedAt ?? $run?->startedAt;
+        $fetchedAt = $run?->finishedAt ?? $run?->startedAt ?? $this->rows->latestFetchedAt();
 
         [$series, $primaryAgs] = match (true) {
             $place->isDefault => [
@@ -49,7 +54,7 @@ final readonly class EvShareProvider
             null !== $place->municipalityKey => [
                 [[
                     'ags' => $place->municipalityKey,
-                    'name' => $place->name,
+                    'name' => $names[$place->municipalityKey] ?? $place->name,
                     'points' => $points[$place->municipalityKey] ?? [],
                 ]],
                 $place->municipalityKey,
