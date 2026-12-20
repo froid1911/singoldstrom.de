@@ -51,12 +51,19 @@ mastr-extract: ## Echten MaStR-Export laden (mehrere GB, nach var/mastr) und auf
 mastr-import: ## Gefilterte MaStR-Daten (var/mastr/mastr-schwabmuenchen.json) in die Dev-DB importieren
 	$(PHP) bin/console app:mastr:import var/mastr/mastr-schwabmuenchen.json --force
 
+mastr-aggregate: ## Bundesweite MaStR-Aggregate je PLZ erzeugen (var/mastr/mastr-germany.ndjson, braucht den Export)
+	$(PHP) php -d memory_limit=2G bin/console app:mastr:aggregate var/mastr --download --output var/mastr/mastr-germany.ndjson
+
 charging-extract: ## Echtes Ladesäulenregister laden und auf den Umkreis filtern (nach var/charging)
 	mkdir -p var/charging
 	$(PHP) bin/console app:charging:extract var/charging/ladesaeulenregister.csv --download --output var/charging/charging-schwabmuenchen.json
 
 charging-import: ## Gefilterte Ladesäulen in die Dev-DB importieren
 	$(PHP) bin/console app:charging:import var/charging/charging-schwabmuenchen.json
+
+charging-germany: ## Alle öffentlichen Ladesäulen Deutschlands exportieren (var/charging/charging-germany.ndjson)
+	mkdir -p var/charging
+	$(PHP) bin/console app:charging:extract var/charging/ladesaeulenregister.csv --download --all --output var/charging/charging-germany.ndjson
 
 fixtures: ## Dev-Datenbank füllen: echte Daten aus var/ (falls vorhanden) oder tests/Fixtures, dazu synthetische Einstrahlung
 	$(PHP) bin/console doctrine:fixtures:load -n

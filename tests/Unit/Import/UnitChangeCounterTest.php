@@ -10,6 +10,7 @@ use App\Import\UnitChangeCounter;
 use App\Import\UnitChanges;
 use App\Mastr\PvUnitRecord;
 use App\Mastr\StorageUnitRecord;
+use App\Tests\Support\TestPlace;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
@@ -40,6 +41,7 @@ final class UnitChangeCounterTest extends TestCase
         return PvUnit::fromRecord(
             self::pvRecord($number, $kwp, $status, $location),
             new DateTimeImmutable(self::COMPARED_TO),
+            TestPlace::default(),
         );
     }
 
@@ -53,6 +55,7 @@ final class UnitChangeCounterTest extends TestCase
         return StorageUnit::fromRecord(
             self::storageRecord($number, $kwh, $status),
             new DateTimeImmutable(self::COMPARED_TO),
+            TestPlace::default(),
         );
     }
 

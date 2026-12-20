@@ -7,6 +7,7 @@ namespace App\Import;
 use App\Charging\ChargingStationRecord;
 use App\Entity\ChargingStation;
 use App\Entity\ImportRun;
+use App\Entity\Place;
 use App\Enum\ImportType;
 use App\Mastr\InvalidRecordException;
 use App\Repository\ChargingStationRepository;
@@ -32,21 +33,23 @@ final readonly class ChargingImporter
     /**
      * @param array<array-key, mixed> $payload
      */
-    public function import(array $payload): ImportRun
+    public function import(array $payload, Place $place): ImportRun
     {
-        $run = new ImportRun(ImportType::Charging, $this->clock->now());
+        $run = new ImportRun(ImportType::Charging, $this->clock->now(), $place);
         $this->importRuns->save($run);
 
         try {
+            PayloadPlace::assert($payload, $place);
             $records = $this->parse($payload);
             $now = $this->clock->now();
-            $this->entityManager->wrapInTransaction(function () use ($records, $now): void {
+            $this->entityManager->wrapInTransaction(function () use ($records, $now, $place): void {
                 $this->synchronizer->sync(
-                    $this->stations->findAllIndexedById(),
+                    $this->stations->findAllIndexedById($place),
                     $records,
                     static fn(ChargingStationRecord $record): ChargingStation => ChargingStation::fromRecord(
                         $record,
                         $now,
+                        $place,
                     ),
                     static function (ChargingStation $station, ChargingStationRecord $record) use ($now): void {
                         $station->apply($record, $now);

@@ -6,6 +6,7 @@ namespace App\Import;
 
 use App\Entity\HydroUnit;
 use App\Entity\ImportRun;
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Entity\StorageUnit;
 use App\Enum\ImportStatus;
@@ -47,24 +48,25 @@ final readonly class MastrImporter
     /**
      * @param array<array-key, mixed> $payload
      */
-    public function import(array $payload, bool $skipPlausibilityCheck = false): ImportRun
+    public function import(array $payload, Place $place, bool $skipPlausibilityCheck = false): ImportRun
     {
-        $run = new ImportRun(ImportType::Mastr, $this->clock->now());
+        $run = new ImportRun(ImportType::Mastr, $this->clock->now(), $place);
         $this->importRuns->save($run);
 
         try {
+            PayloadPlace::assert($payload, $place);
             [$pvRecords, $storageRecords] = $this->parse($payload);
             $hydroRecords = $this->parseHydro($payload);
             $newKwp = array_sum(array_map(static fn(PvUnitRecord $record): float => $record->status->counts()
                 ? $record->grossKwp
                 : 0.0, $pvRecords));
-            $previous = $this->importRuns->findLatestSuccessful(ImportType::Mastr);
+            $previous = $this->importRuns->findLatestSuccessful(ImportType::Mastr, $place);
             if (!$skipPlausibilityCheck) {
-                $this->checkPlausibility($previous, $newKwp);
+                $this->checkPlausibility($previous, $newKwp, $place);
             }
 
-            $changes = $this->store($pvRecords, $storageRecords, $previous);
-            $this->storeHydro($hydroRecords);
+            $changes = $this->store($pvRecords, $storageRecords, $previous, $place);
+            $this->storeHydro($hydroRecords, $place);
 
             $run->succeed(
                 count($pvRecords) + count($storageRecords) + count($hydroRecords ?? []),
@@ -144,17 +146,17 @@ final readonly class MastrImporter
     /**
      * @param list<HydroUnitRecord>|null $records
      */
-    private function storeHydro(?array $records): void
+    private function storeHydro(?array $records, Place $place): void
     {
         if (null === $records) {
             return;
         }
         $now = $this->clock->now();
-        $this->entityManager->wrapInTransaction(function () use ($records, $now): void {
+        $this->entityManager->wrapInTransaction(function () use ($records, $now, $place): void {
             $this->synchronizer->sync(
-                $this->hydroUnits->findAllIndexedByNumber(),
+                $this->hydroUnits->findAllIndexedByNumber($place),
                 array_column(array_map(static fn(HydroUnitRecord $r): array => [$r->mastrNumber, $r], $records), 1, 0),
-                static fn(HydroUnitRecord $record): HydroUnit => HydroUnit::fromRecord($record, $now),
+                static fn(HydroUnitRecord $record): HydroUnit => HydroUnit::fromRecord($record, $now, $place),
                 static function (HydroUnit $unit, HydroUnitRecord $record) use ($now): void {
                     $unit->apply($record, $now);
                 },
@@ -162,9 +164,9 @@ final readonly class MastrImporter
         });
     }
 
-    private function checkPlausibility(?ImportRun $lastSuccess, float $newKwp): void
+    private function checkPlausibility(?ImportRun $lastSuccess, float $newKwp, Place $place): void
     {
-        $currentKwp = $this->pvUnits->sumOperatingKwp();
+        $currentKwp = $this->pvUnits->sumOperatingKwp($place);
         if (null === $lastSuccess || $currentKwp <= 0.0) {
             return;
         }
@@ -185,7 +187,7 @@ final readonly class MastrImporter
      * @param list<PvUnitRecord> $pvRecords
      * @param list<StorageUnitRecord> $storageRecords
      */
-    private function store(array $pvRecords, array $storageRecords, ?ImportRun $previous): ?UnitChanges
+    private function store(array $pvRecords, array $storageRecords, ?ImportRun $previous, Place $place): ?UnitChanges
     {
         $now = $this->clock->now();
 
@@ -194,14 +196,15 @@ final readonly class MastrImporter
             $storageRecords,
             $previous,
             $now,
+            $place,
         ): ?UnitChanges {
-            $pvBefore = $this->pvUnits->findAllIndexedByNumber();
+            $pvBefore = $this->pvUnits->findAllIndexedByNumber($place);
             $pvAfter = array_column(
                 array_map(static fn(PvUnitRecord $r): array => [$r->mastrNumber, $r], $pvRecords),
                 1,
                 0,
             );
-            $storageBefore = $this->storageUnits->findAllIndexedByNumber();
+            $storageBefore = $this->storageUnits->findAllIndexedByNumber($place);
             $storageAfter = array_column(
                 array_map(static fn(StorageUnitRecord $r): array => [$r->mastrNumber, $r], $storageRecords),
                 1,
@@ -216,7 +219,7 @@ final readonly class MastrImporter
             $this->synchronizer->sync(
                 $pvBefore,
                 $pvAfter,
-                static fn(PvUnitRecord $record): PvUnit => PvUnit::fromRecord($record, $now),
+                static fn(PvUnitRecord $record): PvUnit => PvUnit::fromRecord($record, $now, $place),
                 static function (PvUnit $unit, PvUnitRecord $record) use ($now): void {
                     $unit->apply($record, $now);
                 },
@@ -224,7 +227,7 @@ final readonly class MastrImporter
             $this->synchronizer->sync(
                 $storageBefore,
                 $storageAfter,
-                static fn(StorageUnitRecord $record): StorageUnit => StorageUnit::fromRecord($record, $now),
+                static fn(StorageUnitRecord $record): StorageUnit => StorageUnit::fromRecord($record, $now, $place),
                 static function (StorageUnit $unit, StorageUnitRecord $record) use ($now): void {
                     $unit->apply($record, $now);
                 },

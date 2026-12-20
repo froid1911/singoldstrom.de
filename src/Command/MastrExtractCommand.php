@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Mastr\DownloadProgress;
+use App\Mastr\ExtractionScope;
 use App\Mastr\MastrDownloader;
 use App\Mastr\MastrExtractor;
-use App\Mastr\MunicipalityFilter;
+use App\Place\PlaceConfig;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -25,7 +26,7 @@ final readonly class MastrExtractCommand
         private MastrExtractor $extractor,
         private MastrDownloader $downloader,
         private ClockInterface $clock,
-        private MunicipalityFilter $filter,
+        private PlaceConfig $places,
     ) {}
 
     public function __invoke(
@@ -38,7 +39,19 @@ final readonly class MastrExtractCommand
         string $output = 'mastr-schwabmuenchen.json',
         #[Option(description: 'Download the current full export into the directory first (kept for reruns)')]
         bool $download = false,
+        #[Option(description: 'Places file from GET /api/internal/places (default: app.city.*)')]
+        string $placesFile = '',
+        #[Option(description: 'PLZ from the places file to extract (default: the first entry)')]
+        string $plz = '',
     ): int {
+        try {
+            $definition = $this->places->load($placesFile, $plz);
+        } catch (\RuntimeException $exception) {
+            $io->error($exception->getMessage());
+
+            return Command::FAILURE;
+        }
+        $scope = ExtractionScope::fromDefinition($definition);
         $label = basename($source);
         if ($download) {
             $url = $this->downloader->locateExportUrl();
@@ -62,9 +75,9 @@ final readonly class MastrExtractCommand
             return Command::FAILURE;
         }
 
-        $result = $this->extractor->extract($source);
+        $result = $this->extractor->extract($source, $scope);
         if ([] === $result->pvUnits) {
-            $io->error('No solar units found for the municipality. Check app.city.municipality_key.');
+            $io->error('No solar units found for the place. Check the municipality key / postal codes.');
 
             return Command::FAILURE;
         }
@@ -72,8 +85,10 @@ final readonly class MastrExtractCommand
         $payload = $result->toArray([
             'generatedAt' => $this->clock->now()->format(DATE_ATOM),
             'source' => $label,
-            'municipalityKey' => $this->filter->municipalityKey,
-            'postalCodes' => $this->filter->postalCodes,
+            'plz' => $definition->plz,
+            'name' => $definition->name,
+            'municipalityKey' => $definition->municipalityKey,
+            'postalCodes' => $definition->postalCodes,
         ]);
         file_put_contents($output, json_encode(
             $payload,

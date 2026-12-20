@@ -1,6 +1,7 @@
 name: Import Ladesäulen
 
-# Wöchentlich: Ladesäulenregister laden, auf den Umkreis um Schwabmünchen filtern, an die Produktion senden.
+# Wöchentlich: Ladesäulenregister laden, alle öffentlichen Ladestationen Deutschlands exportieren und in Blöcken an
+# die Produktion senden. Die App filtert je Ort selbst nach Umkreis um den Ortsmittelpunkt.
 on:
   schedule:
     - cron: '0 3 * * 0' # Sonntag 03:00 UTC
@@ -36,19 +37,31 @@ jobs:
 
       - run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
-      - name: Register laden und filtern
-        run: php bin/console app:charging:extract ladesaeulenregister.csv --download --output charging-schwabmuenchen.json
+      - name: Register laden und bundesweit exportieren
+        run: php bin/console app:charging:extract ladesaeulenregister.csv --download --all --output charging-germany.ndjson
 
       - uses: actions/upload-artifact@v7
         with:
-          name: charging-schwabmuenchen
-          path: charging-schwabmuenchen.json
+          name: charging-germany
+          path: charging-germany.ndjson
           retention-days: 30
 
-      - name: An die Produktion senden
+      - name: An die Produktion senden (in Blöcken, gzip)
         run: |
-          curl --fail-with-body -sS -X POST \
-            -H "Authorization: Bearer ${{ secrets.IMPORT_TOKEN }}" \
-            -H "Content-Type: application/json" \
-            --data-binary @charging-schwabmuenchen.json \
-            "${APP_URL}/api/internal/import/charging"
+          tail -n +2 charging-germany.ndjson > stations.ndjson
+          total=$(wc -l < stations.ndjson)
+          split -l 15000 -d --additional-suffix=.ndjson stations.ndjson station-chunk-
+          chunks=$(ls station-chunk-*.ndjson | wc -l)
+          chunk=0
+          for file in station-chunk-*.ndjson; do
+            jq -s --argjson chunk "$chunk" --argjson chunks "$chunks" --argjson total "$total" \
+              '{meta: {chunk: $chunk, chunks: $chunks, total: $total}, stations: .}' "$file" \
+              | gzip -c > "${file}.json.gz"
+            curl --fail-with-body -sS -X POST \
+              -H "Authorization: Bearer ${{ secrets.IMPORT_TOKEN }}" \
+              -H "Content-Type: application/json" \
+              -H "Content-Encoding: gzip" \
+              --data-binary @"${file}.json.gz" \
+              "${APP_URL}/api/internal/import/charging-germany"
+            chunk=$((chunk + 1))
+          done

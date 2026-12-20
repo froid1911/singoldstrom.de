@@ -12,16 +12,20 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class HydroExtractor
 {
     public function __construct(
-        private MunicipalityFilter $filter,
         #[Autowire('%app.mastr.min_kwp_for_coordinates%')]
         private float $minKwForCoordinates,
     ) {}
 
-    public function extract(string $directory, CatalogMapper $mapper, ExtractResult $result): void
-    {
+    public function extract(
+        string $directory,
+        CatalogMapper $mapper,
+        ExtractResult $result,
+        ExtractionScope $scope,
+    ): void {
+        $filter = $scope->filter;
         foreach (XmlElementStream::files($directory, 'EinheitenWasser') as $file) {
-            foreach (XmlElementStream::read($file, 'EinheitWasser', $this->filter->mightMatch(...)) as $fields) {
-                if (!array_key_exists('EinheitMastrNummer', $fields) || !$this->filter->matches($fields)) {
+            foreach (XmlElementStream::read($file, 'EinheitWasser', $filter->mightMatch(...)) as $fields) {
+                if (!array_key_exists('EinheitMastrNummer', $fields) || !$filter->matches($fields)) {
                     continue;
                 }
                 $grossKw = XmlElementStream::float($fields, 'Bruttoleistung') ?? 0.0;

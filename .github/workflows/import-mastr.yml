@@ -1,13 +1,14 @@
 name: Import MaStR
 
-# Wöchentlich: Gesamtdatenexport laden, auf Schwabmünchen filtern, gefilterte JSON an die Produktion schicken.
+# Wöchentlich: Gesamtdatenexport laden, bundesweit je PLZ aggregieren und die Detaildaten für den Standardort
+# (Schwabmünchen) filtern; beides an die Produktion schicken.
 on:
   schedule:
     - cron: '0 2 * * 0' # Sonntag 02:00 UTC
   workflow_dispatch:
     inputs:
       force:
-        description: 'Plausibilitätscheck überspringen (bewusster Sprung, z. B. neuer Solarpark)'
+        description: 'Plausibilitätscheck für Schwabmünchen überspringen (bewusster Sprung, z. B. neuer Solarpark)'
         type: boolean
         default: false
 
@@ -21,7 +22,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     environment: production
     env:
       APP_ENV: prod
@@ -47,19 +48,41 @@ jobs:
       - name: Arbeitsverzeichnis
         run: sudo mkdir -p "$WORK_DIR" && sudo chown "$USER" "$WORK_DIR" && df -h /mnt
 
-      - name: Export laden und filtern
-        run: php -d memory_limit=1G bin/console app:mastr:extract "$WORK_DIR" --download --output mastr-schwabmuenchen.json
+      # Ein Download, zwei Auswertungen: zuerst die bundesweiten PLZ-Aggregate (ein Scan über den Export),
+      # danach der Detail-Extrakt nur für den Standardort.
+      - name: Export laden, bundesweit aggregieren und für Schwabmünchen filtern
+        run: |
+          php -d memory_limit=2G bin/console app:mastr:aggregate "$WORK_DIR" --download --output mastr-germany.ndjson
+          php -d memory_limit=1G bin/console app:mastr:extract "$WORK_DIR" --download --output mastr-schwabmuenchen.json
 
       - uses: actions/upload-artifact@v7
         with:
-          name: mastr-schwabmuenchen
-          path: mastr-schwabmuenchen.json
+          name: mastr-import
+          path: |
+            mastr-germany.ndjson
+            mastr-schwabmuenchen.json
           retention-days: 30
 
       - name: An die Produktion senden
         env:
           FORCE: ${{ inputs.force && '?force=1' || '' }}
         run: |
+          # Bundesweite Aggregate (alle Postleitzahlen) in Blöcken, gzip-komprimiert
+          split -l 2000 -d --additional-suffix=.ndjson mastr-germany.ndjson mastr-chunk-
+          total=$(wc -l < mastr-germany.ndjson)
+          chunks=$(ls mastr-chunk-*.ndjson | wc -l)
+          chunk=0
+          for file in mastr-chunk-*.ndjson; do
+            gzip -c "$file" > "${file}.gz"
+            curl --fail-with-body -sS -X POST \
+              -H "Authorization: Bearer ${{ secrets.IMPORT_TOKEN }}" \
+              -H "Content-Type: application/x-ndjson" \
+              -H "Content-Encoding: gzip" \
+              --data-binary @"${file}.gz" \
+              "${APP_URL}/api/internal/import/mastr-germany?chunk=${chunk}&chunks=${chunks}&total=${total}"
+            chunk=$((chunk + 1))
+          done
+          # Detaildaten des Standardorts (Anlagenkarte, kommunale Anlagen, Anlagenänderungen)
           curl --fail-with-body -sS -X POST \
             -H "Authorization: Bearer ${{ secrets.IMPORT_TOKEN }}" \
             -H "Content-Type: application/json" \

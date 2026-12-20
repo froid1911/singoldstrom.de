@@ -103,8 +103,11 @@ final class ChargingRegisterParserTest extends TestCase
 
     public function testExtractorKeepsStationsWithinRadius(): void
     {
-        $result = new ChargingExtractor(new ChargingRegisterParser(), 48.1789, 10.7578, 5.0)->extract(self::FIXTURES
-        . '/ladesaeulenregister.csv');
+        $result = new ChargingExtractor(new ChargingRegisterParser(), 5.0)->extract(
+            self::FIXTURES . '/ladesaeulenregister.csv',
+            48.1789,
+            10.7578,
+        );
 
         static::assertSame(5, $result['scanned']);
         static::assertCount(4, $result['stations']);

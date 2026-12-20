@@ -7,6 +7,7 @@ namespace App\Command;
 use App\Charging\ChargingDownloader;
 use App\Charging\ChargingExtractor;
 use App\Charging\ChargingStationRecord;
+use App\Place\PlaceConfig;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -24,6 +25,7 @@ final readonly class ChargingExtractCommand
         private ChargingExtractor $extractor,
         private ChargingDownloader $downloader,
         private ClockInterface $clock,
+        private PlaceConfig $places,
     ) {}
 
     public function __invoke(
@@ -34,7 +36,23 @@ final readonly class ChargingExtractCommand
         string $output = 'charging-schwabmuenchen.json',
         #[Option(description: 'Download the current CSV first')]
         bool $download = false,
+        #[Option(description: 'Places file from GET /api/internal/places (default: app.city.*)')]
+        string $placesFile = '',
+        #[Option(description: 'PLZ from the places file to extract (default: the first entry)')]
+        string $plz = '',
+        #[Option(description: 'Export all stations of Germany instead of the radius around one place')]
+        bool $all = false,
     ): int {
+        $definition = null;
+        if (!$all) {
+            try {
+                $definition = $this->places->load($placesFile, $plz);
+            } catch (\RuntimeException $exception) {
+                $io->error($exception->getMessage());
+
+                return Command::FAILURE;
+            }
+        }
         $label = basename($source);
         if ($download) {
             $url = $this->downloader->locateCsvUrl();
@@ -48,29 +66,49 @@ final readonly class ChargingExtractCommand
             return Command::FAILURE;
         }
 
-        $result = $this->extractor->extract($source);
+        $result = $all
+            ? $this->extractor->extractAll($source)
+            : $this->extractor->extract($source, $definition->latitude, $definition->longitude);
         if ([] === $result['stations']) {
-            $io->error('No charging stations found in the area.');
+            $io->error('No charging stations found.');
 
             return Command::FAILURE;
         }
 
-        $payload = [
-            'meta' => [
-                'generatedAt' => $this->clock->now()->format(DATE_ATOM),
-                'source' => $label,
-                'radiusKm' => $this->extractor->radiusKm,
-                'scanned' => $result['scanned'],
-            ],
-            'stations' => array_map(
-                static fn(ChargingStationRecord $record): array => $record->toArray(),
-                $result['stations'],
-            ),
+        $flags = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION;
+        $meta = [
+            'generatedAt' => $this->clock->now()->format(DATE_ATOM),
+            'source' => $label,
+            'national' => $all,
+            'plz' => $definition?->plz,
+            'radiusKm' => $this->extractor->radiusKm,
+            'scanned' => $result['scanned'],
         ];
-        file_put_contents($output, json_encode(
-            $payload,
-            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION,
-        ));
+        if ($all) {
+            // NDJSON: a meta line followed by one station per line, so large nationwide files can be streamed/split
+            $handle = fopen($output, 'wb');
+            if (false === $handle) {
+                $io->error(sprintf('Cannot write %s', $output));
+
+                return Command::FAILURE;
+            }
+            try {
+                fwrite($handle, json_encode(['meta' => $meta], $flags) . "\n");
+                foreach ($result['stations'] as $record) {
+                    fwrite($handle, json_encode($record->toArray(), $flags) . "\n");
+                }
+            } finally {
+                fclose($handle);
+            }
+        } else {
+            file_put_contents($output, json_encode([
+                'meta' => $meta,
+                'stations' => array_map(
+                    static fn(ChargingStationRecord $record): array => $record->toArray(),
+                    $result['stations'],
+                ),
+            ], $flags));
+        }
 
         $points = array_sum(array_map(
             static fn(ChargingStationRecord $record): int => $record->chargePointCount,

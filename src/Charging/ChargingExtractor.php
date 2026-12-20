@@ -13,27 +13,38 @@ final readonly class ChargingExtractor
 {
     public function __construct(
         private ChargingRegisterParser $parser,
-        #[Autowire('%app.city.latitude%')]
-        private float $latitude,
-        #[Autowire('%app.city.longitude%')]
-        private float $longitude,
         #[Autowire('%app.charging.radius_km%')]
         public float $radiusKm,
     ) {}
 
     /**
+     * All stations of the register (nationwide import), no radius filter.
+     *
      * @return array{stations: list<ChargingStationRecord>, scanned: int}
      */
-    public function extract(string $file): array
+    public function extractAll(string $file): array
+    {
+        /** @var array<string, ChargingStationRecord> $stations the register has duplicate rows for some stations */
+        $stations = [];
+        $scanned = 0;
+        foreach ($this->parser->parse($file) as $record) {
+            $scanned++;
+            $stations[$record->externalId] = $record;
+        }
+
+        return ['stations' => array_values($stations), 'scanned' => $scanned];
+    }
+
+    /**
+     * @return array{stations: list<ChargingStationRecord>, scanned: int}
+     */
+    public function extract(string $file, float $latitude, float $longitude): array
     {
         $stations = [];
         $scanned = 0;
         foreach ($this->parser->parse($file) as $record) {
             $scanned++;
-            if (
-                GeoDistance::km($this->latitude, $this->longitude, $record->latitude, $record->longitude)
-                <= $this->radiusKm
-            ) {
+            if (GeoDistance::km($latitude, $longitude, $record->latitude, $record->longitude) <= $this->radiusKm) {
                 $stations[] = $record;
             }
         }
