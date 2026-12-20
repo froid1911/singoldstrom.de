@@ -2,10 +2,12 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import type { BuildoutYear } from '../../api/types';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { formatNumber } from '../../lib/format';
+import { usePlace } from '../../place/PlaceContext';
 import { ChartTable } from '../dashboard/ChartTable';
 
 /** Öffentliche Ladepunkte insgesamt je Jahr (Ladesäulenregister), als Gegenstück zum E-Auto-Anteil */
 export function ChargePointsCard({ years, fromYear = 2015 }: { years: BuildoutYear[]; fromYear?: number }) {
+  const { place } = usePlace();
   const colors = useThemeColors();
   const visible = years.filter((year) => year.year >= fromYear);
   const last = visible[visible.length - 1];
@@ -16,8 +18,8 @@ export function ChargePointsCard({ years, fromYear = 2015 }: { years: BuildoutYe
         Ladepunkte im Zeitverlauf
       </h2>
       <p className="mt-2">
-        {formatNumber(last?.cumulativeChargePoints ?? 0)} öffentliche Ladepunkte im Umkreis, {formatNumber(last?.cumulativeChargingKw ?? 0)} kW
-        Ladeleistung.
+        {formatNumber(last?.cumulativeChargePoints ?? 0)} öffentliche Ladepunkte {place?.kind === 'area' ? 'im Gebiet' : 'im Umkreis'},{' '}
+        {formatNumber(last?.cumulativeChargingKw ?? 0)} kW Ladeleistung.
       </p>
       <div role="img" aria-label={`Öffentliche Ladepunkte insgesamt seit ${fromYear}`} className="mt-4 h-64 w-full">
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 560, height: 256 }}>

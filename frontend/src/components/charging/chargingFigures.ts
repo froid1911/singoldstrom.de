@@ -8,6 +8,13 @@ export interface ChargingFigures {
 
 /** Kennzahlen aus dem Ladesäulenregister (Standorte im Umkreis, Ladepunkte, davon Schnelllader) */
 export function chargingFigures(stations: ChargingStations): ChargingFigures {
+  if (stations.summary) {
+    return {
+      stations: stations.summary.stationCount,
+      chargePoints: stations.summary.chargePointCount,
+      fastChargePoints: stations.summary.fastChargePointCount,
+    };
+  }
   return stations.features.reduce<ChargingFigures>(
     (sum, station) => ({
       stations: sum.stations + 1,

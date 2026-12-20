@@ -6,6 +6,7 @@ import { KpiRow } from '../components/dashboard/KpiRow';
 import { Placeholder } from '../components/dashboard/Placeholder';
 import { useApi } from '../hooks/useApi';
 import { formatNumber, formatPercent } from '../lib/format';
+import { usePlace } from '../place/PlaceContext';
 
 // Recharts erst nachladen, damit Kennzahlen und Liste sofort stehen
 const EvShareCard = lazy(() => import('../components/charging/EvShareCard').then((module) => ({ default: module.EvShareCard })));
@@ -15,18 +16,24 @@ const ChargePointsCard = lazy(() =>
 
 /** Eigene Seite für die öffentlichen Ladesäulen im Umkreis (ohne Live-Belegung) */
 export function ChargingPage() {
+  const { place, placeName } = usePlace();
+  const inArea = place?.kind === 'area';
   const stations = useApi<ChargingStations>('/api/charging-stations');
   const figures = stations.status === 'ok' ? chargingFigures(stations.data) : null;
   const evShare = useApi<EvShare>('/api/ev-share');
   const buildout = useApi<Buildout>('/api/buildout');
+  const evShareData =
+    evShare.status === 'ok' && evShare.data.primaryAgs !== null && evShare.data.series.length > 0 ? evShare.data : null;
 
   return (
     <>
       <div className="bg-hero pb-20 pt-6 text-white">
         <div className="container-page">
-          <h1 className="font-display text-4xl font-semibold sm:text-5xl">Ladesäulen in Schwabmünchen</h1>
+          <h1 className="font-display text-4xl font-semibold sm:text-5xl">Ladesäulen in {placeName}</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Alle öffentlichen Ladepunkte im Umkreis von 5 km um die Stadtmitte, laut Ladesäulenregister der Bundesnetzagentur.
+            {inArea
+              ? 'Alle öffentlichen Ladepunkte im gewählten Gebiet, laut Ladesäulenregister der Bundesnetzagentur.'
+              : 'Alle öffentlichen Ladepunkte im Umkreis von 5 km um die Stadtmitte, laut Ladesäulenregister der Bundesnetzagentur.'}
           </p>
         </div>
       </div>
@@ -34,7 +41,11 @@ export function ChargingPage() {
       {figures ? (
         <KpiRow
           kpis={[
-            { label: 'Standorte', value: formatNumber(figures.stations), delta: 'im Umkreis von 5 km' },
+            {
+              label: 'Standorte',
+              value: formatNumber(figures.stations),
+              delta: inArea ? 'im gewählten Gebiet' : 'im Umkreis von 5 km',
+            },
             { label: 'Ladepunkte', value: formatNumber(figures.chargePoints), delta: 'an allen Standorten' },
             {
               label: 'Schnellladepunkte',
@@ -49,11 +60,15 @@ export function ChargingPage() {
         {stations.status === 'ok' ? <ChargingSection stations={stations.data} /> : <Placeholder state={stations.status} label="Ladesäulen" />}
       </div>
 
-      {evShare.status === 'ok' || buildout.status === 'ok' ? (
-        <div className="container-page mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
-          {evShare.status === 'ok' ? (
+      {evShareData || buildout.status === 'ok' ? (
+        <div
+          className={`container-page mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 ${
+            evShareData && buildout.status === 'ok' ? 'lg:grid-cols-2' : ''
+          }`}
+        >
+          {evShareData ? (
             <Suspense fallback={<Placeholder state="loading" label="E-Autos" />}>
-              <EvShareCard data={evShare.data} />
+              <EvShareCard data={evShareData} />
             </Suspense>
           ) : null}
           {buildout.status === 'ok' ? (
