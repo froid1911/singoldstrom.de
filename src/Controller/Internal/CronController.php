@@ -10,6 +10,7 @@ use App\Entity\ImportRun;
 use App\Enum\ImportStatus;
 use App\Estimation\IrradianceUpdater;
 use App\EvShare\EvShareUpdater;
+use App\Monitoring\StaleDataMonitor;
 use App\Place\PlaceResolver;
 use App\Repository\ImportRunRepository;
 use App\Repository\OrientationBucketRepository;
@@ -36,6 +37,7 @@ final readonly class CronController
         private PlaceFleet $fleet,
         private ImportRunRepository $runs,
         private ConsumptionSourceRegistry $consumptionSources,
+        private StaleDataMonitor $staleMonitor,
         private LoggerInterface $logger,
     ) {}
 
@@ -90,6 +92,13 @@ final readonly class CronController
             $this->referenceYear->updateIfDue();
         } catch (Throwable $exception) {
             $this->logger->error('Reference year update failed: {message}', [
+                'message' => $exception->getMessage(),
+            ]);
+        }
+        try {
+            $this->staleMonitor->checkDefaultPlace();
+        } catch (Throwable $exception) {
+            $this->logger->error('Stale data monitoring failed: {message}', [
                 'message' => $exception->getMessage(),
             ]);
         }

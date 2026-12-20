@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Entity\Place;
-use App\Monitoring\AdminNotifier;
 use App\Monitoring\DataHealth;
 use App\Repository\GenerationEstimateRepository;
 use App\Repository\PvUnitRepository;
@@ -26,7 +25,6 @@ final readonly class SummaryProvider
         private ConsumptionProvider $consumption,
         private ChargingProvider $charging,
         private DataHealth $health,
-        private AdminNotifier $notifier,
         private PlaceFleet $fleet,
         private LocalTime $time,
         #[Autowire('%app.estimation.green_threshold%')]
@@ -132,10 +130,6 @@ final readonly class SummaryProvider
     private function dataStatus(Place $place): array
     {
         $problems = $this->health->problems($place);
-        // The summary is requested regularly, so it doubles as the watchdog for a dead cron
-        if ($place->isDefault) {
-            $this->notifier->notifyStale($problems);
-        }
 
         return ['stale' => [] !== $problems, 'problems' => $problems];
     }

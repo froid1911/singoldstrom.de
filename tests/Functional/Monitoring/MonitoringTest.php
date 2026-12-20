@@ -9,6 +9,7 @@ use App\Enum\ImportType;
 use App\Import\ImportFinishedEvent;
 use App\Monitoring\AdminNotifier;
 use App\Monitoring\DataHealth;
+use App\Monitoring\StaleDataMonitor;
 use App\Repository\ImportRunRepository;
 use App\Tests\Functional\EstimationTestCase;
 use DateTimeImmutable;
@@ -125,7 +126,7 @@ final class MonitoringTest extends EstimationTestCase
         static::assertSame(['Die E-Auto-Daten sind älter als 120 Tage.'], self::problems());
     }
 
-    public function testSummaryShowsStaleDataAndMailsAdminOnce(): void
+    public function testSummaryShowsStaleDataAndMonitorMailsAdminOnce(): void
     {
         static::mockTime(self::NOW);
         $client = static::createClient();
@@ -135,6 +136,11 @@ final class MonitoringTest extends EstimationTestCase
         $status = json_decode((string) $client->getResponse()->getContent(), true)['dataStatus'];
         static::assertTrue($status['stale']);
         static::assertCount(1, $status['problems']);
+        static::assertEmailCount(0);
+
+        $monitor = static::getContainer()->get(StaleDataMonitor::class);
+        static::assertInstanceOf(StaleDataMonitor::class, $monitor);
+        $monitor->checkDefaultPlace();
         static::assertEmailCount(1);
         $email = static::getMailerMessage();
         static::assertNotNull($email);
@@ -142,7 +148,7 @@ final class MonitoringTest extends EstimationTestCase
         static::assertEmailAddressContains($email, 'To', 'admin@example.org');
 
         // Throttled: same problem, still only one mail in total
-        $client->request('GET', '/api/summary');
+        $monitor->checkDefaultPlace();
         static::assertEmailCount(1);
     }
 
