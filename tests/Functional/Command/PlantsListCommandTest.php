@@ -4,13 +4,23 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Command;
 
+use App\Entity\Place;
 use App\Import\MastrImporter;
+use App\Place\PlaceResolver;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class PlantsListCommandTest extends KernelTestCase
 {
+    private static function defaultPlace(): Place
+    {
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+
+        return $resolver->defaultPlace();
+    }
+
     public function testListsEveryPointWithTypeCapacityAndOperator(): void
     {
         $kernel = static::bootKernel();
@@ -22,7 +32,7 @@ final class PlantsListCommandTest extends KernelTestCase
         );
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        $importer->import($payload);
+        $importer->import($payload, self::defaultPlace());
 
         $tester = new CommandTester(new Application($kernel)->find('app:plants:list'));
         $tester->execute([]);
@@ -54,7 +64,7 @@ final class PlantsListCommandTest extends KernelTestCase
         $payload['hydroUnits'][0]['operatorOrganisation'] = false;
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        $importer->import($payload);
+        $importer->import($payload, self::defaultPlace());
 
         $tester = new CommandTester(new Application($kernel)->find('app:plants:list'));
         $tester->execute([]);

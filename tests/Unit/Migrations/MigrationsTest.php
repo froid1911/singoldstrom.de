@@ -27,6 +27,10 @@ final class MigrationsTest extends TestCase
         yield 'hydro unit' => ['CREATE TABLE hydro_unit'];
         yield 'operator type' => ['ALTER TABLE pv_unit ADD operator_organisation'];
         yield 'storage coordinates' => ['ALTER TABLE storage_unit ADD latitude'];
+        yield 'places' => ['CREATE TABLE place ('];
+        yield 'place aggregates' => ['CREATE TABLE place_aggregate'];
+        yield 'national charging stations' => ['CREATE TABLE national_charging_station'];
+        yield 'region aggregates' => ['CREATE TABLE region_aggregate'];
     }
 
     #[DataProvider('statements')]

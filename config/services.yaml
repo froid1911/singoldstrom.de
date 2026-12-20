@@ -22,6 +22,8 @@ services:
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
+    App\Place\PlzGeocoder: '@App\Place\NominatimPlzGeocoder'
+
 when@test:
     services:
         _defaults:
@@ -53,6 +55,15 @@ when@test:
         App\Monitoring\AdminNotifier:
             public: true
         App\Monitoring\DataHealth:
+            public: true
+        App\Place\NominatimPlzGeocoder:
+            public: true
+        App\Place\PlzGeocoder:
+            alias: App\Place\NominatimPlzGeocoder
+            public: true
+        App\Place\PlaceResolver:
+            public: true
+        App\Place\PlaceRequest:
             public: true
         cache.monitoring:
             public: true

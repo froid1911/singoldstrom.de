@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mastr;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-
 /**
  * Derives the district (Ortsteil) from the "Ort" field of the MaStR, without a hard-coded list.
  * "Schwabmünchen" → "Schwabmünchen", "Schwabmünchen-Mittelstetten" / "Schwabmünchen OT Schwabegg" → "Mittelstetten" / "Schwabegg".
@@ -13,7 +11,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class DistrictResolver
 {
     public function __construct(
-        #[Autowire('%app.city.name%')]
         private string $cityName,
     ) {}
 

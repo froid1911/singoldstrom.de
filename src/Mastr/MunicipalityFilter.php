@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mastr;
 
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-
 /**
- * Decides whether a MaStR unit belongs to the municipality: by Gemeindeschlüssel, or by postal code
- * when the key is missing. Postal-code hits with another key are reported for the plausibility check.
+ * Decides whether a MaStR unit belongs to a place: by Gemeindeschlüssel when the place has one, or by postal code
+ * (always as fallback when the key is missing; the only criterion for places that are only known by their PLZ).
+ * Postal-code hits with another key are reported for the plausibility check.
  */
 final readonly class MunicipalityFilter
 {
@@ -21,9 +20,7 @@ final readonly class MunicipalityFilter
      * @param list<string> $postalCodes
      */
     public function __construct(
-        #[Autowire('%app.city.municipality_key%')]
-        public string $municipalityKey,
-        #[Autowire('%app.city.postal_codes%')]
+        public ?string $municipalityKey,
         public array $postalCodes,
     ) {}
 
@@ -32,7 +29,11 @@ final readonly class MunicipalityFilter
      */
     public function mightMatch(string $xml): bool
     {
-        if (str_contains($xml, $this->municipalityKey)) {
+        if (
+            null !== $this->municipalityKey
+            && '' !== $this->municipalityKey
+            && str_contains($xml, $this->municipalityKey)
+        ) {
             return true;
         }
 
@@ -47,11 +48,14 @@ final readonly class MunicipalityFilter
     public function classify(array $fields): string
     {
         $key = $fields['Gemeindeschluessel'] ?? null;
+        $hasKey = null !== $this->municipalityKey && '' !== $this->municipalityKey;
         $postalMatches = in_array($fields['Postleitzahl'] ?? null, $this->postalCodes, true);
 
         return match (true) {
-            $key === $this->municipalityKey => self::BY_KEY,
+            $hasKey && $key === $this->municipalityKey => self::BY_KEY,
             null === $key && $postalMatches => self::BY_POSTAL_CODE,
+            // A place without its own AGS is matched by its postal code, whatever key the unit carries
+            !$hasKey && $postalMatches => self::BY_POSTAL_CODE,
             $postalMatches => self::POSTAL_CODE_OTHER_KEY,
             default => self::NONE,
         };
