@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Consumption;
 
 use App\Entity\Place;
-use App\Enum\PlaceKind;
+use App\Place\PlaceScope;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Real city-wide electricity consumption for Stuttgart from Open Data Stuttgart (EnBW delivery to end consumers).
  */
-#[AutoconfigureTag('app.consumption.source', ['priority' => 55])]
+#[AutoconfigureTag('app.consumption.source')]
 final readonly class StuttgartConsumptionProvider implements ConsumptionSource
 {
     private const string SOURCE_KEY = 'stuttgart-open-data';
@@ -22,23 +22,39 @@ final readonly class StuttgartConsumptionProvider implements ConsumptionSource
     private const string SOURCE_URL = 'https://opendata.stuttgart.de/dataset/energie-und-wasserverbrauch';
     private const string LICENSE = 'CC BY 4.0';
 
+    private PlaceScope $scope;
+
     public function __construct(
         private StuttgartConsumptionClient $client,
         private ConsumptionRowCache $cache,
         private ConsumptionSectorSplit $sectors,
         #[Autowire('%app.consumption.stuttgart.max_age_days%')]
         private int $maxAgeDays,
-    ) {}
+        #[Autowire('%app.consumption.scopes.stuttgart%')]
+        array $scope,
+    ) {
+        $this->scope = new PlaceScope($scope);
+    }
+
+    #[Override]
+    public function descriptor(): ConsumptionSourceDescriptor
+    {
+        return new ConsumptionSourceDescriptor(
+            key: self::SOURCE_KEY,
+            name: self::SOURCE_NAME,
+            publisher: self::PUBLISHER,
+            url: self::SOURCE_URL,
+            license: self::LICENSE,
+            priority: 55,
+            cachePrefix: 'stuttgart',
+            maxAgeDays: $this->maxAgeDays,
+            scope: $this->scope,
+        );
+    }
 
     #[Override]
     public function data(Place $place): ?ConsumptionData
     {
-        if (PlaceKind::City !== $place->kind || 'Stuttgart' !== $place->name) {
-            return null;
-        }
-        if (null !== $place->state && 'Baden-Württemberg' !== $place->state) {
-            return null;
-        }
         $row = $this->cache->load('stuttgart', $this->maxAgeDays, fn(): ?array => $this->client->fetch(), 'Stuttgart');
         if (null === $row || !is_numeric($row['annualMwh'] ?? null)) {
             return null;

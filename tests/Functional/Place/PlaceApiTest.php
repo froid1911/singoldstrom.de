@@ -90,6 +90,19 @@ final class PlaceApiTest extends ApiTestCase
         return $places;
     }
 
+    public function testQuickPicksComeFromConfiguredRegions(): void
+    {
+        $this->berlinWorld();
+        $data = $this->json('/api/places/quick-picks');
+        static::assertIsArray($data['picks']);
+        /** @var list<array{key: string, name: string}> $picks */
+        $picks = $data['picks'];
+        static::assertSame('de', $picks[0]['key']);
+        static::assertSame('Deutschland', $picks[0]['name']);
+        static::assertContains('stadt-hamburg', array_column($picks, 'key'));
+        static::assertContains('stadt-dresden', array_column($picks, 'key'));
+    }
+
     public function testDefaultPlaceIsSchwabmuenchen(): void
     {
         $this->berlinWorld();

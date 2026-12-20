@@ -66,7 +66,7 @@ final class CronTest extends EstimationTestCase
         static::assertResponseIsSuccessful();
         $data = json_decode((string) $client->getResponse()->getContent(), true);
         static::assertSame('success', $data['status']);
-        static::assertSame(['berlin' => 'ok', 'komet' => 'ok'], $data['sources']);
+        static::assertSame(['berlin-open-data' => 'ok', 'uba-komet' => 'ok'], $data['sources']);
     }
 
     public function testCronRequiresToken(): void

@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Internal;
 
 use App\Api\PlaceFleet;
-use App\Consumption\BerlinConsumptionProvider;
-use App\Consumption\KometConsumptionProvider;
+use App\Consumption\ConsumptionSourceRegistry;
 use App\Entity\ImportRun;
 use App\Enum\ImportStatus;
 use App\Estimation\IrradianceUpdater;
@@ -36,8 +35,7 @@ final readonly class CronController
         private OrientationBucketRepository $buckets,
         private PlaceFleet $fleet,
         private ImportRunRepository $runs,
-        private BerlinConsumptionProvider $berlinConsumption,
-        private KometConsumptionProvider $kometConsumption,
+        private ConsumptionSourceRegistry $consumptionSources,
         private LoggerInterface $logger,
     ) {}
 
@@ -117,17 +115,17 @@ final readonly class CronController
     #[Route('/api/internal/cron/consumption', name: 'internal_cron_consumption', methods: ['GET', 'POST'])]
     public function consumption(): JsonResponse
     {
-        $berlin = $this->berlinConsumption->refresh();
-        $komet = $this->kometConsumption->refresh();
-        $ok = $berlin && $komet;
+        $sources = [];
+        foreach ($this->consumptionSources->warmable() as $source) {
+            $sources[$source->descriptor()->key] = $source->refresh() ? 'ok' : 'failed';
+        }
+        $ok = [] !== $sources && !in_array('failed', $sources, true);
+        $partial = in_array('ok', $sources, true);
 
         return new JsonResponse(
             [
-                'status' => $ok ? 'success' : ($berlin || $komet ? 'partial' : 'failed'),
-                'sources' => [
-                    'berlin' => $berlin ? 'ok' : 'failed',
-                    'komet' => $komet ? 'ok' : 'failed',
-                ],
+                'status' => $ok ? 'success' : ($partial ? 'partial' : 'failed'),
+                'sources' => $sources,
             ],
             $ok ? 200 : 502,
         );

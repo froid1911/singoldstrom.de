@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Place\PlaceQuickPicks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,6 +19,7 @@ final class FrontendController extends AbstractController
     public function __construct(
         #[Autowire('%app.city.name%')]
         private readonly string $defaultPlaceName,
+        private readonly PlaceQuickPicks $quickPicks,
     ) {}
 
     private const array PAGES = [
@@ -108,6 +110,7 @@ final class FrontendController extends AbstractController
             'description' => $page['description'],
             'canonical' => $request->getSchemeAndHttpHost() . $request->getPathInfo(),
             'defaultPlaceName' => $this->defaultPlaceName,
+            'quickPicks' => $this->quickPicks->all(),
         ]);
         if ($notFound) {
             $response->setStatusCode(Response::HTTP_NOT_FOUND);

@@ -207,8 +207,16 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   (maximal alle `app.ev_share.max_age_days` Tage) in `ev_share`; die konfigurierten Gemeinden bleiben für
   den Standardort und den monatlichen Cron erhalten. Bundesländer und Deutschland werden nicht aggregiert
   dargestellt.
-  Die bundesweite Verbrauchsauflösung ist gestaffelt (`ConsumptionResolver`): Standardort aus
-  `app.consumption.*`; expliziter Wert in `app.scenario.consumption_mwh`; Berliner WFS „Energieverbrauch –
+  Die bundesweite Verbrauchsauflösung ist gestaffelt (`ConsumptionResolver`): Quellen werden als
+  `ConsumptionSource` mit `ConsumptionSourceDescriptor` registriert und über die `ConsumptionSourceRegistry`
+  nach Priorität und deklarativer `PlaceScope`-Zuordnung gefiltert. Provider enthalten keine Städte-`if`s;
+  Quelle, Cache-Präfix, TTL, Priorität und Metadaten stehen im Descriptor, die Ortszuordnung in
+  `app.consumption.scopes.*` (`states`, `names`, `keys`, `key_prefixes`, `kinds`, `ags`). Resolver, `/api/meta`,
+  `/status`, `app:consumption:warm` und `/api/internal/cron/consumption` arbeiten mit der Registry; neue Quellen
+  brauchen nur Parser/Adapter, Descriptor und Scope-Eintrag. Die Schnellwahl im Ortswechsler kommt aus
+  `app.place.quick_picks` über `/api/places/quick-picks` und das Server-Template. Vorrang: Standardort
+  (`app.consumption.*`), expliziter Wert in `app.scenario.consumption_mwh`, getaggte Quellen nach
+  Descriptor-Priorität, zuletzt die Einwohner-Schätzung; Berliner WFS „Energieverbrauch –
   Strom“ (Bezirke/PLZ/Stadt, Datenlizenz Deutschland Zero 2.0); Frankfurt Open Data „Stromverbrauch“
   (Stadt, dl-de/by-2.0); Open Data Stuttgart „Energie- und Wasserverbrauch“ (Stadt, CC BY 4.0; nur
   Gesamtverbrauch, Sektoraufteilung für das Lastprofil transparent mit 30/65/5 % geschätzt);
@@ -225,8 +233,8 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   nur aus Landesverbrauch × Einwohnerzahl); für den Mainfranken-Netze-Raum gibt es den Würzburger
   Netzbetreiber-Datensatz. Weitere Quellen können als `ConsumptionSource` mit Tag `app.consumption.source`
   ergänzt werden.
-  Berlin WFS, Frankfurt, Stuttgart, Hamburg, Würzburg, RLP und KomET werden lazy in `var/consumption/*.json`
-  gecacht; `app:consumption:warm` bzw. `GET /api/internal/cron/consumption` wärmt Berlin WFS und KomET vor.
+  Alle gecachten Quellen werden lazy in `var/consumption/*.json` gespeichert; `app:consumption:warm` bzw.
+  `GET /api/internal/cron/consumption` wärmt alle `RefreshableConsumptionSource`-Quellen über die Registry vor.
   `/api/meta` liefert für diese Quellen den Cache-Zeitpunkt `fetchedAt` und `cacheStale` gemäß der
   jeweiligen `max_age_days`-Grenze; `/status` zeigt beides neben Qualität und Datenstand an. Die
   Einwohner-Schätzung markiert ihre 30/65/5-Aufteilung ebenfalls als geschätzt.

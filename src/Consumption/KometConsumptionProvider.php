@@ -7,6 +7,7 @@ namespace App\Consumption;
 use App\Entity\Place;
 use App\Enum\PlaceKind;
 use App\Place\PlaceMunicipalityResolver;
+use App\Place\PlaceScope;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -15,8 +16,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * survey. The dataset is fetched lazily and cached in the consumption cache; municipalities not in KomET fall
  * through to the nationwide estimate.
  */
-#[AutoconfigureTag('app.consumption.source', ['priority' => 40])]
-final readonly class KometConsumptionProvider implements ConsumptionSource
+#[AutoconfigureTag('app.consumption.source')]
+final readonly class KometConsumptionProvider implements RefreshableConsumptionSource
 {
     private const string SOURCE_KEY = 'uba-komet';
     private const string SOURCE_NAME = 'KomET – Kommunale Energie- und Treibhausgasdaten';
@@ -28,6 +29,22 @@ final readonly class KometConsumptionProvider implements ConsumptionSource
         private KometDataset $dataset,
         private PlaceMunicipalityResolver $municipalities,
     ) {}
+
+    #[Override]
+    public function descriptor(): ConsumptionSourceDescriptor
+    {
+        return new ConsumptionSourceDescriptor(
+            key: self::SOURCE_KEY,
+            name: self::SOURCE_NAME,
+            publisher: self::PUBLISHER,
+            url: self::SOURCE_URL,
+            license: self::LICENSE,
+            priority: 40,
+            cachePrefix: 'komet',
+            maxAgeDays: $this->dataset->maxAgeDays(),
+            scope: new PlaceScope(),
+        );
+    }
 
     #[Override]
     public function data(Place $place): ?ConsumptionData
@@ -64,6 +81,7 @@ final readonly class KometConsumptionProvider implements ConsumptionSource
         );
     }
 
+    #[Override]
     public function refresh(): bool
     {
         return $this->dataset->refresh();

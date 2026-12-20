@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Consumption;
 
 use App\Entity\Place;
-use App\Enum\PlaceKind;
+use App\Place\PlaceScope;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Real city-state electricity consumption for Hamburg from the Statistikamt Nord energy balance.
  */
-#[AutoconfigureTag('app.consumption.source', ['priority' => 55])]
+#[AutoconfigureTag('app.consumption.source')]
 final readonly class HamburgConsumptionProvider implements ConsumptionSource
 {
     private const string SOURCE_KEY = 'hamburg-energy-balance';
@@ -22,22 +22,38 @@ final readonly class HamburgConsumptionProvider implements ConsumptionSource
     private const string SOURCE_URL = 'https://www.statistik-nord.de/fileadmin/Dokumente/EB_CO2_HH_2024.xlsx';
     private const string LICENSE = 'Quellenangabe: Statistisches Amt für Hamburg und Schleswig-Holstein';
 
+    private PlaceScope $scope;
+
     public function __construct(
         private HamburgEnergyBalanceClient $client,
         private ConsumptionRowCache $cache,
         #[Autowire('%app.consumption.hamburg.max_age_days%')]
         private int $maxAgeDays,
-    ) {}
+        #[Autowire('%app.consumption.scopes.hamburg%')]
+        array $scope,
+    ) {
+        $this->scope = new PlaceScope($scope);
+    }
+
+    #[Override]
+    public function descriptor(): ConsumptionSourceDescriptor
+    {
+        return new ConsumptionSourceDescriptor(
+            key: self::SOURCE_KEY,
+            name: self::SOURCE_NAME,
+            publisher: self::PUBLISHER,
+            url: self::SOURCE_URL,
+            license: self::LICENSE,
+            priority: 55,
+            cachePrefix: 'hamburg',
+            maxAgeDays: $this->maxAgeDays,
+            scope: $this->scope,
+        );
+    }
 
     #[Override]
     public function data(Place $place): ?ConsumptionData
     {
-        if (!in_array($place->kind, [PlaceKind::City, PlaceKind::State], true) || 'Hamburg' !== $place->name) {
-            return null;
-        }
-        if (null !== $place->state && 'Hamburg' !== $place->state) {
-            return null;
-        }
         $row = $this->cache->load('hamburg', $this->maxAgeDays, fn(): ?array => $this->client->fetch(), 'Hamburg');
         if (null === $row) {
             return null;

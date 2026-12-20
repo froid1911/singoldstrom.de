@@ -6,6 +6,7 @@ namespace App\Consumption;
 
 use App\Entity\Place;
 use App\Place\PlaceMunicipalityResolver;
+use App\Place\PlaceScope;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -14,7 +15,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Nationwide fallback: population (Destatis GV-ISys) times a documented electricity benchmark per inhabitant.
  * Only used when no local/state/KomET source exists; the result is always marked as an estimate.
  */
-#[AutoconfigureTag('app.consumption.source', ['priority' => -100])]
+#[AutoconfigureTag('app.consumption.source')]
 final readonly class EstimateConsumptionProvider implements ConsumptionSource
 {
     public function __construct(
@@ -37,6 +38,22 @@ final readonly class EstimateConsumptionProvider implements ConsumptionSource
         #[Autowire('%app.consumption.estimate.source_url%')]
         private string $sourceUrl,
     ) {}
+
+    #[Override]
+    public function descriptor(): ConsumptionSourceDescriptor
+    {
+        return new ConsumptionSourceDescriptor(
+            key: 'estimate',
+            name: 'Einwohner-Schätzung',
+            publisher: 'Eigene Schätzung; Bevölkerung: Statistisches Bundesamt (Destatis)',
+            url: $this->sourceUrl,
+            license: 'CC BY 4.0 (eigene Schätzung); Bevölkerungsdaten: © Statistisches Bundesamt (Destatis) mit Quellenangabe',
+            priority: -100,
+            cachePrefix: null,
+            maxAgeDays: null,
+            scope: new PlaceScope(),
+        );
+    }
 
     #[Override]
     public function data(Place $place): ?ConsumptionData

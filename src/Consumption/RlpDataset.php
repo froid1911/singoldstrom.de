@@ -21,6 +21,11 @@ final readonly class RlpDataset
         private int $maxAgeDays,
     ) {}
 
+    public function maxAgeDays(): int
+    {
+        return $this->maxAgeDays;
+    }
+
     /**
      * @return array<string, mixed>|null
      */

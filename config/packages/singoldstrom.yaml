@@ -3,6 +3,16 @@ parameters:
     app.city.name: 'Schwabmünchen'
     # Bundesland des Standardorts (Feiertagskalender der Lastprofile)
     app.city.state: 'Bayern'
+    app.place.quick_picks:
+        - { key: 'de', name: 'Deutschland' }
+        - { key: 'stadt-berlin', name: 'Berlin' }
+        - { key: 'stadt-hamburg', name: 'Hamburg' }
+        - { key: 'stadt-muenchen', name: 'München' }
+        - { key: 'stadt-koeln', name: 'Köln' }
+        - { key: 'stadt-frankfurt-am-main', name: 'Frankfurt' }
+        - { key: 'stadt-stuttgart', name: 'Stuttgart' }
+        - { key: 'stadt-leipzig', name: 'Leipzig' }
+        - { key: 'stadt-dresden', name: 'Dresden' }
     # Mariä Himmelfahrt ist in Bayern nur in katholisch geprägten Gemeinden Feiertag; Gemeinde-AGS/PLZ.
     app.holidays.assumption_places: ['09772200']
     # Lokale Zeit für „heute“/„gestern“; gespeichert wird alles in UTC
@@ -170,14 +180,50 @@ parameters:
     # Ortsbezogene Verbrauchsquellen: Berlin WFS (Bezirke/PLZ) und UBA KomET werden lazy geladen und hier gecacht;
     # var/ wird beim FTP-Deploy nicht überschrieben.
     app.consumption.cache_directory: '%kernel.project_dir%/var/consumption'
-    app.consumption.cache_ttl_days:
-        'berlin-open-data': '%app.consumption.berlin.max_age_days%'
-        'uba-komet': '%app.consumption.komet.max_age_days%'
-        'rlp-energieatlas': '%app.consumption.rlp.max_age_days%'
-        'frankfurt-open-data': '%app.consumption.frankfurt.max_age_days%'
-        'wuerzburg-mfn': '%app.consumption.wuerzburg.max_age_days%'
-        'stuttgart-open-data': '%app.consumption.stuttgart.max_age_days%'
-        'hamburg-energy-balance': '%app.consumption.hamburg.max_age_days%'
+    # Deklarative Ortszuordnung der Verbrauchsquellen: Platz für neue Quellen, ohne Resolver/Cron anzufassen.
+    app.consumption.scopes.berlin:
+        - { states: [Berlin] }
+        - { names: [Berlin] }
+        - { keys: [stadt-berlin] }
+        - { key_prefixes: ['bezirk-berlin-'] }
+    app.consumption.scopes.frankfurt:
+        - { states: [Hessen], name_prefixes: [Frankfurt] }
+    app.consumption.scopes.hamburg:
+        - { kinds: [city, state], names: [Hamburg], states: [Hamburg] }
+    app.consumption.scopes.stuttgart:
+        - { kinds: [city], names: [Stuttgart], states: [Baden-Württemberg] }
+    app.consumption.scopes.rlp:
+        - { states: [Rheinland-Pfalz] }
+        - { names: [Rheinland-Pfalz] }
+        - { keys: [land-rheinland-pfalz] }
+    app.consumption.scopes.wuerzburg:
+        - kinds: [city, plz]
+          states: [Bayern]
+          names:
+              - Eibelstadt
+              - Eisingen
+              - Estenfeld
+              - Gerbrunn
+              - Geroldshausen
+              - Güntersleben
+              - Hettstadt
+              - Höchberg
+              - Kist
+              - Kleinrinderfeld
+              - Leinach
+              - Margetshöchheim
+              - Randersacker
+              - Reichenberg
+              - Rimpar
+              - Rottendorf
+              - Sommerhausen
+              - Teilheim
+              - Theilheim
+              - Waldbrunn
+              - Winterhausen
+              - Würzburg
+              - Zell a. Main
+              - Zell am Main
     app.consumption.berlin.endpoint: 'https://gdi.berlin.de/services/wfs/ua_stromverbrauch'
     app.consumption.berlin.max_age_days: 30
     app.consumption.komet.endpoint: 'https://daten.uba.de/release/rest/data/UBA,DF_CLIMATE_EMISSIONS_MUNICIPALITIES,1.0/all'

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Consumption;
 
 use App\Entity\Place;
+use App\Place\PlaceScope;
 use Override;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -15,8 +16,8 @@ use Throwable;
  * Real consumption for Berlin: districts, postal codes and the whole city from the Berlin Umweltatlas WFS.
  * The WFS is fetched once and cached for app.consumption.berlin.max_age_days; on failure stale cache is reused.
  */
-#[AutoconfigureTag('app.consumption.source', ['priority' => 60])]
-final readonly class BerlinConsumptionProvider implements ConsumptionSource
+#[AutoconfigureTag('app.consumption.source')]
+final readonly class BerlinConsumptionProvider implements RefreshableConsumptionSource
 {
     private const string SOURCE_KEY = 'berlin-open-data';
     private const string SOURCE_NAME = 'Energieverbrauch – Strom (Umweltatlas Berlin)';
@@ -24,20 +25,39 @@ final readonly class BerlinConsumptionProvider implements ConsumptionSource
     private const string SOURCE_URL = 'https://daten.berlin.de/datensaetze/energieverbrauch-strom-wfs-238921d9';
     private const string LICENSE = 'Datenlizenz Deutschland – Zero – Version 2.0';
 
+    private PlaceScope $scope;
+
     public function __construct(
         private BerlinWfsClient $client,
         private ConsumptionCache $cache,
         private LoggerInterface $logger,
         #[Autowire('%app.consumption.berlin.max_age_days%')]
         private int $maxAgeDays,
-    ) {}
+        #[Autowire('%app.consumption.scopes.berlin%')]
+        array $scope,
+    ) {
+        $this->scope = new PlaceScope($scope);
+    }
+
+    #[Override]
+    public function descriptor(): ConsumptionSourceDescriptor
+    {
+        return new ConsumptionSourceDescriptor(
+            key: self::SOURCE_KEY,
+            name: self::SOURCE_NAME,
+            publisher: self::PUBLISHER,
+            url: self::SOURCE_URL,
+            license: self::LICENSE,
+            priority: 60,
+            cachePrefix: 'berlin-wfs',
+            maxAgeDays: $this->maxAgeDays,
+            scope: $this->scope,
+        );
+    }
 
     #[Override]
     public function data(Place $place): ?ConsumptionData
     {
-        if (!self::isBerlin($place)) {
-            return null;
-        }
         $cached = $this->load();
         if (null === $cached) {
             return null;
@@ -64,6 +84,7 @@ final readonly class BerlinConsumptionProvider implements ConsumptionSource
     }
 
     /** Fetches the WFS once, bypassing the TTL; used by the warmup command/cron. */
+    #[Override]
     public function refresh(): bool
     {
         $handle = $this->cache->lock('berlin-wfs');
@@ -84,16 +105,6 @@ final readonly class BerlinConsumptionProvider implements ConsumptionSource
         } finally {
             $this->cache->release($handle);
         }
-    }
-
-    private static function isBerlin(Place $place): bool
-    {
-        return (
-            'Berlin' === $place->state
-            || 'Berlin' === $place->name
-            || str_starts_with($place->plz, 'bezirk-berlin-')
-            || 'stadt-berlin' === $place->plz
-        );
     }
 
     /**

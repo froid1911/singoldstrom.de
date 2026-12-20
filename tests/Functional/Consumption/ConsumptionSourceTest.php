@@ -6,6 +6,8 @@ namespace App\Tests\Functional\Consumption;
 
 use App\Consumption\ConsumptionData;
 use App\Consumption\ConsumptionResolver;
+use App\Consumption\ConsumptionSource;
+use App\Consumption\ConsumptionSourceRegistry;
 use App\Entity\Place;
 use App\Enum\PlaceKind;
 use App\Tests\Support\ConsumptionFixture;
@@ -53,6 +55,34 @@ final class ConsumptionSourceTest extends KernelTestCase
             state: $state,
             municipalityKey: $municipalityKey,
             kind: $kind,
+        );
+    }
+
+    public function testRegistryFiltersByPlaceAndExposesWarmableSources(): void
+    {
+        $registry = static::getContainer()->get(ConsumptionSourceRegistry::class);
+        static::assertInstanceOf(ConsumptionSourceRegistry::class, $registry);
+
+        $keys = static function (Place $place) use ($registry): array {
+            $sources = $registry->forPlace($place);
+            return array_map(static fn(ConsumptionSource $source): string => $source->descriptor()->key, $sources);
+        };
+
+        static::assertSame(
+            ['berlin-open-data', 'uba-komet', 'estimate'],
+            $keys(self::place('10115', 'Berlin', state: 'Berlin')),
+        );
+        static::assertSame(
+            ['wuerzburg-mfn', 'uba-komet', 'estimate'],
+            $keys(self::place('97070', 'Würzburg', state: 'Bayern')),
+        );
+        static::assertSame(['uba-komet', 'estimate'], $keys(self::place('80331', 'München', state: 'Bayern')));
+        static::assertSame(
+            ['berlin-open-data', 'uba-komet'],
+            array_map(
+                static fn(ConsumptionSource $source): string => $source->descriptor()->key,
+                $registry->warmable(),
+            ),
         );
     }
 

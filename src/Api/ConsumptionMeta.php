@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Consumption\ConsumptionData;
+use App\Consumption\ConsumptionSourceRegistry;
 use App\Consumption\PopulationFile;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -20,9 +21,7 @@ final readonly class ConsumptionMeta
         #[Autowire('%app.consumption.commercial_band_share%')]
         private float $defaultBandShare,
         private ClockInterface $clock,
-        /** @var array<string, int|string> */
-        #[Autowire('%app.consumption.cache_ttl_days%')]
-        private array $cacheTtlDays = [],
+        private ConsumptionSourceRegistry $sources,
     ) {}
 
     /**
@@ -95,16 +94,18 @@ final readonly class ConsumptionMeta
 
     private function cacheStale(ConsumptionData $data): ?bool
     {
-        $configured = $this->cacheTtlDays[$data->sourceKey] ?? null;
-        if (!is_int($configured) && !is_string($configured) || null === $data->fetchedAt) {
+        if (null === $data->fetchedAt) {
             return null;
         }
-        $maxAgeDays = (int) $configured;
+        $descriptor = $this->sources->descriptor($data->sourceKey);
+        if (null === $descriptor || null === $descriptor->maxAgeDays) {
+            return null;
+        }
         $timestamp = strtotime($data->fetchedAt);
         if (false === $timestamp) {
             return true;
         }
 
-        return $timestamp < ($this->clock->now()->getTimestamp() - ($maxAgeDays * 86400));
+        return $timestamp < ($this->clock->now()->getTimestamp() - ($descriptor->maxAgeDays * 86400));
     }
 }

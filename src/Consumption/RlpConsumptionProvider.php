@@ -7,14 +7,16 @@ namespace App\Consumption;
 use App\Entity\Place;
 use App\Enum\PlaceKind;
 use App\Place\PlaceMunicipalityResolver;
+use App\Place\PlaceScope;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Real (or explicitly marked calculated) municipal electricity consumption from the Energieatlas
  * Rheinland-Pfalz for cities, districts, municipalities and the whole state. Rows are cached per region code.
  */
-#[AutoconfigureTag('app.consumption.source', ['priority' => 45])]
+#[AutoconfigureTag('app.consumption.source')]
 final readonly class RlpConsumptionProvider implements ConsumptionSource
 {
     private const string SOURCE_KEY = 'rlp-energieatlas';
@@ -23,17 +25,36 @@ final readonly class RlpConsumptionProvider implements ConsumptionSource
     private const string SOURCE_URL = 'https://www.energieatlas.rlp.de/earp/daten/strom/stromverbrauch';
     private const string LICENSE = 'Quellenangabe: Energie- und Klimaschutzagentur Rheinland-Pfalz/Energieatlas';
 
+    private PlaceScope $scope;
+
     public function __construct(
         private RlpDataset $dataset,
         private PlaceMunicipalityResolver $municipalities,
-    ) {}
+        #[Autowire('%app.consumption.scopes.rlp%')]
+        array $scope,
+    ) {
+        $this->scope = new PlaceScope($scope);
+    }
+
+    #[Override]
+    public function descriptor(): ConsumptionSourceDescriptor
+    {
+        return new ConsumptionSourceDescriptor(
+            key: self::SOURCE_KEY,
+            name: self::SOURCE_NAME,
+            publisher: self::PUBLISHER,
+            url: self::SOURCE_URL,
+            license: self::LICENSE,
+            priority: 45,
+            cachePrefix: 'rlp-',
+            maxAgeDays: $this->dataset->maxAgeDays(),
+            scope: $this->scope,
+        );
+    }
 
     #[Override]
     public function data(Place $place): ?ConsumptionData
     {
-        if (!self::isRhinelandPalatinate($place)) {
-            return null;
-        }
         $code = $this->regionCode($place);
         if (null === $code) {
             return null;
@@ -62,15 +83,6 @@ final readonly class RlpConsumptionProvider implements ConsumptionSource
                 'Energieatlas RLP, Stromverbrauch nach Sektoren (%s); Haushalte, Gewerbe/Handel/Dienstleistungen + Wirtschaft, Kommunen.',
                 '' === $status ? 'Datengrundlage unbekannt' : $status,
             ),
-        );
-    }
-
-    private static function isRhinelandPalatinate(Place $place): bool
-    {
-        return (
-            'Rheinland-Pfalz' === $place->state
-            || 'Rheinland-Pfalz' === $place->name
-            || 'land-rheinland-pfalz' === $place->plz
         );
     }
 

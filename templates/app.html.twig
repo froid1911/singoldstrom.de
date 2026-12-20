@@ -42,6 +42,7 @@
 </head>
 <body>
     <div id="app"></div>
+    <script id="place-quick-picks" type="application/json">{{ quickPicks|default([])|json_encode|raw }}</script>
     <noscript>
         <p style="padding:1rem;font-family:sans-serif">Singoldstrom braucht JavaScript, um die Energiedaten für {{ defaultPlaceName|default('Schwabmünchen') }} anzuzeigen.</p>
     </noscript>

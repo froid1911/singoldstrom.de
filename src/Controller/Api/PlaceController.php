@@ -7,6 +7,7 @@ namespace App\Controller\Api;
 use App\Api\Aggregate;
 use App\Entity\Place;
 use App\Place\GeocodingFailed;
+use App\Place\PlaceQuickPicks;
 use App\Place\PlaceResolver;
 use App\Place\PlaceSearchService;
 use App\Place\PlzDirectory;
@@ -35,6 +36,7 @@ final readonly class PlaceController
         private PlzDirectory $directory,
         private PlaceSearchService $search,
         private RegionAggregateProvider $regionAggregates,
+        private PlaceQuickPicks $quickPicks,
     ) {}
 
     #[Route('/api/places', name: 'api_places', methods: ['GET'])]
@@ -58,6 +60,13 @@ final readonly class PlaceController
         return self::json([
             'results' => mb_strlen($query) < self::SEARCH_MIN_LENGTH ? [] : $this->search->search($query),
         ]);
+    }
+
+    #[Route('/api/places/quick-picks', name: 'api_place_quick_picks', methods: ['GET'])]
+    #[Cache(maxage: 3600, public: true)]
+    public function quickPicks(): JsonResponse
+    {
+        return self::json(['picks' => $this->quickPicks->all()]);
     }
 
     #[Route('/api/places/nearby', name: 'api_place_nearby', methods: ['GET'])]

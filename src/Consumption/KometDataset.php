@@ -21,6 +21,11 @@ final readonly class KometDataset
         private int $maxAgeDays,
     ) {}
 
+    public function maxAgeDays(): int
+    {
+        return $this->maxAgeDays;
+    }
+
     /**
      * @return array<array-key, mixed>|null
      */

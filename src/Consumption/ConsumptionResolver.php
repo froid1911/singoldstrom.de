@@ -7,7 +7,6 @@ namespace App\Consumption;
 use App\Entity\Place;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Throwable;
 
 /**
@@ -23,12 +22,10 @@ final class ConsumptionResolver
     private array $cache = [];
 
     /**
-     * @param iterable<ConsumptionSource> $sources
      * @param array<string, mixed> $configuredByPlace
      */
     public function __construct(
-        #[AutowireIterator('app.consumption.source')]
-        private readonly iterable $sources,
+        private readonly ConsumptionSourceRegistry $sources,
         #[Autowire('%app.consumption.households_mwh%')]
         private readonly float $householdsMwh,
         #[Autowire('%app.consumption.commercial_mwh%')]
@@ -137,7 +134,7 @@ final class ConsumptionResolver
 
     private function fromSources(Place $place): ?ConsumptionData
     {
-        foreach ($this->sources as $source) {
+        foreach ($this->sources->forPlace($place) as $source) {
             try {
                 $data = $source->data($place);
             } catch (Throwable $exception) {
@@ -196,16 +193,10 @@ final class ConsumptionResolver
 
     private function fetchedAtFor(string $sourceKey): ?string
     {
-        $cachePrefix = match ($sourceKey) {
-            'berlin-open-data' => 'berlin-wfs',
-            'frankfurt-open-data' => 'frankfurt',
-            'stuttgart-open-data' => 'stuttgart',
-            'hamburg-energy-balance' => 'hamburg',
-            'uba-komet' => 'komet',
-            'wuerzburg-mfn' => 'wuerzburg-',
-            'rlp-energieatlas' => 'rlp-',
-            default => null,
-        };
+        if (in_array($sourceKey, ['schwabmuenchen', 'configured', 'estimate'], true)) {
+            return null;
+        }
+        $cachePrefix = $this->sources->descriptor($sourceKey)?->cachePrefix;
 
         return null === $cachePrefix ? null : $this->consumptionCache->latestFetchedAt($cachePrefix);
     }

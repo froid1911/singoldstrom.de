@@ -68,6 +68,8 @@ when@test:
             public: true
         App\Consumption\ConsumptionResolver:
             public: true
+        App\Consumption\ConsumptionSourceRegistry:
+            public: true
         App\Place\PlaceMunicipalityResolver:
             public: true
         App\Monitoring\AdminNotifier:

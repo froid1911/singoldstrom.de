@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Consumption;
 
 use App\Entity\Place;
-use App\Enum\PlaceKind;
+use App\Place\PlaceScope;
 use Override;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -14,7 +14,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Real aggregated electricity consumption for the 22 municipalities in the Mainfranken Netze grid area,
  * published by the Open Data Portal Würzburg (Mainfranken Netze / Stadtwerke Würzburg, CC BY 4.0).
  */
-#[AutoconfigureTag('app.consumption.source', ['priority' => 50])]
+#[AutoconfigureTag('app.consumption.source')]
 final readonly class WuerzburgConsumptionProvider implements ConsumptionSource
 {
     private const string SOURCE_KEY = 'wuerzburg-mfn';
@@ -23,49 +23,54 @@ final readonly class WuerzburgConsumptionProvider implements ConsumptionSource
     private const string SOURCE_URL = 'https://opendata.wuerzburg.de/explore/dataset/wvv_mfn_energiedaten_verbrauch/';
     private const string LICENSE = 'CC BY 4.0';
 
+    private PlaceScope $scope;
+
     /** @var list<string> */
-    private const array ORTE = [
-        'Eibelstadt',
-        'Eisingen',
-        'Estenfeld',
-        'Gerbrunn',
-        'Geroldshausen',
-        'Güntersleben',
-        'Hettstadt',
-        'Höchberg',
-        'Kist',
-        'Kleinrinderfeld',
-        'Leinach',
-        'Margetshöchheim',
-        'Randersacker',
-        'Reichenberg',
-        'Rimpar',
-        'Rottendorf',
-        'Sommerhausen',
-        'Teilheim',
-        'Waldbrunn',
-        'Winterhausen',
-        'Würzburg',
-        'Zell a. Main',
-    ];
+    private array $names;
 
     public function __construct(
         private WuerzburgConsumptionClient $client,
         private ConsumptionRowCache $cache,
         #[Autowire('%app.consumption.wuerzburg.max_age_days%')]
         private int $maxAgeDays,
-    ) {}
+        #[Autowire('%app.consumption.scopes.wuerzburg%')]
+        array $scope,
+    ) {
+        $this->scope = new PlaceScope($scope);
+        $names = [];
+        foreach ($scope as $criterion) {
+            if (!is_array($criterion) || !is_array($criterion['names'] ?? null)) {
+                continue;
+            }
+            foreach ($criterion['names'] as $name) {
+                if (is_string($name)) {
+                    $names[] = $name;
+                }
+            }
+        }
+        $this->names = array_values(array_unique($names));
+    }
+
+    #[Override]
+    public function descriptor(): ConsumptionSourceDescriptor
+    {
+        return new ConsumptionSourceDescriptor(
+            key: self::SOURCE_KEY,
+            name: self::SOURCE_NAME,
+            publisher: self::PUBLISHER,
+            url: self::SOURCE_URL,
+            license: self::LICENSE,
+            priority: 50,
+            cachePrefix: 'wuerzburg-',
+            maxAgeDays: $this->maxAgeDays,
+            scope: $this->scope,
+        );
+    }
 
     #[Override]
     public function data(Place $place): ?ConsumptionData
     {
-        if (!in_array($place->kind, [PlaceKind::City, PlaceKind::Plz], true)) {
-            return null;
-        }
-        if (null !== $place->state && 'Bayern' !== $place->state) {
-            return null;
-        }
-        $ort = self::datasetName($place->name);
+        $ort = $this->datasetName($place->name);
         if (null === $ort) {
             return null;
         }
@@ -96,7 +101,7 @@ final readonly class WuerzburgConsumptionProvider implements ConsumptionSource
         );
     }
 
-    private static function datasetName(string $name): ?string
+    private function datasetName(string $name): ?string
     {
         $wanted = self::normalize($name);
         if ('theilheim' === $wanted) {
@@ -105,7 +110,7 @@ final readonly class WuerzburgConsumptionProvider implements ConsumptionSource
         if ('zellammain' === $wanted) {
             return 'Zell a. Main';
         }
-        foreach (self::ORTE as $ort) {
+        foreach ($this->names as $ort) {
             if (self::normalize($ort) === $wanted) {
                 return $ort;
             }
