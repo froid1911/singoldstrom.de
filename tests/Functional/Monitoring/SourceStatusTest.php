@@ -74,10 +74,35 @@ final class SourceStatusTest extends WebTestCase
                 'weather' => 'unknown',
                 'prices' => 'unknown',
                 'evShare' => 'unknown',
-                'referenceYear' => 'unknown',
+                'referenceYear' => 'green',
             ],
             self::levels(),
         );
+    }
+
+    public function testNationwideImportsApplyToAggregatePlaces(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+        $berlin = $resolver->findOrCreate('10317');
+        static::assertInstanceOf(Place::class, $berlin);
+
+        $at = new DateTimeImmutable('2026-12-14 02:00 UTC');
+        foreach ([ImportType::Mastr, ImportType::Charging] as $type) {
+            $run = new ImportRun($type, $at->modify('-1 minute'));
+            $run->succeed(1, $at, 'nationwide');
+            self::em()->persist($run);
+        }
+        self::em()->flush();
+
+        $status = static::getContainer()->get(SourceStatus::class);
+        static::assertInstanceOf(SourceStatus::class, $status);
+        $levels = array_column($status->sources($berlin), 'level', 'key');
+        static::assertSame('green', $levels['mastr']);
+        static::assertSame('green', $levels['charging']);
+        static::assertSame('unknown', $levels['irradiance']);
     }
 
     public function testLevelsByAge(): void
@@ -98,7 +123,7 @@ final class SourceStatusTest extends WebTestCase
                 'weather' => 'yellow',
                 'prices' => 'unknown',
                 'evShare' => 'red',
-                'referenceYear' => 'unknown',
+                'referenceYear' => 'green',
             ],
             self::levels(),
         );
