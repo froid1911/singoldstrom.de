@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { balcony, heatPump, mockApi } from '../test/fixtures';
+import { balcony, heatPump, meta, mockApi } from '../test/fixtures';
 import { AboutPage } from './AboutPage';
 
 describe('AboutPage', () => {
@@ -51,6 +51,42 @@ describe('AboutPage', () => {
     expect(consumption).toHaveTextContent('Datenstand 2022');
     expect(consumption).toHaveTextContent('50 %');
     expect(consumption).toHaveTextContent('44 %');
+  });
+
+  it('shows the source and estimate label for another place', async () => {
+    mockApi({
+      '/api/meta': {
+        ...meta,
+        assumptions: {
+          ...meta.assumptions,
+          consumption: {
+            ...meta.assumptions.consumption!,
+            annualMwh: 7_525_180,
+            householdsMwh: 2_257_554,
+            commercialMwh: 4_891_367,
+            municipalMwh: 376_259,
+            dataYear: 2025,
+            reportRenewableShare: null,
+            source: 'estimate',
+            quality: 'estimated',
+            qualityLabel: 'Schätzung',
+            sourceName: 'Schätzung aus Einwohnerzahl × 5.000 kWh/Kopf',
+            publisher: 'Eigene Schätzung; Bevölkerung: Statistisches Bundesamt (Destatis)',
+            sourceUrl: 'https://www.umweltbundesamt.de/daten/umweltzustand-trends/energie/stromverbrauch',
+            license: 'CC BY 4.0 (eigene Schätzung); Bevölkerungsdaten: © Statistisches Bundesamt (Destatis) mit Quellenangabe',
+            method: 'München, Landeshauptstadt (Einwohnerzahl 1.505.036 × 5.000 kWh/Kopf und Jahr; Aufteilung Haushalte/Gewerbe/Kommune 30/65/5 %; Eigene Schätzung)',
+            population: 1_505_036,
+          },
+        },
+      },
+    });
+    render(<AboutPage />);
+
+    const consumption = await screen.findByTestId('consumption-assumptions');
+    expect(consumption).toHaveTextContent('7.525.180 MWh');
+    expect(consumption).toHaveTextContent('Schätzung');
+    expect(consumption).toHaveTextContent('Einwohnerzahl 1.505.036');
+    expect(consumption).not.toHaveTextContent('Laut Energienutzungsplan');
   });
 
   it('labels other fallback azimuths and handles errors', async () => {

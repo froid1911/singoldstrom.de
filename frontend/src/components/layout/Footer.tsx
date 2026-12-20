@@ -6,9 +6,11 @@ export interface FooterProps {
   dataStatus?: ReactNode;
   /** Zusätzliche Quellenzeilen (<li>), z. B. der CO₂-Faktor, sobald konfiguriert */
   extraSources?: ReactNode;
+  /** Dynamische Verbrauchsquelle des Orts; ohne sie gilt der Standardort Schwabmünchen */
+  consumptionSource?: ReactNode;
 }
 
-export function Footer({ dataStatus, extraSources }: FooterProps) {
+export function Footer({ dataStatus, extraSources, consumptionSource }: FooterProps) {
   const { placeName } = usePlace();
   return (
     <footer className="mt-16 bg-hero pb-[env(safe-area-inset-bottom)] text-hero-muted">
@@ -40,19 +42,21 @@ export function Footer({ dataStatus, extraSources }: FooterProps) {
               Börsenstrompreise: Bundesnetzagentur | SMARD.de, CC BY 4.0; Erneuerbaren-Anteil und Stromampel: Fraunhofer ISE, CC BY 4.0; beides über{' '}
               <a className="underline hover:text-white" href="https://www.energy-charts.info">Energy-Charts</a>
             </li>
-            <li>
-              Stromverbrauch:{' '}
-              <a
-                className="underline hover:text-white"
-                href="https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf"
-              >
-                Energienutzungsplan Lech-Wertach
-              </a>{' '}
-              (bifa Umweltinstitut, 2025); Lastprofile:{' '}
-              <a className="underline hover:text-white" href="https://www.bdew.de/energie/standardlastprofile-strom/">
-                BDEW
-              </a>
-            </li>
+            {consumptionSource ?? (
+              <li>
+                Stromverbrauch:{' '}
+                <a
+                  className="underline hover:text-white"
+                  href="https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf"
+                >
+                  Energienutzungsplan Lech-Wertach
+                </a>{' '}
+                (bifa Umweltinstitut, 2025); Lastprofile:{' '}
+                <a className="underline hover:text-white" href="https://www.bdew.de/energie/standardlastprofile-strom/">
+                  BDEW
+                </a>
+              </li>
+            )}
             <li>
               E-Autos: Kraftfahrt-Bundesamt, Pkw mit Elektroantrieb (Gemeinden),{' '}
               <a className="underline hover:text-white" href="https://www.govdata.de/dl-de/by-2-0">

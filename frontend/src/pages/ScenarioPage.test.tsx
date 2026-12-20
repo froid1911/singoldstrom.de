@@ -51,6 +51,31 @@ describe('ScenarioPage', () => {
     expect(screen.getByRole('table', { name: /Deckung je Monat/ })).toBeInTheDocument();
   });
 
+  it('labels official and estimated consumption sources', async () => {
+    mockApi({
+      '/api/scenario': {
+        ...scenario,
+        consumptionSource: 'official',
+        consumptionInfo: {
+          source: 'berlin-open-data',
+          quality: 'official',
+          qualityLabel: 'Amtliche Daten',
+          sourceName: 'Energieverbrauch – Strom (Umweltatlas Berlin)',
+          sourceUrl: 'https://daten.berlin.de/datensaetze/energieverbrauch-strom-wfs-238921d9',
+          dataYear: 2025,
+          method: null,
+        },
+      },
+    });
+    render(<App path="/szenario" />);
+
+    const source = await screen.findByTestId('consumption-source');
+    expect(source).toHaveTextContent('Energieverbrauch – Strom (Umweltatlas Berlin)');
+    expect(source).toHaveTextContent('Amtliche Daten');
+    expect(source).toHaveTextContent('Datenstand 2025');
+    expect(screen.getByText(/Verbrauch über die BDEW-Lastprofile aus Energieverbrauch/)).toBeInTheDocument();
+  });
+
   it('says honestly when the reference year is not set up yet', async () => {
     const fetchMock = mockApi();
     fetchMock.mockImplementation(() => Promise.resolve(new Response('{"error":"missing"}', { status: 503 })));

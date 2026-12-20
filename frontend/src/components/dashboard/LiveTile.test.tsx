@@ -35,6 +35,7 @@ describe('LiveTile', () => {
     expect(screen.getByRole('link', { name: /Was wäre mit mehr Sonne und Speicher/ })).toHaveAttribute('href', '/szenario');
     expect(screen.getByText('Eigenversorgung heute')).toBeInTheDocument();
     expect(screen.getByText('41 %')).toBeInTheDocument();
+    expect(screen.getByText(/Verbrauch: Lokale Angabe/)).toBeInTheDocument();
   });
 
   it('shows the day share at night and more than 100 % at noon', () => {
@@ -52,6 +53,7 @@ describe('LiveTile', () => {
 
     expect(screen.queryByTestId('self-sufficiency')).not.toBeInTheDocument();
     expect(screen.getByText('Eigenversorgung heute').nextElementSibling).toHaveTextContent('–');
+    expect(screen.getByText('geschätzt')).toBeInTheDocument();
   });
 
   it('shows the avoided CO2 only with a factor', () => {

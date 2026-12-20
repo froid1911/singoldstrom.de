@@ -88,7 +88,7 @@ export function LiveTile({
         <Tile
           label="Eigenversorgung heute"
           value={consumption?.shareToday != null ? formatPercent(consumption.shareToday) : '–'}
-          note="geschätzt"
+          note={consumption?.qualityLabel ? `geschätzt · Verbrauch: ${consumption.qualityLabel}` : 'geschätzt'}
         />
       </dl>
     </section>

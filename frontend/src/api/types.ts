@@ -10,10 +10,17 @@ export interface LiveData {
   greenCharging: boolean;
 }
 
+export type ConsumptionQuality = 'local' | 'configured' | 'official' | 'reported' | 'modelled' | 'estimated';
+
 export interface Consumption {
   nowKw: number | null;
   shareNow: number | null;
   shareToday: number | null;
+  source?: string | null;
+  quality?: ConsumptionQuality | null;
+  qualityLabel?: string | null;
+  sourceName?: string | null;
+  dataYear?: number | null;
 }
 
 export interface ConsumptionAssumptions {
@@ -22,8 +29,17 @@ export interface ConsumptionAssumptions {
   municipalMwh: number;
   annualMwh: number;
   commercialBandShare: number;
-  dataYear: number;
-  reportRenewableShare: number;
+  dataYear: number | null;
+  reportRenewableShare: number | null;
+  source: string;
+  quality: ConsumptionQuality;
+  qualityLabel: string;
+  sourceName: string;
+  publisher: string;
+  sourceUrl: string | null;
+  license: string;
+  method: string | null;
+  population: number | null;
 }
 
 export interface Summary {
@@ -242,7 +258,17 @@ export interface Municipal {
   specificYieldSource: string;
 }
 
-export type ScenarioConsumptionSource = 'local' | 'configured' | 'missing';
+export type ScenarioConsumptionSource = 'local' | 'configured' | 'official' | 'reported' | 'modelled' | 'estimated' | 'missing';
+
+export interface ScenarioConsumptionInfo {
+  source: string;
+  quality: ConsumptionQuality;
+  qualityLabel: string;
+  sourceName: string;
+  sourceUrl: string | null;
+  dataYear: number | null;
+  method: string | null;
+}
 
 export interface Scenario {
   /** Referenzjahr; Stunde i beginnt am 1. Januar 00:00 UTC + i Stunden */
@@ -255,6 +281,7 @@ export interface Scenario {
   consumptionMwh: number;
   /** local = Energienutzungsplan, configured = echte Konfiguration, missing = vom Nutzer einzugeben */
   consumptionSource: ScenarioConsumptionSource;
+  consumptionInfo: ScenarioConsumptionInfo | null;
   current: { pvKwp: number; pvUnits: number; storageKwh: number; storageUnits: number };
   assumptions: { roundTripEfficiency: number; strategy: string; gridCharging: boolean };
 }

@@ -157,12 +157,8 @@ function ScenarioSliders({ data }: { data: Scenario }) {
           }}
           className="mt-2 w-full rounded-tile border border-line bg-surface px-3 py-2 text-text"
         />
-        <p className="mt-1 text-sm text-muted">
-          {data.consumptionSource === 'missing'
-            ? `Für ${placeName} ist kein lokaler Stromverbrauch hinterlegt. Trage den Jahresverbrauch ein; Deckung und Bilanz werden erst dann berechnet.`
-            : data.consumptionSource === 'configured'
-              ? 'Wert aus der Konfiguration; du kannst ihn für das Gedankenspiel anpassen.'
-              : 'Wert aus dem Energienutzungsplan; du kannst ihn für das Gedankenspiel anpassen.'}
+        <p className="mt-1 text-sm text-muted" data-testid="consumption-source">
+          {consumptionSourceText(data, placeName)}
         </p>
       </section>
 
@@ -200,8 +196,7 @@ function ScenarioSliders({ data }: { data: Scenario }) {
         <ul className="mt-3 list-disc space-y-1.5 pl-6 text-muted">
           <li>
             Wetter und Verbrauch von {data.year}: Einstrahlung stündlich aus dem Open-Meteo-Archiv, Verbrauch über die
-            BDEW-Lastprofile
-            {data.consumptionSource === 'local' ? ' aus dem Energienutzungsplan.' : ' mit dem oben eingestellten Jahresverbrauch.'}
+            BDEW-Lastprofile{consumptionProfileText(data)}.
           </li>
           <li>Zusätzliche PV-Anlagen sind so ausgerichtet wie die heutigen.</li>
           <li>
@@ -220,6 +215,36 @@ function ScenarioSliders({ data }: { data: Scenario }) {
       </section>
     </div>
   );
+}
+
+function consumptionSourceText(data: Scenario, placeName: string): string {
+  if (data.consumptionSource === 'missing') {
+    return `Für ${placeName} ist kein lokaler Stromverbrauch hinterlegt. Trage den Jahresverbrauch ein; Deckung und Bilanz werden erst dann berechnet.`;
+  }
+  if (data.consumptionSource === 'configured') {
+    return 'Wert aus der Konfiguration; du kannst ihn für das Gedankenspiel anpassen.';
+  }
+  if (data.consumptionSource === 'local') {
+    return 'Wert aus dem Energienutzungsplan; du kannst ihn für das Gedankenspiel anpassen.';
+  }
+  const info = data.consumptionInfo;
+  const source = info?.sourceName ?? 'amtlichen Quelle';
+  const label = info?.qualityLabel ?? data.consumptionSource;
+  const year = info?.dataYear != null ? `, Datenstand ${info.dataYear}` : '';
+  return `Wert aus ${source} (${label}${year}); du kannst ihn für das Gedankenspiel anpassen.`;
+}
+
+function consumptionProfileText(data: Scenario): string {
+  if (data.consumptionSource === 'local') {
+    return ' aus dem Energienutzungsplan.';
+  }
+  if (data.consumptionSource === 'missing' || data.consumptionSource === 'configured') {
+    return ' mit dem oben eingestellten Jahresverbrauch.';
+  }
+  const info = data.consumptionInfo;
+  const source = info?.sourceName ?? 'der gewählten Quelle';
+  const label = info?.qualityLabel ?? data.consumptionSource;
+  return ` aus ${source} (${label}).`;
 }
 
 function PresetButton({ label, onClick }: { label: string; onClick: () => void }) {

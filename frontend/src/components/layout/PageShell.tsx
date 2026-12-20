@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Co2Source } from './Co2Source';
+import { ConsumptionSource } from './ConsumptionSource';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { PlaceBanner } from './PlaceBanner';
@@ -15,7 +16,7 @@ export function PageShell({ path, children, dataStatus }: { path: string; childr
       <main id="inhalt" className="flex-1">
         {children}
       </main>
-      <Footer dataStatus={dataStatus} extraSources={<Co2Source />} />
+      <Footer dataStatus={dataStatus} extraSources={<Co2Source />} consumptionSource={<ConsumptionSource />} />
     </div>
   );
 }

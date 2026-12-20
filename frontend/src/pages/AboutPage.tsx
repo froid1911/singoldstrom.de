@@ -113,9 +113,16 @@ export function AboutPage() {
           {consumption ? (
             <ul data-testid="consumption-assumptions">
               <li>
-                Jahresverbrauch {formatNumber(consumption.annualMwh)} MWh (Datenstand {consumption.dataYear}): Haushalte{' '}
+                Jahresverbrauch {formatNumber(consumption.annualMwh)} MWh
+                {consumption.dataYear != null ? ` (Datenstand ${consumption.dataYear})` : ''}: Haushalte{' '}
                 {formatNumber(consumption.householdsMwh)} MWh, Gewerbe und Industrie {formatNumber(consumption.commercialMwh)} MWh,
-                Kommune {formatNumber(consumption.municipalMwh)} MWh, laut Energienutzungsplan Lech-Wertach.
+                Kommune {formatNumber(consumption.municipalMwh)} MWh, laut{' '}
+                {consumption.sourceUrl ? (
+                  <a href={consumption.sourceUrl}>{consumption.sourceName}</a>
+                ) : (
+                  consumption.sourceName
+                )}
+                {consumption.publisher ? `, ${consumption.publisher}` : ''} – <strong>{consumption.qualityLabel}</strong>.
               </li>
               <li>
                 Verteilt über die Standardlastprofile 2025 des BDEW: Haushalte nach H25, Kommune nach G25. Von Gewerbe und Industrie
@@ -123,10 +130,13 @@ export function AboutPage() {
                 {formatPercent(consumption.commercialBandShare)}) gilt als gleichmäßige Grundlast rund um die Uhr.
               </li>
               <li>Sonntage und Feiertage in Bayern rechnen wir wie im Profil vorgesehen, Heiligabend und Silvester wie Samstage.</li>
-              <li>
-                Wir zählen nur Solarstrom. Laut Energienutzungsplan decken alle erneuerbaren Quellen zusammen, also auch Wasserkraft
-                und Biogas, bilanziell {formatPercent(consumption.reportRenewableShare)} des Verbrauchs.
-              </li>
+              {consumption.reportRenewableShare != null ? (
+                <li>
+                  Wir zählen nur Solarstrom. Laut Energienutzungsplan decken alle erneuerbaren Quellen zusammen, also auch Wasserkraft
+                  und Biogas, bilanziell {formatPercent(consumption.reportRenewableShare)} des Verbrauchs.
+                </li>
+              ) : null}
+              {consumption.method ? <li>{consumption.method}</li> : null}
             </ul>
           ) : null}
         </>
