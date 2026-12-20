@@ -7,10 +7,8 @@ namespace App\Consumption;
 use App\Entity\Place;
 use App\Place\PlaceScope;
 use Override;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Throwable;
 
 /**
  * Real consumption for Berlin: districts, postal codes and the whole city from the Berlin Umweltatlas WFS.
@@ -29,8 +27,7 @@ final readonly class BerlinConsumptionProvider implements RefreshableConsumption
 
     public function __construct(
         private BerlinWfsClient $client,
-        private ConsumptionCache $cache,
-        private LoggerInterface $logger,
+        private ConsumptionCacheLoader $cache,
         #[Autowire('%app.consumption.berlin.max_age_days%')]
         private int $maxAgeDays,
         #[Autowire('%app.consumption.scopes.berlin%')]
@@ -87,24 +84,7 @@ final readonly class BerlinConsumptionProvider implements RefreshableConsumption
     #[Override]
     public function refresh(): bool
     {
-        $handle = $this->cache->lock('berlin-wfs');
-        if (null === $handle) {
-            return false;
-        }
-        try {
-            $fresh = $this->client->fetch();
-            $this->cache->write('berlin-wfs', $fresh);
-
-            return true;
-        } catch (Throwable $exception) {
-            $this->logger->warning('Berlin consumption refresh failed: {message}', [
-                'message' => $exception->getMessage(),
-            ]);
-
-            return false;
-        } finally {
-            $this->cache->release($handle);
-        }
+        return $this->cache->refresh('berlin-wfs', fn(): array => $this->client->fetch(), 'Berlin');
     }
 
     /**
@@ -112,34 +92,6 @@ final readonly class BerlinConsumptionProvider implements RefreshableConsumption
      */
     private function load(): ?array
     {
-        $ttl = $this->maxAgeDays * 86_400;
-        $cached = $this->cache->readFresh('berlin-wfs', $ttl);
-        if (null !== $cached) {
-            return $cached;
-        }
-        $handle = $this->cache->lock('berlin-wfs');
-        if (null === $handle) {
-            return $this->cache->readStale('berlin-wfs');
-        }
-        try {
-            $cached = $this->cache->readFresh('berlin-wfs', $ttl);
-            if (null !== $cached) {
-                return $cached;
-            }
-            try {
-                $fresh = $this->client->fetch();
-                $this->cache->write('berlin-wfs', $fresh);
-
-                return $fresh;
-            } catch (Throwable $exception) {
-                $this->logger->warning('Berlin consumption refresh failed: {message}', [
-                    'message' => $exception->getMessage(),
-                ]);
-
-                return $this->cache->readStale('berlin-wfs');
-            }
-        } finally {
-            $this->cache->release($handle);
-        }
+        return $this->cache->remember('berlin-wfs', $this->maxAgeDays, fn(): array => $this->client->fetch(), 'Berlin');
     }
 }

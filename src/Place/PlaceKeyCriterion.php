@@ -20,22 +20,24 @@ final readonly class PlaceKeyCriterion
 
     public function matches(Place $place): bool
     {
+        $key = PlaceKey::fromPlace($place);
+
         return (
-            self::matchesKeys($place, $this->values['keys'] ?? null)
-            && self::matchesKeyPrefixes($place, $this->values['key_prefixes'] ?? null)
+            self::matchesKeys($key, $this->values['keys'] ?? null)
+            && self::matchesKeyPrefixes($key, $this->values['key_prefixes'] ?? null)
             && self::matchesAgs($place, $this->values['ags'] ?? null)
-            && self::matchesPlzPrefixes($place, $this->values['plz_prefixes'] ?? null)
+            && self::matchesPlzPrefixes($key, $this->values['plz_prefixes'] ?? null)
         );
     }
 
-    private static function matchesKeys(Place $place, mixed $values): bool
+    private static function matchesKeys(PlaceKey $key, mixed $values): bool
     {
-        return null === $values || is_array($values) && in_array($place->plz, $values, true);
+        return null === $values || is_array($values) && in_array($key->value, $values, true);
     }
 
-    private static function matchesKeyPrefixes(Place $place, mixed $values): bool
+    private static function matchesKeyPrefixes(PlaceKey $key, mixed $values): bool
     {
-        return null === $values || is_array($values) && self::hasPrefix($place->plz, $values);
+        return null === $values || is_array($values) && self::hasPrefix($key->value, $values);
     }
 
     private static function matchesAgs(Place $place, mixed $values): bool
@@ -48,9 +50,9 @@ final readonly class PlaceKeyCriterion
         );
     }
 
-    private static function matchesPlzPrefixes(Place $place, mixed $values): bool
+    private static function matchesPlzPrefixes(PlaceKey $key, mixed $values): bool
     {
-        return null === $values || is_array($values) && self::hasPrefix($place->plz, $values);
+        return null === $values || is_array($values) && self::hasPrefix($key->value, $values);
     }
 
     /**

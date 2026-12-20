@@ -6,7 +6,6 @@ namespace App\Api;
 
 use App\Consumption\ConsumptionData;
 use App\Consumption\ConsumptionSourceRegistry;
-use App\Consumption\PopulationFile;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -17,7 +16,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class ConsumptionMeta
 {
     public function __construct(
-        private PopulationFile $population,
+        private SourceCatalog $catalog,
         #[Autowire('%app.consumption.commercial_band_share%')]
         private float $defaultBandShare,
         private ClockInterface $clock,
@@ -39,24 +38,12 @@ final readonly class ConsumptionMeta
                 'url' => $data->sourceUrl ?? '',
                 'license' => $data->license,
             ],
-            [
-                'key' => 'load-profiles',
-                'name' => 'Standardlastprofile Strom 2025 (H25, G25)',
-                'publisher' => 'BDEW',
-                'url' => 'https://www.bdew.de/energie/standardlastprofile-strom/',
-                'license' => 'Nutzung freigegeben',
-            ],
+            $this->catalog->loadProfiles(),
         ];
         if (null !== $data->population) {
-            $population = $this->population->source();
+            $population = $this->catalog->population();
             if (null !== $population) {
-                $sources[] = [
-                    'key' => 'population',
-                    'name' => $population['name'],
-                    'publisher' => $population['publisher'],
-                    'url' => $population['url'],
-                    'license' => $population['license'],
-                ];
+                $sources[] = $population;
             }
         }
 

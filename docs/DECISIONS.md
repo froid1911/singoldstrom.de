@@ -211,8 +211,15 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   `ConsumptionSource` mit `ConsumptionSourceDescriptor` registriert und über die `ConsumptionSourceRegistry`
   nach Priorität und deklarativer `PlaceScope`-Zuordnung gefiltert. Provider enthalten keine Städte-`if`s;
   Quelle, Cache-Präfix, TTL, Priorität und Metadaten stehen im Descriptor, die Ortszuordnung in
-  `app.consumption.scopes.*` (`states`, `names`, `keys`, `key_prefixes`, `kinds`, `ags`). Resolver, `/api/meta`,
-  `/status`, `app:consumption:warm` und `/api/internal/cron/consumption` arbeiten mit der Registry; neue Quellen
+  `app.consumption.scopes.*` (`state_codes`, `states`, `names`, `keys`, `key_prefixes`, `kinds`, `ags`). Die
+  Scope-Konfiguration wird beim Erzeugen strikt validiert; unbekannte Felder oder leere Kriterien brechen ab.
+  Regionen werden über `PlaceKey` und Bundesland-Codes (`PlaceState`) statt primär über Anzeigenamen
+  unterschieden; Namen bleiben nur als Fallback. Alle gecachten Quellen nutzen den gemeinsamen
+  `ConsumptionCacheLoader` für TTL, Locking, Fetch und Stale-Fallback. Resolver, `/api/meta`,
+  `/status`, `app:consumption:warm` und `/api/internal/cron/consumption` arbeiten mit der Registry.
+  Der öffentliche Quellen-/Lizenzkatalog liegt in `SourceCatalog` und speist `/api/meta` und `/ueber`.
+  Die Stale-Daten-Benachrichtigung läuft im Cron (`StaleDataMonitor`) statt als Seiteneffekt von
+  `GET /api/summary`. Das Frontend cached nicht pollende API-Antworten für 30 Sekunden in `useApi`. Neue Quellen
   brauchen nur Parser/Adapter, Descriptor und Scope-Eintrag. Die Schnellwahl im Ortswechsler kommt aus
   `app.place.quick_picks` über `/api/places/quick-picks` und das Server-Template. Vorrang: Standardort
   (`app.consumption.*`), expliziter Wert in `app.scenario.consumption_mwh`, getaggte Quellen nach

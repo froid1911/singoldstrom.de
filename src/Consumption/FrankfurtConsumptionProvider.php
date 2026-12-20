@@ -7,10 +7,8 @@ namespace App\Consumption;
 use App\Entity\Place;
 use App\Place\PlaceScope;
 use Override;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Throwable;
 
 /**
  * Real city-level electricity consumption for Frankfurt am Main from the city's Open Data portal.
@@ -28,8 +26,7 @@ final readonly class FrankfurtConsumptionProvider implements ConsumptionSource
 
     public function __construct(
         private FrankfurtConsumptionClient $client,
-        private ConsumptionCache $cache,
-        private LoggerInterface $logger,
+        private ConsumptionRowCache $cache,
         #[Autowire('%app.consumption.frankfurt.max_age_days%')]
         private int $maxAgeDays,
         #[Autowire('%app.consumption.scopes.frankfurt%')]
@@ -83,62 +80,6 @@ final readonly class FrankfurtConsumptionProvider implements ConsumptionSource
      */
     private function load(): ?array
     {
-        $ttl = $this->maxAgeDays * 86_400;
-        $cached = $this->cache->readFresh('frankfurt', $ttl);
-        $row = is_array($cached) ? self::validRow($cached['row'] ?? null) : null;
-        if (null !== $row) {
-            return $row;
-        }
-        $handle = $this->cache->lock('frankfurt');
-        if (null === $handle) {
-            return $this->stale();
-        }
-        try {
-            $cached = $this->cache->readFresh('frankfurt', $ttl);
-            $row = is_array($cached) ? self::validRow($cached['row'] ?? null) : null;
-            if (null !== $row) {
-                return $row;
-            }
-            try {
-                $fresh = $this->client->fetch();
-                if (null !== $fresh) {
-                    $this->cache->write('frankfurt', ['row' => $fresh]);
-
-                    return $fresh;
-                }
-
-                return null;
-            } catch (Throwable $exception) {
-                $this->logger->warning('Frankfurt consumption refresh failed: {message}', [
-                    'message' => $exception->getMessage(),
-                ]);
-
-                return $this->stale();
-            }
-        } finally {
-            $this->cache->release($handle);
-        }
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function stale(): ?array
-    {
-        $stale = $this->cache->readStale('frankfurt');
-
-        return is_array($stale) ? self::validRow($stale['row'] ?? null) : null;
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private static function validRow(mixed $row): ?array
-    {
-        if (!is_array($row)) {
-            return null;
-        }
-        /** @var array<string, mixed> $row */
-        return $row;
+        return $this->cache->load('frankfurt', $this->maxAgeDays, fn(): ?array => $this->client->fetch(), 'Frankfurt');
     }
 }

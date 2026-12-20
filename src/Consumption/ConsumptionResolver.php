@@ -72,8 +72,7 @@ final class ConsumptionResolver
         }
         if (null !== $data) {
             $state = $place->isDefault ? $this->defaultState : $place->state;
-            $data = self::withState(
-                $data,
+            $data = $data->withContext(
                 $state,
                 'Bayern' === $state && $this->hasAssumptionDay($place),
                 $this->fetchedAtFor($data->sourceKey),
@@ -152,35 +151,6 @@ final class ConsumptionResolver
         }
 
         return null;
-    }
-
-    private static function withState(
-        ConsumptionData $data,
-        ?string $state,
-        bool $assumptionDay,
-        ?string $fetchedAt,
-    ): ConsumptionData {
-        return new ConsumptionData(
-            householdsMwh: $data->householdsMwh,
-            commercialMwh: $data->commercialMwh,
-            municipalMwh: $data->municipalMwh,
-            dataYear: $data->dataYear,
-            sourceKey: $data->sourceKey,
-            sourceName: $data->sourceName,
-            publisher: $data->publisher,
-            sourceUrl: $data->sourceUrl,
-            license: $data->license,
-            quality: $data->quality,
-            reportRenewableShare: $data->reportRenewableShare,
-            commercialBandShare: $data->commercialBandShare,
-            population: $data->population,
-            method: $data->method,
-            state: $state,
-            unreportedSectors: $data->unreportedSectors,
-            estimatedSectors: $data->estimatedSectors,
-            assumptionDay: $assumptionDay,
-            fetchedAt: $fetchedAt,
-        );
     }
 
     private function hasAssumptionDay(Place $place): bool

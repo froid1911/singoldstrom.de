@@ -6,6 +6,7 @@ namespace App\Consumption;
 
 use App\Entity\Place;
 use App\Enum\PlaceKind;
+use App\Place\PlaceKey;
 use App\Place\PlaceMunicipalityResolver;
 use App\Place\PlaceScope;
 use Override;
@@ -90,7 +91,9 @@ final readonly class KometConsumptionProvider implements RefreshableConsumptionS
     private function regionKey(Place $place): ?string
     {
         if (PlaceKind::Kreis === $place->kind) {
-            return 1 === preg_match('/^kreis-(\d{5})$/', $place->plz, $matches) ? $matches[1] : null;
+            return 1 === preg_match('/^kreis-(\d{5})$/', PlaceKey::fromPlace($place)->value, $matches)
+                ? $matches[1]
+                : null;
         }
 
         return $this->municipalities->resolve($place);

@@ -6,6 +6,7 @@ namespace App\Consumption;
 
 use App\Entity\Place;
 use App\Enum\PlaceKind;
+use App\Place\PlaceKey;
 use App\Place\PlaceMunicipalityResolver;
 use App\Place\PlaceScope;
 use Override;
@@ -88,10 +89,11 @@ final readonly class RlpConsumptionProvider implements ConsumptionSource
 
     private function regionCode(Place $place): ?string
     {
+        $key = PlaceKey::fromPlace($place);
         if (PlaceKind::Kreis === $place->kind) {
-            return 1 === preg_match('/^kreis-(\d{5})$/', $place->plz, $matches) ? $matches[1] . '00000' : null;
+            return 1 === preg_match('/^kreis-(\d{5})$/', $key->value, $matches) ? $matches[1] . '00000' : null;
         }
-        if (PlaceKind::State === $place->kind || 'land-rheinland-pfalz' === $place->plz) {
+        if (PlaceKind::State === $place->kind || 'land-rheinland-pfalz' === $key->value) {
             return '0700000000';
         }
         $ags = $this->municipalities->resolve($place);

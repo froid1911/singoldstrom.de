@@ -23,6 +23,7 @@ final readonly class PlaceCriterion
         return (
             self::matchesKinds($place, $this->values['kinds'] ?? null)
             && self::matchesStates($place, $this->values['states'] ?? null)
+            && self::matchesStateCodes($place, $this->values['state_codes'] ?? null)
             && self::matchesNames($place, $this->values['names'] ?? null)
             && self::matchesNamePrefixes($place, $this->values['name_prefixes'] ?? null)
         );
@@ -41,6 +42,19 @@ final readonly class PlaceCriterion
             && null !== $place->state
             && in_array($place->state, $values, true)
         );
+    }
+
+    private static function matchesStateCodes(Place $place, mixed $values): bool
+    {
+        if (null === $values) {
+            return true;
+        }
+        if (!is_array($values)) {
+            return false;
+        }
+        $code = PlaceState::code($place->state);
+
+        return null !== $code && in_array($code, $values, true);
     }
 
     private static function matchesNames(Place $place, mixed $values): bool

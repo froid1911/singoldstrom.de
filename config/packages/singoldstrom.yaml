@@ -182,23 +182,23 @@ parameters:
     app.consumption.cache_directory: '%kernel.project_dir%/var/consumption'
     # Deklarative Ortszuordnung der Verbrauchsquellen: Platz für neue Quellen, ohne Resolver/Cron anzufassen.
     app.consumption.scopes.berlin:
-        - { states: [Berlin] }
+        - { state_codes: ['11'] }
         - { names: [Berlin] }
         - { keys: [stadt-berlin] }
         - { key_prefixes: ['bezirk-berlin-'] }
     app.consumption.scopes.frankfurt:
-        - { states: [Hessen], name_prefixes: [Frankfurt] }
+        - { state_codes: ['06'], name_prefixes: [Frankfurt] }
     app.consumption.scopes.hamburg:
-        - { kinds: [city, state], names: [Hamburg], states: [Hamburg] }
+        - { kinds: [city, state], names: [Hamburg], state_codes: ['02'] }
     app.consumption.scopes.stuttgart:
-        - { kinds: [city], names: [Stuttgart], states: [Baden-Württemberg] }
+        - { kinds: [city], names: [Stuttgart], state_codes: ['08'] }
     app.consumption.scopes.rlp:
-        - { states: [Rheinland-Pfalz] }
+        - { state_codes: ['07'] }
         - { names: [Rheinland-Pfalz] }
         - { keys: [land-rheinland-pfalz] }
     app.consumption.scopes.wuerzburg:
         - kinds: [city, plz]
-          states: [Bayern]
+          state_codes: ['09']
           names:
               - Eibelstadt
               - Eisingen

@@ -46,6 +46,31 @@ final readonly class ConsumptionData
         return $this->householdsMwh + $this->commercialMwh + $this->municipalMwh;
     }
 
+    public function withContext(?string $state, bool $assumptionDay, ?string $fetchedAt): self
+    {
+        return new self(
+            householdsMwh: $this->householdsMwh,
+            commercialMwh: $this->commercialMwh,
+            municipalMwh: $this->municipalMwh,
+            dataYear: $this->dataYear,
+            sourceKey: $this->sourceKey,
+            sourceName: $this->sourceName,
+            publisher: $this->publisher,
+            sourceUrl: $this->sourceUrl,
+            license: $this->license,
+            quality: $this->quality,
+            reportRenewableShare: $this->reportRenewableShare,
+            commercialBandShare: $this->commercialBandShare,
+            population: $this->population,
+            method: $this->method,
+            state: $state,
+            unreportedSectors: $this->unreportedSectors,
+            estimatedSectors: $this->estimatedSectors,
+            assumptionDay: $assumptionDay,
+            fetchedAt: $fetchedAt,
+        );
+    }
+
     public function qualityLabel(): string
     {
         return match ($this->quality) {

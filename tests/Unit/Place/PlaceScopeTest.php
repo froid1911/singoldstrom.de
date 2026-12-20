@@ -6,8 +6,10 @@ namespace App\Tests\Unit\Place;
 
 use App\Entity\Place;
 use App\Enum\PlaceKind;
+use App\Place\PlaceKey;
 use App\Place\PlaceScope;
 use DateTimeImmutable;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 final class PlaceScopeTest extends TestCase
@@ -39,6 +41,49 @@ final class PlaceScopeTest extends TestCase
         static::assertTrue($scope->matches(self::place('stadt-hamburg', 'Hamburg', PlaceKind::City, 'Hamburg')));
         static::assertFalse($scope->matches(self::place('stadt-hamburg', 'Hamburg', PlaceKind::City, null)));
         static::assertFalse($scope->matches(self::place('80331', 'München', state: 'Bayern')));
+    }
+
+    public function testStateCodesAreCanonicalAndMappingsAreValidated(): void
+    {
+        $scope = new PlaceScope([
+            ['state_codes' => ['11']],
+            ['state_codes' => ['09'], 'kinds' => ['city', 'plz'], 'names' => ['Würzburg']],
+        ]);
+
+        static::assertTrue($scope->matches(self::place('10115', 'Berlin', state: 'Berlin')));
+        static::assertTrue($scope->matches(self::place('97070', 'Würzburg', PlaceKind::Plz, 'Bayern')));
+        static::assertFalse($scope->matches(self::place('80331', 'München', state: 'Bayern')));
+        static::assertFalse($scope->matches(self::place('20095', 'Hamburg', PlaceKind::City, 'Hamburg')));
+        static::assertSame('02', \App\Place\PlaceState::code('Hamburg'));
+        static::assertNull(\App\Place\PlaceState::code('Unbekannt'));
+    }
+
+    public function testInvalidConfigurationFailsFast(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown PlaceScope field');
+        new PlaceScope([['state' => ['Berlin']]]);
+    }
+
+    public function testEmptyAndMalformedCriteriaAreRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new PlaceScope([[]]);
+    }
+
+    public function testPlaceKeyExposesCanonicalValueAndKind(): void
+    {
+        $postal = self::place('10317', 'Berlin', state: 'Berlin');
+        $key = PlaceKey::fromPlace($postal);
+        static::assertSame('10317', $key->value);
+        static::assertTrue($key->isPostalCode());
+        static::assertFalse($key->isArea());
+
+        $area = self::place('stadt-berlin', 'Berlin', PlaceKind::City, 'Berlin');
+        $areaKey = PlaceKey::fromPlace($area);
+        static::assertSame('stadt-berlin', $areaKey->value);
+        static::assertFalse($areaKey->isPostalCode());
+        static::assertTrue($areaKey->isArea());
     }
 
     public function testKeysAndAgsCanRestrictSources(): void
