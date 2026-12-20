@@ -6,10 +6,18 @@ namespace App\Tests\Unit\Api;
 
 use App\Api\BalconyProvider;
 use App\Api\LocalTime;
+use App\Api\PlaceFleet;
 use App\Entity\PvUnit;
 use App\Mastr\PvUnitRecord;
+use App\Place\RegionAggregateProvider;
+use App\Place\RegionAggregateRows;
+use App\Place\RegionAggregateStore;
+use App\Place\RegionDirectory;
+use App\Repository\PlaceAggregateRepository;
 use App\Repository\PvUnitRepository;
+use App\Tests\Support\TestPlace;
 use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 
@@ -23,14 +31,18 @@ final class BalconyProviderTest extends TestCase
         string $status = 'operating',
         ?string $decommissioned = null,
     ): PvUnit {
-        return PvUnit::fromRecord(PvUnitRecord::fromArray([
-            'mastrNumber' => $number,
-            'grossKwp' => $kwp,
-            'commissionedAt' => $commissioned,
-            'decommissionedAt' => $decommissioned,
-            'status' => $status,
-            'location' => $location,
-        ]), new DateTimeImmutable('2026-12-01'));
+        return PvUnit::fromRecord(
+            PvUnitRecord::fromArray([
+                'mastrNumber' => $number,
+                'grossKwp' => $kwp,
+                'commissionedAt' => $commissioned,
+                'decommissionedAt' => $decommissioned,
+                'status' => $status,
+                'location' => $location,
+            ]),
+            new DateTimeImmutable('2026-12-01'),
+            TestPlace::default(),
+        );
     }
 
     /**
@@ -39,10 +51,23 @@ final class BalconyProviderTest extends TestCase
     private static function provider(array $units): BalconyProvider
     {
         $repository = self::createStub(PvUnitRepository::class);
-        $repository->method('findAll')->willReturn($units);
+        $repository->method('findAllForPlace')->willReturn($units);
+        $fleet = new PlaceFleet(
+            $repository,
+            self::createStub(PlaceAggregateRepository::class),
+            new RegionAggregateProvider(
+                new RegionDirectory(__DIR__ . '/../../../resources/plz/regions.json'),
+                new RegionAggregateStore(
+                    self::createStub(EntityManagerInterface::class),
+                    new MockClock('2026-12-17 11:00:00 UTC'),
+                ),
+                new RegionAggregateRows(self::createStub(EntityManagerInterface::class)),
+            ),
+        );
 
         return new BalconyProvider(
             $repository,
+            $fleet,
             new LocalTime(new MockClock('2026-12-17 11:00:00 UTC'), 'Europe/Berlin'),
             3,
         );
@@ -63,7 +88,7 @@ final class BalconyProviderTest extends TestCase
             self::unit('SEE8', 'balcony', null, 0.8, 'planned'),
         ]);
 
-        $data = $provider->balcony();
+        $data = $provider->balcony(TestPlace::default());
 
         static::assertSame(4, $data['units']);
         // 2024 is hidden (2 devices) and one of them still runs: total minus the visible years would reveal it
@@ -79,8 +104,8 @@ final class BalconyProviderTest extends TestCase
             ],
             $data['byYear'],
         );
-        static::assertSame(['added' => 3, 'addedKwp' => 1.8], $provider->addedInYear(2026));
-        static::assertSame(['added' => 0, 'addedKwp' => null], $provider->addedInYear(2019));
+        static::assertSame(['added' => 3, 'addedKwp' => 1.8], $provider->addedInYear(TestPlace::default(), 2026));
+        static::assertSame(['added' => 0, 'addedKwp' => null], $provider->addedInYear(TestPlace::default(), 2019));
     }
 
     public function testShowsTheTotalOnlyWhenNoSingleDeviceCanBeDerived(): void
@@ -91,7 +116,7 @@ final class BalconyProviderTest extends TestCase
             self::unit('SEE3', 'balcony', '2026-07-01', 0.4),
         ];
 
-        static::assertSame(1.8, self::provider($visible)->balcony()['kwp']);
+        static::assertSame(1.8, self::provider($visible)->balcony(TestPlace::default())['kwp']);
         // Three hidden devices in 2020 and 2021 are not enough to single one out
         static::assertSame(
             4.2,
@@ -100,15 +125,17 @@ final class BalconyProviderTest extends TestCase
                 self::unit('SEE4', 'balcony', '2020-05-01', 0.8),
                 self::unit('SEE5', 'balcony', '2021-05-01', 0.8),
                 self::unit('SEE6', 'balcony', '2021-06-01', 0.8),
-            ])->balcony()['kwp'],
+            ])->balcony(TestPlace::default())['kwp'],
         );
         // Fewer devices than the group size: no total either
-        static::assertNull(self::provider([self::unit('SEE1', 'balcony', '2026-02-01')])->balcony()['kwp']);
+        static::assertNull(
+            self::provider([self::unit('SEE1', 'balcony', '2026-02-01')])->balcony(TestPlace::default())['kwp'],
+        );
     }
 
     public function testWithoutBalconyUnits(): void
     {
-        $data = self::provider([self::unit('SEE1', 'building', '2020-05-01')])->balcony();
+        $data = self::provider([self::unit('SEE1', 'building', '2020-05-01')])->balcony(TestPlace::default());
 
         static::assertSame(0, $data['units']);
         static::assertNull($data['kwp']);

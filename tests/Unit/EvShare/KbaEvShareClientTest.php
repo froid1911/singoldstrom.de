@@ -19,7 +19,7 @@ final class KbaEvShareClientTest extends TestCase
     public function testParsesPublishedRowsAndQueriesAllAgs(): void
     {
         $url = '';
-        $http = new MockHttpClient(static function (string $method, string $requested) use (&$url): MockResponse {
+        $http = new MockHttpClient(static function (string $_method, string $requested) use (&$url): MockResponse {
             $url = urldecode($requested);
 
             return new MockResponse((string) file_get_contents(self::FIXTURE));
@@ -46,7 +46,7 @@ final class KbaEvShareClientTest extends TestCase
         $http = new MockHttpClient(new JsonMockResponse(['error' => ['code' => 400, 'message' => 'Invalid query']]));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Invalid query');
+        $this->expectExceptionMessageMatches('/Invalid query/');
         new KbaEvShareClient($http, 'https://example.test/query')->fetch(['09772200']);
     }
 

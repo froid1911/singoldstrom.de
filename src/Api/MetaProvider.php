@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Entity\ImportRun;
+use App\Entity\Place;
 use App\Enum\ImportType;
 use App\Estimation\OrientationMapper;
 use App\Repository\ImportRunRepository;
@@ -22,6 +23,7 @@ final readonly class MetaProvider
         private OrientationMapper $mapper,
         private LocalTime $time,
         private ConsumptionMeta $consumption,
+        private PlaceFleet $fleet,
         #[Autowire('%app.estimation.performance_ratio%')]
         private float $performanceRatio,
         #[Autowire('%app.estimation.fallback_azimuth%')]
@@ -34,10 +36,6 @@ final readonly class MetaProvider
         private float $trackedFactor,
         #[Autowire('%app.estimation.green_threshold%')]
         private float $greenThreshold,
-        #[Autowire('%app.city.latitude%')]
-        private float $latitude,
-        #[Autowire('%app.city.longitude%')]
-        private float $longitude,
         #[Autowire('%app.best_times.weight_renewable%')]
         private float $bestTimesWeightRenewable,
         #[Autowire('%app.best_times.weight_price%')]
@@ -53,19 +51,24 @@ final readonly class MetaProvider
     /**
      * @return array<string, mixed>
      */
-    public function meta(): array
+    public function meta(Place $place): array
     {
-        $operating = $this->pvUnits->findOperating();
-        $total = 0.0;
-        $fallback = 0.0;
-        foreach ($operating as $unit) {
-            $total += $unit->grossKwp;
-            if ($this->mapper->isFallback($unit->orientation, $unit->tilt)) {
-                $fallback += $unit->grossKwp;
+        $fallbackShare = $this->fleet->fallbackShare($place);
+        if (null === $fallbackShare) {
+            $operating = $this->pvUnits->findOperating($place);
+            $total = 0.0;
+            $fallback = 0.0;
+            foreach ($operating as $unit) {
+                $total += $unit->grossKwp;
+                if ($this->mapper->isFallback($unit->orientation, $unit->tilt)) {
+                    $fallback += $unit->grossKwp;
+                }
             }
+            $fallbackShare = $total > 0 ? round($fallback / $total, 4) : 0.0;
         }
 
         return [
+            'place' => $place->toArray(),
             'sources' => [
                 [
                     'key' => 'mastr',
@@ -109,12 +112,26 @@ final readonly class MetaProvider
                     'url' => 'https://www.kba.de',
                     'license' => 'Datenlizenz Deutschland – Namensnennung – Version 2.0',
                 ],
-                ...$this->consumption->sources(),
+                [
+                    'key' => 'geonames',
+                    'name' => 'GeoNames – Postleitzahlen Deutschland',
+                    'publisher' => 'GeoNames',
+                    'url' => 'https://www.geonames.org/',
+                    'license' => 'CC BY 4.0',
+                ],
+                [
+                    'key' => 'berlin-open-data',
+                    'name' => 'Berlin Open Data – Postleitzahlen und Bezirksgrenzen',
+                    'publisher' => 'Amt für Statistik Berlin-Brandenburg / GDI Berlin',
+                    'url' => 'https://daten.berlin.de',
+                    'license' => 'CC BY 3.0 DE',
+                ],
+                ...($place->isDefault ? $this->consumption->sources() : []),
             ],
             'imports' => [
-                'mastr' => $this->run(ImportType::Mastr),
-                'charging' => $this->run(ImportType::Charging),
-                'irradiance' => $this->run(ImportType::Irradiance),
+                'mastr' => $this->run(ImportType::Mastr, $place, true),
+                'charging' => $this->run(ImportType::Charging, $place, true),
+                'irradiance' => $this->run(ImportType::Irradiance, $place),
                 'evShare' => $this->run(ImportType::EvShare),
             ],
             'assumptions' => [
@@ -124,9 +141,9 @@ final readonly class MetaProvider
                 'trackedTilt' => $this->trackedTilt,
                 'trackedFactor' => $this->trackedFactor,
                 'greenThreshold' => $this->greenThreshold,
-                'fallbackShare' => $total > 0 ? round($fallback / $total, 4) : 0.0,
-                'location' => ['latitude' => $this->latitude, 'longitude' => $this->longitude],
-                'consumption' => $this->consumption->assumptions(),
+                'fallbackShare' => $fallbackShare,
+                'location' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
+                'consumption' => $place->isDefault ? $this->consumption->assumptions() : null,
                 'bestTimes' => [
                     'weightRenewable' => $this->bestTimesWeightRenewable,
                     'weightPrice' => $this->bestTimesWeightPrice,
@@ -143,10 +160,15 @@ final readonly class MetaProvider
     /**
      * @return array{lastSuccessAt: ?string, lastRunAt: ?string, lastStatus: ?string}
      */
-    private function run(ImportType $type): array
+    private function run(ImportType $type, ?Place $place = null, bool $fallbackGlobal = false): array
     {
-        $latest = $this->importRuns->findLatest($type);
-        $success = $this->importRuns->findLatestSuccessful($type);
+        if (null !== $place && $fallbackGlobal) {
+            $latest = $this->importRuns->findLatestForPlace($type, $place);
+            $success = $this->importRuns->findLatestSuccessfulForPlace($type, $place);
+        } else {
+            $latest = $this->importRuns->findLatest($type, $place);
+            $success = $this->importRuns->findLatestSuccessful($type, $place);
+        }
 
         return [
             'lastSuccessAt' => $this->date($success),

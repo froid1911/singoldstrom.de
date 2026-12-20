@@ -6,17 +6,14 @@ namespace App\Tests\Functional\Api;
 
 use App\Entity\MarketDay;
 use App\Market\MarketDayFigures;
+use App\Tests\Functional\EstimationTestCase;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
-final class MarketApiTest extends WebTestCase
+final class MarketApiTest extends EstimationTestCase
 {
-    use ClockSensitiveTrait;
-
     /**
      * @return array<string, mixed>
      */
@@ -38,7 +35,11 @@ final class MarketApiTest extends WebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
         static::assertInstanceOf(EntityManagerInterface::class, $em);
         $computedAt = new DateTimeImmutable('2026-12-19 09:15 UTC');
-        $day = new MarketDay(new DateTimeImmutable($date, new DateTimeZone('Europe/Berlin')), $computedAt);
+        $day = new MarketDay(
+            new DateTimeImmutable($date, new DateTimeZone('Europe/Berlin')),
+            $computedAt,
+            self::defaultPlace(),
+        );
         $day->record(
             new MarketDayFigures(10_000.0, $valueEur, $negativeQuarterHours, 1234.56, $pricedShare, 96),
             $computedAt,

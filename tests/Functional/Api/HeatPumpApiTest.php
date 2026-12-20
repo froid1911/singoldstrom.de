@@ -14,7 +14,7 @@ final class HeatPumpApiTest extends ApiTestCase
         self::mockWeather();
         $updater = static::getContainer()->get(WeatherUpdater::class);
         static::assertInstanceOf(WeatherUpdater::class, $updater);
-        $updater->updateIfDue();
+        $updater->updateIfDue(self::defaultPlace());
 
         $data = $this->get('/api/heat-pump');
 

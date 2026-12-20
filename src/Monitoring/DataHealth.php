@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Monitoring;
 
 use App\Api\LocalTime;
+use App\Entity\Place;
 use App\Enum\ImportStatus;
 use App\Enum\ImportType;
 use App\Repository\GridSignalRepository;
@@ -37,30 +38,35 @@ final readonly class DataHealth
     /**
      * @return list<string> human-readable German reasons, empty if everything is fine
      */
-    public function problems(): array
+    public function problems(Place $place): array
     {
         $problems = [];
         $now = $this->clock->now()->getTimestamp();
 
-        $irradiance = $this->importRuns->findLatestSuccessful(ImportType::Irradiance);
+        $irradiance = $this->importRuns->findLatestSuccessful(ImportType::Irradiance, $place);
         $irradianceAt = $irradiance?->finishedAt ?? $irradiance?->startedAt;
-        if (null === $irradianceAt || ($now - $irradianceAt->getTimestamp()) > ($this->maxCronAgeMinutes * 60)) {
+        if (
+            ($place->isDefault || null !== $irradiance)
+            && (null === $irradianceAt || ($now - $irradianceAt->getTimestamp()) > ($this->maxCronAgeMinutes * 60))
+        ) {
             $problems[] =
                 'Die Einstrahlung wurde seit über ' . $this->maxCronAgeMinutes . ' Minuten nicht aktualisiert.';
         }
 
         [$tomorrowFrom, $tomorrowTo] = $this->time->dayRange($this->time->today()->modify('+1 day'));
+        $hasSignals = null !== $this->gridSignals->findLatestFetchedAt($place);
         if (
-            (int) $this->time->now()->format('G') >= $this->priceStaleHour
-            && !$this->gridSignals->hasPriceBetween($tomorrowFrom, $tomorrowTo)
+            ($place->isDefault || $hasSignals)
+            && (int) $this->time->now()->format('G') >= $this->priceStaleHour
+            && !$this->gridSignals->hasPriceBetween($place, $tomorrowFrom, $tomorrowTo)
         ) {
             $problems[] = 'Die Strompreise für morgen fehlen.';
         }
 
         return [
             ...$problems,
-            ...$this->importProblems(ImportType::Mastr, 'Anlagendaten', $now),
-            ...$this->importProblems(ImportType::Charging, 'Ladesäulendaten', $now),
+            ...$this->importProblems(ImportType::Mastr, 'Anlagendaten', $now, place: $place),
+            ...$this->importProblems(ImportType::Charging, 'Ladesäulendaten', $now, place: $place),
             // The KBA publishes quarterly
             ...$this->importProblems(ImportType::EvShare, 'E-Auto-Daten', $now, $this->evShareMaxAgeDays),
         ];
@@ -74,8 +80,11 @@ final readonly class DataHealth
         string $label,
         int $now,
         int $maxAgeDays = self::MAX_IMPORT_AGE_DAYS,
+        ?Place $place = null,
     ): array {
-        $latest = $this->importRuns->findLatest($type);
+        $latest = null === $place
+            ? $this->importRuns->findLatest($type)
+            : $this->importRuns->findLatestForPlace($type, $place);
         if (null === $latest) {
             return [];
         }
@@ -83,7 +92,9 @@ final readonly class DataHealth
             return ['Der letzte Import der ' . $label . ' ist fehlgeschlagen.'];
         }
 
-        $success = $this->importRuns->findLatestSuccessful($type);
+        $success = null === $place
+            ? $this->importRuns->findLatestSuccessful($type)
+            : $this->importRuns->findLatestSuccessfulForPlace($type, $place);
         $at = $success?->finishedAt ?? $success?->startedAt;
         if (null !== $at && ($now - $at->getTimestamp()) > ($maxAgeDays * 86_400)) {
             return ['Die ' . $label . ' sind älter als ' . $maxAgeDays . ' Tage.'];

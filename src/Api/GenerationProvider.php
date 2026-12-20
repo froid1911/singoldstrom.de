@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Entity\GenerationEstimate;
+use App\Entity\Place;
 use App\Estimation\GenerationEstimator;
 use App\Repository\GenerationEstimateRepository;
 use DateTimeImmutable;
@@ -28,14 +29,14 @@ final readonly class GenerationProvider
      *     totals: array{kwh: float, kwhSoFar: float, previousKwh: float, peakKw: float, peakTime: ?string}
      * }
      */
-    public function day(DateTimeImmutable $localDay): array
+    public function day(Place $place, DateTimeImmutable $localDay): array
     {
         $now = $this->time->now();
         [$start, $end] = $this->time->dayRange($localDay);
         [$previousStart] = $this->time->dayRange($localDay->modify('-1 day'));
 
-        $today = $this->estimates->findBetween($start, $end);
-        $previous = $this->estimates->findBetween($previousStart, $start);
+        $today = $this->estimates->findBetween($place, $start, $end);
+        $previous = $this->estimates->findBetween($place, $previousStart, $start);
 
         $points = [];
         $soFar = [];

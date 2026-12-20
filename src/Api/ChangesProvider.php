@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Entity\Place;
 use App\Enum\ImportType;
 use App\Import\UnitChanges;
 use App\Repository\ImportRunRepository;
@@ -29,9 +30,9 @@ final readonly class ChangesProvider
     /**
      * @return Changes|null
      */
-    public function latest(): ?array
+    public function latest(Place $place): ?array
     {
-        $run = $this->importRuns->findLatestSuccessful(ImportType::Mastr);
+        $run = $this->importRuns->findLatestSuccessful(ImportType::Mastr, $place);
         $changes = $run?->changes();
         if (null === $run || null === $changes) {
             return null;

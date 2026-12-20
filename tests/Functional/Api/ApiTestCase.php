@@ -28,7 +28,7 @@ abstract class ApiTestCase extends EstimationTestCase
             self::mockOpenMeteo();
             $updater = static::getContainer()->get(IrradianceUpdater::class);
             static::assertInstanceOf(IrradianceUpdater::class, $updater);
-            $updater->update();
+            $updater->update(self::defaultPlace());
         }
     }
 

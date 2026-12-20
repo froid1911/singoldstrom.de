@@ -8,6 +8,7 @@ use App\Api\LocalTime;
 use App\HeatPump\HeatPumpModel;
 use App\HeatPump\HeatPumpProvider;
 use App\Repository\WeatherHourRepository;
+use App\Tests\Support\TestPlace;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -22,7 +23,11 @@ final class HeatPumpProviderTest extends TestCase
         $repository = self::createStub(WeatherHourRepository::class);
         $repository
             ->method('temperatures')
-            ->willReturnCallback(static fn(DateTimeImmutable $from, DateTimeImmutable $to): array => array_filter(
+            ->willReturnCallback(static fn(
+                $_place,
+                DateTimeImmutable $from,
+                DateTimeImmutable $to,
+            ): array => array_filter(
                 $hours,
                 static fn(int $timestamp): bool => (
                     $timestamp >= $from->getTimestamp()
@@ -58,7 +63,7 @@ final class HeatPumpProviderTest extends TestCase
             self::hours('2025-11-30 23:00 UTC', '2025-12-31 23:00 UTC', 4.0)
             + self::hours('2026-11-30 23:00 UTC', '2026-12-18 23:00 UTC', 2.0);
 
-        $data = self::provider($hours)->heatPump();
+        $data = self::provider($hours)->heatPump(TestPlace::default());
 
         static::assertNotNull($data['today']);
         static::assertSame('2026-12-17', $data['today']['date']);
@@ -86,7 +91,7 @@ final class HeatPumpProviderTest extends TestCase
             self::hours('2026-11-30 23:00 UTC', '2026-12-16 23:00 UTC', 2.0)
             + self::hours('2026-12-16 23:00 UTC', '2026-12-17 18:00 UTC', 2.0);
 
-        $data = self::provider($hours)->heatPump();
+        $data = self::provider($hours)->heatPump(TestPlace::default());
 
         static::assertNull($data['today']);
         static::assertNull($data['tomorrow']);
@@ -103,7 +108,7 @@ final class HeatPumpProviderTest extends TestCase
             self::hours('2025-11-30 23:00 UTC', '2025-12-10 23:00 UTC', 4.0)
             + self::hours('2026-11-30 23:00 UTC', '2026-12-18 23:00 UTC', 2.0);
 
-        $month = self::provider($hours)->heatPump()['monthToDate'];
+        $month = self::provider($hours)->heatPump(TestPlace::default())['monthToDate'];
 
         static::assertNotNull($month);
         // All complete days of this year count; the comparison uses the 10 common days: 180 vs. 160
@@ -117,7 +122,7 @@ final class HeatPumpProviderTest extends TestCase
         // 29.03.2026 in Berlin: 23 hours (23:00 UTC on 28.03. until 22:00 UTC on 29.03.)
         $hours = self::hours('2026-03-28 23:00 UTC', '2026-03-29 22:00 UTC', 8.0);
 
-        $data = self::provider($hours, '2026-03-29 10:00:00 UTC')->heatPump();
+        $data = self::provider($hours, '2026-03-29 10:00:00 UTC')->heatPump(TestPlace::default());
 
         static::assertNotNull($data['today']);
         static::assertSame('2026-03-29', $data['today']['date']);
@@ -129,7 +134,7 @@ final class HeatPumpProviderTest extends TestCase
     {
         $hours = self::hours('2026-07-14 22:00 UTC', '2026-07-15 22:00 UTC', 24.0);
 
-        $today = self::provider($hours, '2026-07-15 10:00:00 UTC')->heatPump()['today'];
+        $today = self::provider($hours, '2026-07-15 10:00:00 UTC')->heatPump(TestPlace::default())['today'];
 
         static::assertNotNull($today);
         static::assertNull($today['copFloor']);
@@ -139,6 +144,8 @@ final class HeatPumpProviderTest extends TestCase
 
     public function testFirstOfTheMonthHasNoMonthToDate(): void
     {
-        static::assertNull(self::provider([], '2026-12-01 10:00:00 UTC')->heatPump()['monthToDate']);
+        static::assertNull(
+            self::provider([], '2026-12-01 10:00:00 UTC')->heatPump(TestPlace::default())['monthToDate'],
+        );
     }
 }

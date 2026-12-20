@@ -9,6 +9,7 @@ use App\Api\BuildoutProvider;
 use App\Api\Co2Factor;
 use App\Api\LocalTime;
 use App\Entity\EvShare;
+use App\Entity\Place;
 use App\Repository\EvShareRepository;
 use DateTimeImmutable;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -53,22 +54,25 @@ final readonly class ReviewProvider
     /**
      * @return list<int>
      */
-    public function years(): array
+    public function years(Place $place): array
     {
-        return $this->files->years();
+        return $place->isDefault ? $this->files->years() : [];
     }
 
     /**
      * @return Review|null
      */
-    public function review(int $year): ?array
+    public function review(Place $place, int $year): ?array
     {
-        $months = $this->monthsKwh($year);
+        if (!$place->isDefault) {
+            return null;
+        }
+        $months = $this->monthsKwh($place, $year);
         if (null === $months) {
             return null;
         }
         $total = array_sum($months);
-        $previous = $this->monthsKwh($year - 1);
+        $previous = $this->monthsKwh($place, $year - 1);
         $rows = [];
         foreach ($months as $month => $kwh) {
             $rows[] = ['month' => $month, 'energyMwh' => round($kwh / 1000, 1)];
@@ -88,7 +92,7 @@ final readonly class ReviewProvider
             'months' => $rows,
             'bestMonth' => $sorted[0],
             'worstMonth' => $sorted[count($sorted) - 1],
-            'buildout' => $this->buildout($year),
+            'buildout' => $this->buildout($place, $year),
             'co2' =>
                 null === $co2Meta || null === $tonnes
                     ? null
@@ -101,13 +105,13 @@ final readonly class ReviewProvider
     /**
      * @return array<string, float>|null Y-m => kWh, all twelve months
      */
-    private function monthsKwh(int $year): ?array
+    private function monthsKwh(Place $place, int $year): ?array
     {
         $pv = $this->files->pvPerKwp($year);
         if (null === $pv) {
             return null;
         }
-        $capacity = $this->fleet->dailyKwp($year);
+        $capacity = $this->fleet->dailyKwp($place, $year);
         $months = [];
         for ($month = 1; $month <= 12; ++$month) {
             $months[sprintf('%d-%02d', $year, $month)] = 0.0;
@@ -129,10 +133,10 @@ final readonly class ReviewProvider
     /**
      * @return array{addedKwp: float, addedUnits: int, addedStorageKwh: float, addedChargePoints: int, balcony: array{added: int, addedKwp: ?float}}
      */
-    private function buildout(int $year): array
+    private function buildout(Place $place, int $year): array
     {
         $row = null;
-        foreach ($this->buildout->years() as $candidate) {
+        foreach ($this->buildout->years($place) as $candidate) {
             if ($candidate['year'] !== $year) {
                 continue;
             }
@@ -144,7 +148,7 @@ final readonly class ReviewProvider
             'addedUnits' => $row['addedUnits'] ?? 0,
             'addedStorageKwh' => $row['addedStorageKwh'] ?? 0.0,
             'addedChargePoints' => $row['addedChargePoints'] ?? 0,
-            'balcony' => $this->balcony->addedInYear($year),
+            'balcony' => $this->balcony->addedInYear($place, $year),
         ];
     }
 

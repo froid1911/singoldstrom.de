@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Entity\StorageUnit;
 use App\Repository\PvUnitRepository;
@@ -28,15 +29,18 @@ final readonly class ScenarioProvider
     /**
      * @return array<string, mixed>|null null without a usable reference year
      */
-    public function scenario(): ?array
+    public function scenario(Place $place): ?array
     {
+        if (!$place->isDefault) {
+            return null;
+        }
         $reference = $this->reference->load();
         if (null === $reference) {
             return null;
         }
 
-        $pv = $this->pvUnits->findOperating();
-        $storage = $this->storageUnits->findOperating();
+        $pv = $this->pvUnits->findOperating($place);
+        $storage = $this->storageUnits->findOperating($place);
 
         return [
             ...$reference,

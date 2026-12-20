@@ -6,6 +6,7 @@ namespace App\Controller\Internal;
 
 use App\Api\LocalTime;
 use App\Daily\DailyGenerationBuilder;
+use App\Place\PlaceResolver;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,6 +21,7 @@ final readonly class DailyController
     public function __construct(
         private DailyGenerationBuilder $builder,
         private LocalTime $time,
+        private PlaceResolver $places,
         #[Autowire('%app.daily.max_rebuild_days%')]
         private int $maxDays,
     ) {}
@@ -43,6 +45,24 @@ final readonly class DailyController
             ], 400);
         }
 
-        return new JsonResponse(['status' => 'success', 'days' => $this->builder->rebuildRange($from, $to)]);
+        $plz = trim($request->query->getString('plz'));
+        if ('' !== $plz && 1 !== preg_match('/^\d{5}$/', $plz)) {
+            return new JsonResponse([
+                'status' => 'failed',
+                'message' => 'Parameter "plz" must be a five-digit German postal code.',
+            ], 400);
+        }
+        $place = '' === $plz ? $this->places->defaultPlace() : $this->places->findByPlz($plz);
+        if (null === $place) {
+            return new JsonResponse([
+                'status' => 'failed',
+                'message' => sprintf('Unknown postal code %s.', $plz),
+            ], 400);
+        }
+
+        return new JsonResponse([
+            'status' => 'success',
+            'days' => $this->builder->rebuildRange($place, $from, $to),
+        ]);
     }
 }

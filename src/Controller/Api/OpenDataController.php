@@ -9,6 +9,7 @@ use App\Api\RecordsProvider;
 use App\Calendar\BestTimesCalendar;
 use App\Export\DataExport;
 use App\Monitoring\SourceStatus;
+use App\Place\PlaceRequest;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,6 +28,7 @@ final readonly class OpenDataController
         private LocalTime $time,
         private BestTimesCalendar $calendar,
         private DataExport $export,
+        private PlaceRequest $placeRequest,
     ) {}
 
     private static function json(mixed $data): JsonResponse
@@ -39,17 +41,27 @@ final readonly class OpenDataController
 
     #[Route('/api/records', name: 'api_records', methods: ['GET'])]
     #[Cache(maxage: 300, public: true)]
-    public function records(): JsonResponse
+    public function records(Request $request): JsonResponse
     {
-        return self::json($this->records->records());
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        return self::json($this->records->records($place));
     }
 
     #[Route('/api/status', name: 'api_status', methods: ['GET'])]
     #[Cache(maxage: 60, public: true)]
-    public function status(): JsonResponse
+    public function status(Request $request): JsonResponse
     {
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
         return self::json([
-            'sources' => $this->status->sources(),
+            'sources' => $this->status->sources($place),
             'checkedAt' => $this->time->format($this->time->now()),
         ]);
     }
@@ -58,16 +70,26 @@ final readonly class OpenDataController
     #[Cache(maxage: 1800, public: true)]
     public function bestTimesCalendar(Request $request): Response
     {
-        return new Response($this->calendar->ics($request->getSchemeAndHttpHost()), 200, [
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        return new Response($this->calendar->ics($request->getSchemeAndHttpHost(), $place), 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
             'Content-Disposition' => 'inline; filename="singoldstrom-gruene-stunden.ics"',
         ]);
     }
 
     #[Route('/api/data/{name}.csv', name: 'api_data_csv', requirements: ['name' => '[a-z-]+'], methods: ['GET'])]
-    public function data(string $name): Response
+    public function data(string $name, Request $request): Response
     {
-        $file = $this->export->csv($name);
+        $place = $this->placeRequest->resolve($request);
+        if ($place instanceof JsonResponse) {
+            return $place;
+        }
+
+        $file = $this->export->csv($name, $place);
         if (null === $file) {
             throw new NotFoundHttpException();
         }

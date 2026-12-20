@@ -16,11 +16,14 @@ final class ChargingApiTest extends EstimationTestCase
     {
         $importer = static::getContainer()->get(ChargingImporter::class);
         static::assertInstanceOf(ChargingImporter::class, $importer);
-        $importer->import(json_decode(
-            (string) file_get_contents(__DIR__ . '/../../Fixtures/charging/charging-schwabmuenchen.json'),
-            true,
-            flags: JSON_THROW_ON_ERROR,
-        ));
+        $importer->import(
+            json_decode(
+                (string) file_get_contents(__DIR__ . '/../../Fixtures/charging/charging-schwabmuenchen.json'),
+                true,
+                flags: JSON_THROW_ON_ERROR,
+            ),
+            self::defaultPlace(),
+        );
     }
 
     public function testGeoJson(): void

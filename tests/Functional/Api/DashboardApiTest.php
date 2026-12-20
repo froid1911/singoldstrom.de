@@ -76,7 +76,7 @@ final class DashboardApiTest extends ApiTestCase
         self::mockOpenMeteo();
         $updater = static::getContainer()->get(IrradianceUpdater::class);
         static::assertInstanceOf(IrradianceUpdater::class, $updater);
-        $run = $updater->update();
+        $run = $updater->update(self::defaultPlace());
         // The cron survives; only the daily figures fail
         static::assertSame(ImportStatus::Success, $run->status);
         static::assertStringContainsString('daily figures failed', (string) $run->message);
@@ -175,7 +175,7 @@ final class DashboardApiTest extends ApiTestCase
         }
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        $importer->import($payload);
+        $importer->import($payload, self::defaultPlace());
 
         $changes = $this->get('/api/buildout')['latestChanges'];
         static::assertIsArray($changes);
@@ -238,8 +238,10 @@ final class DashboardApiTest extends ApiTestCase
         static::assertSame('success', $data['imports']['mastr']['lastStatus']);
         static::assertSame('success', $data['imports']['irradiance']['lastStatus']);
         static::assertNull($data['imports']['charging']['lastRunAt']);
-        static::assertCount(8, $data['sources']);
+        static::assertCount(10, $data['sources']);
         static::assertContains('kba', array_column($data['sources'], 'key'));
+        static::assertContains('geonames', array_column($data['sources'], 'key'));
+        static::assertContains('berlin-open-data', array_column($data['sources'], 'key'));
         static::assertNull($data['imports']['evShare']['lastRunAt']);
         static::assertContains('energy-charts', array_column($data['sources'], 'key'));
         static::assertSame(

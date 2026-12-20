@@ -6,6 +6,7 @@ namespace App\Api;
 
 use App\Daily\DailyAggregates;
 use App\Entity\DailyGeneration;
+use App\Entity\Place;
 use App\Repository\DailyGenerationRepository;
 use DateTimeImmutable;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -31,12 +32,12 @@ final readonly class RecordsProvider
     /**
      * @return array<string, mixed>
      */
-    public function records(): array
+    public function records(Place $place): array
     {
         $today = $this->time->today();
 
         return self::fromDays(
-            $this->days->findUntil($today),
+            $this->days->findUntil($place, $today),
             $today->format('Y-m-d'),
             $this->milestonesMwh,
             $this->time->format(...),

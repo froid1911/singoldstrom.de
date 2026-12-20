@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Plants;
 
 use App\Import\MastrImporter;
+use App\Tests\Functional\EstimationTestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-final class PlantsApiTest extends WebTestCase
+final class PlantsApiTest extends EstimationTestCase
 {
     private KernelBrowser $client;
 
@@ -52,7 +52,11 @@ final class PlantsApiTest extends WebTestCase
 
         $importer = static::getContainer()->get(MastrImporter::class);
         static::assertInstanceOf(MastrImporter::class, $importer);
-        static::assertTrue(MastrImporter::isSuccess($importer->import($payload, skipPlausibilityCheck: true)));
+        static::assertTrue(MastrImporter::isSuccess($importer->import(
+            $payload,
+            self::defaultPlace(),
+            skipPlausibilityCheck: true,
+        )));
     }
 
     /**

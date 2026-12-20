@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Entity\Place;
 use App\Monitoring\AdminNotifier;
 use App\Monitoring\DataHealth;
 use App\Repository\GenerationEstimateRepository;
@@ -26,6 +27,7 @@ final readonly class SummaryProvider
         private ChargingProvider $charging,
         private DataHealth $health,
         private AdminNotifier $notifier,
+        private PlaceFleet $fleet,
         private LocalTime $time,
         #[Autowire('%app.estimation.green_threshold%')]
         private float $greenThreshold,
@@ -34,12 +36,29 @@ final readonly class SummaryProvider
     /**
      * @return array<string, mixed>
      */
-    public function summary(): array
+    public function summary(Place $place): array
     {
         $year = (int) $this->time->now()->format('Y');
-        $pv = $this->pvUnits->findOperating();
-        $storage = $this->storageUnits->findOperating();
+        $fleet = $this->fleet->totals($place, $year) ?? $this->unitTotals($place, $year);
 
+        return [
+            'pv' => $fleet['pv'],
+            'storage' => $fleet['storage'],
+            'charging' => $this->charging->summary($place, $year),
+            'live' => $this->live($place),
+            'consumption' => $this->consumption($place),
+            'dataStatus' => $this->dataStatus($place),
+            'year' => $year,
+        ];
+    }
+
+    /**
+     * @return array{pv: array{installedKwp: float, unitCount: int, addedKwpThisYear: float, addedUnitsThisYear: int}, storage: array{capacityKwh: float, unitCount: int, addedKwhThisYear: float, addedUnitsThisYear: int}}
+     */
+    private function unitTotals(Place $place, int $year): array
+    {
+        $pv = $this->pvUnits->findOperating($place);
+        $storage = $this->storageUnits->findOperating($place);
         $addedThisYear = array_filter(
             $pv,
             static fn($unit): bool => (int) $unit->commissionedAt?->format('Y') === $year,
@@ -68,11 +87,6 @@ final readonly class SummaryProvider
                 ),
                 'addedUnitsThisYear' => count($storageThisYear),
             ],
-            'charging' => $this->charging->summary($year),
-            'live' => $this->live(),
-            'consumption' => $this->consumption(),
-            'dataStatus' => $this->dataStatus(),
-            'year' => $year,
         ];
     }
 
@@ -81,10 +95,10 @@ final readonly class SummaryProvider
      *
      * @return array{nowKw: ?float, shareNow: ?float, shareToday: ?float}
      */
-    private function consumption(): array
+    private function consumption(Place $place): array
     {
         try {
-            return $this->consumption->block();
+            return $this->consumption->block($place);
         } catch (RuntimeException) {
             return ['nowKw' => null, 'shareNow' => null, 'shareToday' => null];
         }
@@ -93,11 +107,11 @@ final readonly class SummaryProvider
     /**
      * @return array{currentKw: float, timestamp: ?string, todayKwhSoFar: float, todayKwhForecast: float, yesterdayKwh: float, peakKwToday: float, greenCharging: bool}
      */
-    private function live(): array
+    private function live(Place $place): array
     {
         $now = $this->time->now();
-        $latest = $this->estimates->findLatestUntil($now);
-        $today = $this->generation->day($this->time->today());
+        $latest = $this->estimates->findLatestUntil($place, $now);
+        $today = $this->generation->day($place, $this->time->today());
         $currentKw = $latest?->estimatedKw ?? 0.0;
         $peak = $today['totals']['peakKw'];
 
@@ -115,11 +129,13 @@ final readonly class SummaryProvider
     /**
      * @return array{stale: bool, problems: list<string>}
      */
-    private function dataStatus(): array
+    private function dataStatus(Place $place): array
     {
-        $problems = $this->health->problems();
+        $problems = $this->health->problems($place);
         // The summary is requested regularly, so it doubles as the watchdog for a dead cron
-        $this->notifier->notifyStale($problems);
+        if ($place->isDefault) {
+            $this->notifier->notifyStale($problems);
+        }
 
         return ['stale' => [] !== $problems, 'problems' => $problems];
     }

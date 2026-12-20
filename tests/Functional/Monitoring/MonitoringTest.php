@@ -30,7 +30,11 @@ final class MonitoringTest extends EstimationTestCase
 
     private static function save(ImportType $type, string $startedAt, bool $success): ImportRun
     {
-        $run = new ImportRun($type, new DateTimeImmutable($startedAt));
+        $run = new ImportRun(
+            $type,
+            new DateTimeImmutable($startedAt),
+            ImportType::EvShare === $type ? null : self::defaultPlace(),
+        );
         if ($success) {
             $run->succeed(1, new DateTimeImmutable($startedAt));
         } else {
@@ -51,7 +55,7 @@ final class MonitoringTest extends EstimationTestCase
         $health = static::getContainer()->get(DataHealth::class);
         static::assertInstanceOf(DataHealth::class, $health);
 
-        return $health->problems();
+        return $health->problems(self::defaultPlace());
     }
 
     public function testHealthyData(): void
@@ -146,7 +150,7 @@ final class MonitoringTest extends EstimationTestCase
     {
         static::mockTime(self::NOW);
         static::bootKernel();
-        $run = new ImportRun(ImportType::Charging, new DateTimeImmutable(self::NOW));
+        $run = new ImportRun(ImportType::Charging, new DateTimeImmutable(self::NOW), self::defaultPlace());
         $run->fail('CSV kaputt', new DateTimeImmutable(self::NOW));
 
         $dispatcher = static::getContainer()->get(EventDispatcherInterface::class);
@@ -160,7 +164,7 @@ final class MonitoringTest extends EstimationTestCase
         static::assertEmailTextBodyContains($email, 'CSV kaputt');
 
         // Successful runs and empty problem lists do not mail
-        $ok = new ImportRun(ImportType::Charging, new DateTimeImmutable(self::NOW));
+        $ok = new ImportRun(ImportType::Charging, new DateTimeImmutable(self::NOW), self::defaultPlace());
         $ok->succeed(1, new DateTimeImmutable(self::NOW));
         $dispatcher->dispatch(new ImportFinishedEvent($ok));
         $notifier = static::getContainer()->get(AdminNotifier::class);

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller\Internal;
 
+use App\Api\PlaceFleet;
 use App\Entity\ImportRun;
 use App\Enum\ImportStatus;
 use App\Estimation\IrradianceUpdater;
 use App\EvShare\EvShareUpdater;
+use App\Place\PlaceResolver;
+use App\Repository\OrientationBucketRepository;
 use App\Review\ReferenceYearUpdater;
 use App\Weather\WeatherUpdater;
 use Psr\Log\LoggerInterface;
@@ -26,6 +29,9 @@ final readonly class CronController
         private EvShareUpdater $evShare,
         private WeatherUpdater $weather,
         private ReferenceYearUpdater $referenceYear,
+        private PlaceResolver $places,
+        private OrientationBucketRepository $buckets,
+        private PlaceFleet $fleet,
         private LoggerInterface $logger,
     ) {}
 
@@ -35,19 +41,62 @@ final readonly class CronController
         // A rate-limited run waits about a minute; finish it even if the cron caller gives up earlier
         ignore_user_abort(true);
 
-        $response = self::response($this->updater->update());
-        // The heat pump weather records its own ImportRun and must never change this response
+        $status = ImportStatus::Success;
+        $rowCount = 0;
+        $messages = [];
+        foreach ($this->places->all() as $place) {
+            // Other places without imported units have nothing to estimate yet; nationwide aggregate places refresh
+            // lazily on visit (PlaceRefresher); the default place still reports its missing orientation buckets.
+            if (
+                !$place->isDefault
+                && ([] === $this->buckets->findAllForPlace($place) || null !== $this->fleet->aggregate($place))
+            ) {
+                continue;
+            }
+            try {
+                $run = $this->updater->update($place);
+                if (ImportStatus::Success !== $run->status) {
+                    $status = ImportStatus::Failed;
+                }
+                $rowCount += $run->rowCount;
+                $messages[] = sprintf('[%s] %s: %s', $place->plz, $place->displayName(), $run->message ?? '');
+            } catch (Throwable $exception) {
+                $status = ImportStatus::Failed;
+                $messages[] = sprintf('[%s] %s: %s', $place->plz, $place->displayName(), $exception->getMessage());
+                $this->logger->error('Irradiance update for {plz} failed: {message}', [
+                    'plz' => $place->plz,
+                    'message' => $exception->getMessage(),
+                ]);
+            }
+            // The heat pump weather records its own ImportRun and must never change this response
+            try {
+                $this->weather->updateIfDue($place);
+            } catch (Throwable $exception) {
+                $this->logger->error('Weather update for {plz} failed: {message}', [
+                    'plz' => $place->plz,
+                    'message' => $exception->getMessage(),
+                ]);
+            }
+        }
+        // In January: last year's reference file for the year review
         try {
-            $this->weather->updateIfDue();
-            // In January: last year's reference file for the year review
             $this->referenceYear->updateIfDue();
         } catch (Throwable $exception) {
-            $this->logger->error('Weather or reference year update failed: {message}', [
+            $this->logger->error('Reference year update failed: {message}', [
                 'message' => $exception->getMessage(),
             ]);
         }
 
-        return $response;
+        $ok = ImportStatus::Success === $status;
+
+        return new JsonResponse(
+            [
+                'status' => $status->value,
+                'rowCount' => $rowCount,
+                'message' => implode(' | ', $messages),
+            ],
+            $ok ? 200 : 502,
+        );
     }
 
     #[Route('/api/internal/cron/ev-share', name: 'internal_cron_ev_share', methods: ['GET', 'POST'])]

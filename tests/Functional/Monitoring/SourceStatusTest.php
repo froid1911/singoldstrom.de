@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Monitoring;
 
 use App\Entity\ImportRun;
+use App\Entity\Place;
 use App\Enum\ImportType;
 use App\Monitoring\DataHealth;
 use App\Monitoring\SourceStatus;
+use App\Place\PlaceResolver;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -18,6 +20,14 @@ final class SourceStatusTest extends WebTestCase
     use ClockSensitiveTrait;
 
     private const string NOW = '2026-12-17 11:00:00 UTC'; // 12:00 local, before the stale hour
+
+    private static function defaultPlace(): Place
+    {
+        $resolver = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $resolver);
+
+        return $resolver->defaultPlace();
+    }
 
     private static function em(): EntityManagerInterface
     {
@@ -30,7 +40,11 @@ final class SourceStatusTest extends WebTestCase
     private static function saveRun(ImportType $type, string $finishedAt, bool $ok = true, string $message = 'ok'): void
     {
         $at = new DateTimeImmutable($finishedAt);
-        $run = new ImportRun($type, $at->modify('-1 minute'));
+        $run = new ImportRun(
+            $type,
+            $at->modify('-1 minute'),
+            ImportType::EvShare === $type ? null : self::defaultPlace(),
+        );
         $ok ? $run->succeed(1, $at, $message) : $run->fail($message, $at);
         self::em()->persist($run);
         self::em()->flush();
@@ -44,7 +58,7 @@ final class SourceStatusTest extends WebTestCase
         $status = static::getContainer()->get(SourceStatus::class);
         static::assertInstanceOf(SourceStatus::class, $status);
 
-        return array_column($status->sources(), 'level', 'key');
+        return array_column($status->sources(self::defaultPlace()), 'level', 'key');
     }
 
     public function testUnknownWithoutAnyRun(): void
@@ -142,6 +156,6 @@ final class SourceStatusTest extends WebTestCase
         $red = array_keys(array_filter(self::levels(), static fn(string $level): bool => 'red' === $level));
 
         static::assertSame(['mastr'], $red);
-        static::assertCount(1, $health->problems());
+        static::assertCount(1, $health->problems(self::defaultPlace()));
     }
 }

@@ -6,6 +6,7 @@ namespace App\Monitoring;
 
 use App\Api\LocalTime;
 use App\Entity\ImportRun;
+use App\Entity\Place;
 use App\Enum\ImportStatus;
 use App\Enum\ImportType;
 use App\Repository\GridSignalRepository;
@@ -42,7 +43,7 @@ final readonly class SourceStatus
     /**
      * @return list<array{key: string, label: string, level: string, lastSuccessAt: ?string, lastRunAt: ?string, lastRunOk: ?bool, dataUntil: ?string}>
      */
-    public function sources(): array
+    public function sources(Place $place): array
     {
         $day = 86_400;
 
@@ -54,6 +55,7 @@ final readonly class SourceStatus
                 $this->importWarnDays * $day,
                 DataHealth::MAX_IMPORT_AGE_DAYS * $day,
                 true,
+                $place,
             ),
             $this->import(
                 'charging',
@@ -62,6 +64,7 @@ final readonly class SourceStatus
                 $this->importWarnDays * $day,
                 DataHealth::MAX_IMPORT_AGE_DAYS * $day,
                 true,
+                $place,
             ),
             $this->import(
                 'irradiance',
@@ -70,6 +73,7 @@ final readonly class SourceStatus
                 $this->cronWarnMinutes * 60,
                 $this->maxCronAgeMinutes * 60,
                 false,
+                $place,
             ),
             $this->import(
                 'weather',
@@ -78,8 +82,9 @@ final readonly class SourceStatus
                 $this->weatherWarnMinutes * 60,
                 $this->weatherErrorMinutes * 60,
                 false,
+                $place,
             ),
-            $this->prices(),
+            $this->prices($place),
             $this->import(
                 'evShare',
                 'E-Auto-Anteil (Kraftfahrt-Bundesamt)',
@@ -112,9 +117,10 @@ final readonly class SourceStatus
         ?int $warnAfter,
         int $redAfter,
         bool $failureIsRed,
+        ?Place $place = null,
     ): array {
-        $latest = $this->importRuns->findLatest($type);
-        $success = $this->importRuns->findLatestSuccessful($type);
+        $latest = $this->importRuns->findLatest($type, $place);
+        $success = $this->importRuns->findLatestSuccessful($type, $place);
         $successAt = self::at($success);
         $lastRunOk = null === $latest ? null : ImportStatus::Failed !== $latest->status;
         $age = null === $successAt ? null : $this->time->now()->getTimestamp() - $successAt->getTimestamp();
@@ -140,14 +146,14 @@ final readonly class SourceStatus
     /**
      * @return array{key: string, label: string, level: string, lastSuccessAt: ?string, lastRunAt: ?string, lastRunOk: ?bool, dataUntil: ?string}
      */
-    private function prices(): array
+    private function prices(Place $place): array
     {
-        $fetchedAt = $this->gridSignals->findLatestFetchedAt();
-        $until = $this->gridSignals->findLatestPriceTimestamp();
+        $fetchedAt = $this->gridSignals->findLatestFetchedAt($place);
+        $until = $this->gridSignals->findLatestPriceTimestamp($place);
         [$tomorrowFrom, $tomorrowTo] = $this->time->dayRange($this->time->today()->modify('+1 day'));
         $missingTomorrow =
             (int) $this->time->now()->format('G') >= $this->priceStaleHour
-            && !$this->gridSignals->hasPriceBetween($tomorrowFrom, $tomorrowTo);
+            && !$this->gridSignals->hasPriceBetween($place, $tomorrowFrom, $tomorrowTo);
 
         return [
             'key' => 'prices',

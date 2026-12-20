@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Repository\PvUnitRepository;
 use App\Scenario\ReferenceYear;
@@ -25,7 +26,7 @@ final readonly class MunicipalProvider
     /**
      * @return array<string, mixed>
      */
-    public function municipal(): array
+    public function municipal(Place $place): array
     {
         $reference = $this->reference->load();
         $yield = $this->reference->specificYield() ?? $this->fallbackYield;
@@ -35,7 +36,7 @@ final readonly class MunicipalProvider
             'kwp' => round($unit->grossKwp, 1),
             'commissionedYear' => null === $unit->commissionedAt ? null : (int) $unit->commissionedAt->format('Y'),
             'estimatedAnnualKwh' => round($unit->grossKwp * $yield, -1),
-        ], $this->pvUnits->findMunicipalOperating());
+        ], $this->pvUnits->findMunicipalOperating($place));
 
         return [
             'units' => $units,

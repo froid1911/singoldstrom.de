@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Review;
 
 use App\Api\UnitLifetime;
+use App\Entity\Place;
 use App\Repository\PvUnitRepository;
 use DateTimeImmutable;
 
@@ -20,10 +21,10 @@ final readonly class FleetCapacity
     /**
      * @return array<string, float> Y-m-d => kWp
      */
-    public function dailyKwp(int $year): array
+    public function dailyKwp(Place $place, int $year): array
     {
         $units = [];
-        foreach ($this->pvUnits->findAll() as $unit) {
+        foreach ($this->pvUnits->findAllForPlace($place) as $unit) {
             $lifetime = UnitLifetime::of($unit->status, $unit->commissionedAt, $unit->decommissionedAt);
             if (null !== $lifetime) {
                 $units[] = ['lifetime' => $lifetime, 'kwp' => $unit->grossKwp];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Calendar;
 
+use App\Entity\Place;
 use App\Grid\BestTimesProvider;
 use DateTimeImmutable;
 use Symfony\Component\Clock\ClockInterface;
@@ -19,11 +20,11 @@ final readonly class BestTimesCalendar
         private ClockInterface $clock,
     ) {}
 
-    public function ics(string $baseUrl): string
+    public function ics(string $baseUrl, Place $place): string
     {
         $events = [];
         /** @var array{date: string, pending: bool, window: array{start: string, end: string}|null, hours: list<array{start: string, renewableShare: ?float, priceEurMwh: ?float}>} $day */
-        foreach ($this->bestTimes->bestTimes()['days'] as $day) {
+        foreach ($this->bestTimes->bestTimes($place)['days'] as $day) {
             // Today is never "pending": without any grid data its window would rest on PV alone, so skip it
             if ($day['pending'] || null === $day['window'] || !self::hasGridData($day['hours'])) {
                 continue;

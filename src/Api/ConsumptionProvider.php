@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Consumption\ConsumptionEstimator;
+use App\Entity\Place;
 use App\Repository\GenerationEstimateRepository;
 
 /**
@@ -19,12 +20,15 @@ final readonly class ConsumptionProvider
     ) {}
 
     /**
-     * @return array{nowKw: float, shareNow: ?float, shareToday: ?float}
+     * @return array{nowKw: ?float, shareNow: ?float, shareToday: ?float}
      */
-    public function block(): array
+    public function block(Place $place): array
     {
+        if (!$place->isDefault) {
+            return ['nowKw' => null, 'shareNow' => null, 'shareToday' => null];
+        }
         $now = $this->time->now();
-        $latest = $this->estimates->findLatestUntil($now);
+        $latest = $this->estimates->findLatestUntil($place, $now);
         // Without an estimate: consumption of the current quarter hour (rounded up to its end)
         $reference = $latest->timestamp ?? $now->setTime(
             (int) $now->format('G'),
@@ -34,7 +38,7 @@ final readonly class ConsumptionProvider
 
         [$start] = $this->time->dayRange($this->time->today());
         $today = [];
-        foreach ($this->estimates->findBetween($start, $now->modify('+1 second')) as $estimate) {
+        foreach ($this->estimates->findBetween($place, $start, $now->modify('+1 second')) as $estimate) {
             $today[] = [
                 'pvKw' => $estimate->estimatedKw,
                 'consumptionKw' => $this->estimator->kw($estimate->timestamp),
