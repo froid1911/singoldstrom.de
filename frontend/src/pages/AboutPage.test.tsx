@@ -89,6 +89,41 @@ describe('AboutPage', () => {
     expect(consumption).not.toHaveTextContent('Laut Energienutzungsplan');
   });
 
+  it('marks unreported and estimated sectors and uses the place state', async () => {
+    mockApi({
+      '/api/meta': {
+        ...meta,
+        place: {
+          plz: '20095',
+          name: 'Hamburg',
+          displayName: 'Hamburg',
+          district: null,
+          state: 'Hamburg',
+          latitude: 53.55,
+          longitude: 10,
+          isDefault: false,
+        },
+        assumptions: {
+          ...meta.assumptions,
+          consumption: {
+            ...meta.assumptions.consumption!,
+            householdsMwh: 1_000,
+            commercialMwh: 2_000,
+            municipalMwh: 0,
+            annualMwh: 3_000,
+            unreportedSectors: ['municipal'],
+            estimatedSectors: ['households'],
+          },
+        },
+      },
+    });
+    render(<AboutPage />);
+    expect(await screen.findByText(/Kommune nicht ausgewiesen/)).toBeInTheDocument();
+    expect(screen.getByText(/Aufteilung auf Haushalte, Gewerbe und Kommune ist geschätzt/)).toBeInTheDocument();
+    expect(screen.getByText(/Sonntage und Feiertage in Hamburg/)).toBeInTheDocument();
+    expect(screen.getByText(/Postleitzahl 20095/)).toBeInTheDocument();
+  });
+
   it('labels other fallback azimuths and handles errors', async () => {
     const { meta } = await import('../test/fixtures');
     mockApi({ '/api/meta': { ...meta, assumptions: { ...meta.assumptions, fallbackAzimuth: 45 } } });

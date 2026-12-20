@@ -1,10 +1,12 @@
 import type { Municipal } from '../../api/types';
 import { formatEnergy, formatNumber, formatPeak } from '../../lib/format';
+import { usePlace } from '../../place/PlaceContext';
 
 /**
  * Sachliche Liste der Solaranlagen, die die Stadt oder ihre Eigenbetriebe betreiben. Ohne Wertung, ohne Karte.
  */
 export function MunicipalSection({ data }: { data: Municipal }) {
+  const { placeName } = usePlace();
   if (data.units.length === 0) {
     return null;
   }
@@ -15,8 +17,8 @@ export function MunicipalSection({ data }: { data: Municipal }) {
         Was macht die Stadt selbst?
       </h2>
       <p className="mt-2 max-w-3xl text-muted">
-        Solaranlagen, die die Stadt Schwabmünchen oder ihre Eigenbetriebe laut Marktstammdatenregister betreiben. Der Jahresertrag ist
-        geschätzt: Leistung × {formatNumber(data.specificYieldKwhPerKwp)} kWh je kWp.
+        Solaranlagen, die die Kommune {placeName} oder ihre Eigenbetriebe laut Marktstammdatenregister betreiben. Der
+        Jahresertrag ist geschätzt: Leistung × {formatNumber(data.specificYieldKwhPerKwp)} kWh je kWp.
       </p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full text-left tabular-nums">

@@ -21,9 +21,14 @@ describe('ConsumptionSource', () => {
     );
   });
 
-  it('renders nothing without consumption data', async () => {
+  it('renders a neutral line without consumption data', async () => {
     mockApi({ '/api/meta': { ...meta, assumptions: { ...meta.assumptions, consumption: null } } });
-    const { container } = render(<ConsumptionSource />);
-    expect(container).toBeEmptyDOMElement();
+    render(
+      <ul>
+        <ConsumptionSource />
+      </ul>,
+    );
+    expect(await screen.findByText(/keine Quelle verfügbar/)).toBeInTheDocument();
+    expect(screen.queryByText(/Energienutzungsplan Lech-Wertach/)).not.toBeInTheDocument();
   });
 });

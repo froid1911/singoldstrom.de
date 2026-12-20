@@ -16,6 +16,7 @@ describe('StatusPage', () => {
     expect(within(items[1]!).getByText(/letzter Lauf fehlgeschlagen/)).toBeInTheDocument();
     expect(within(items[2]!).getByText('Gestört')).toBeInTheDocument();
     expect(within(items[3]!).getByText('Noch keine Daten')).toBeInTheDocument();
+    expect(await screen.findByTestId('consumption-status')).toHaveTextContent('Energienutzungsplan Lech-Wertach');
   });
 
   it('shows an error state', async () => {

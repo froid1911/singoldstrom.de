@@ -14,7 +14,7 @@ final class FrontendControllerTest extends WebTestCase
      */
     public static function pages(): iterable
     {
-        yield 'home' => ['/', 'Singoldstrom – Sonnenstrom in Schwabmünchen'];
+        yield 'home' => ['/', 'Singoldstrom – Sonnenstrom vor Ort'];
         yield 'about' => ['/ueber', 'Über & Methodik – Singoldstrom'];
         yield 'charging' => ['/ladesaeulen', 'Ladesäulen – Singoldstrom'];
         yield 'plants' => ['/karte', 'Anlagenkarte – Singoldstrom'];
@@ -77,8 +77,20 @@ final class FrontendControllerTest extends WebTestCase
     public function testEasyLanguagePageIsGone(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/leichte-sprache');
+        $crawler = $client->request('GET', '/leichte-sprache');
 
         static::assertResponseStatusCodeSame(404);
+        static::assertSame('Seite nicht gefunden – Singoldstrom', $crawler->filter('title')->text());
+        static::assertCount(1, $crawler->filter('#app'));
+    }
+
+    public function testUnknownNestedPathUsesNotFoundShell(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/foo/bar');
+
+        static::assertResponseStatusCodeSame(404);
+        static::assertSame('Seite nicht gefunden – Singoldstrom', $crawler->filter('title')->text());
+        static::assertCount(1, $crawler->filter('#app'));
     }
 }

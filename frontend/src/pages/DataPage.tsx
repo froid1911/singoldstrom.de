@@ -1,3 +1,5 @@
+import { withPlaceParam } from '../hooks/useApi';
+import { usePlace } from '../place/PlaceContext';
 import { ProsePage } from './ProsePage';
 
 interface DataFile {
@@ -21,7 +23,7 @@ const FILES: DataFile[] = [
     title: 'Zubau pro Jahr',
     columns: 'year, added_units, cumulative_units, added_kwp, cumulative_kwp, added_storage_kwh, cumulative_storage_kwh',
     sources: 'Marktstammdatenregister, Bundesnetzagentur',
-    license: 'dl-de/by-2-0, Daten verändert (auf Schwabmünchen gefiltert und zusammengefasst)',
+    license: 'dl-de/by-2-0, Daten verändert (auf {place} gefiltert und zusammengefasst)',
   },
   {
     name: 'nutzungsbereiche',
@@ -40,24 +42,27 @@ const FILES: DataFile[] = [
 ];
 
 export function DataPage() {
+  const { place, plz, placeName } = usePlace();
+  const areaKey = place?.kind === 'area' ? place.plz : null;
+
   return (
     <ProsePage title="Daten">
       <p>
-        Die Zahlen hinter dem Dashboard als CSV-Dateien zum Weiterverwenden. Alle Dateien sind zusammengefasst und enthalten
-        keine einzelnen Anlagen.
+        Die Zahlen hinter dem Dashboard für {placeName} als CSV-Dateien zum Weiterverwenden. Alle Dateien sind zusammengefasst und
+        enthalten keine einzelnen Anlagen.
       </p>
       {FILES.map((file) => (
         <section key={file.name} aria-labelledby={`file-${file.name}`}>
           <h2 id={`file-${file.name}`}>{file.title}</h2>
           <p>
-            <a href={`/api/data/${file.name}.csv`} download>
+            <a href={withPlaceParam(`/api/data/${file.name}.csv`, areaKey === null ? plz : null, areaKey)} download>
               singoldstrom-{file.name}.csv herunterladen
             </a>
           </p>
           <ul>
             <li>Spalten: {file.columns}</li>
             <li>Quelle: {file.sources}</li>
-            <li>Lizenz: {file.license}</li>
+            <li>Lizenz: {file.license.replace('{place}', placeName)}</li>
           </ul>
         </section>
       ))}

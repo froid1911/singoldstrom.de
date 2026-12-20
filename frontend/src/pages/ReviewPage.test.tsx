@@ -79,4 +79,29 @@ describe('ReviewPage', () => {
     render(<App path="/rueckblick" />);
     expect(await screen.findByText('Jahresrückblick konnte nicht geladen werden.')).toBeInTheDocument();
   });
+
+  it('explains that the review is only available for the default place', async () => {
+    window.history.replaceState(null, '', '/rueckblick?area=stadt-hamburg');
+    mockApi({
+      '/api/areas/stadt-hamburg': {
+        kind: 'area',
+        key: 'stadt-hamburg',
+        level: 'city',
+        name: 'Hamburg',
+        displayName: 'Hamburg',
+        district: null,
+        state: 'Hamburg',
+        latitude: 53.55,
+        longitude: 10,
+        isDefault: false,
+        plzCount: 100,
+        dataAvailable: true,
+      },
+    });
+    render(<App path="/rueckblick" />);
+    expect(await screen.findByText(/nur für den Standardort Schwabmünchen/)).toBeInTheDocument();
+    expect(screen.getByText(/Wechsle zurück zu Schwabmünchen/)).toBeInTheDocument();
+    expect(screen.queryByText(/Noch kein Jahresrückblick/)).not.toBeInTheDocument();
+    window.history.replaceState(null, '', '/');
+  });
 });

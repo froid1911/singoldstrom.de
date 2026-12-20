@@ -23,6 +23,16 @@ export function AboutPage() {
   const balcony = useApi<Balcony>('/api/balcony');
   const consumption = meta.status === 'ok' ? meta.data.assumptions.consumption : null;
   const showConsumption = meta.status !== 'ok' || consumption !== null;
+  const placeInfo = meta.status === 'ok' ? meta.data.place : undefined;
+  const stateName = placeInfo?.state ?? null;
+  const placePlz = placeInfo?.plz ?? null;
+  const hasSinglePlz = placePlz !== null && /^\d{5}$/.test(placePlz);
+  const unreportedSectors = new Set(consumption?.unreportedSectors ?? []);
+  const estimatedSectors = new Set(consumption?.estimatedSectors ?? []);
+  const sectorLabel = (key: 'households' | 'commercial' | 'municipal', label: string): string =>
+    unreportedSectors.has(key)
+      ? `${label} nicht ausgewiesen`
+      : `${label} ${formatNumber(consumption?.[`${key}Mwh`] ?? 0)} MWh`;
 
   return (
     <ProsePage title="Über & Methodik">
@@ -85,8 +95,9 @@ export function AboutPage() {
             Tarifberatung; der Börsenpreis enthält keine Steuern, Umlagen und Netzentgelte.
           </li>
           <li>
-            Die Stromampel stammt von Energy-Charts (Fraunhofer ISE) und wird für die Postleitzahl 86830 abgefragt: Grün
-            heißt viel Ökostrom im Netz, Gelb durchschnittlich, Rot wenig. „Netzengpass“ bedeutet, dass das Stromnetz in der
+            Die Stromampel stammt von Energy-Charts (Fraunhofer ISE)
+            {hasSinglePlz ? ` und wird für die Postleitzahl ${placePlz} abgefragt` : ' und wird nur für einzelne Postleitzahlen abgefragt'}:
+            Grün heißt viel Ökostrom im Netz, Gelb durchschnittlich, Rot wenig. „Netzengpass“ bedeutet, dass das Stromnetz in der
             Region gerade an seine Grenzen kommt. Die Ampel gibt es nur für den laufenden Tag; in der Tabelle steht je
             Stunde der ungünstigste Wert ihrer vier Viertelstunden.
           </li>
@@ -107,16 +118,15 @@ export function AboutPage() {
           <h2>Eigenversorgung</h2>
           <p>
             Die Eigenversorgungsquote vergleicht die geschätzte Erzeugung aller Solaranlagen mit dem geschätzten Stromverbrauch
-            der Stadt, Viertelstunde für Viertelstunde. Sie ist bilanziell gemeint: Ob der Strom physikalisch in Schwabmünchen
+            vor Ort, Viertelstunde für Viertelstunde. Sie ist bilanziell gemeint: Ob der Strom physikalisch in {placeName}
             verbraucht wird, spielt keine Rolle, und mittags im Sommer sind Werte über 100 % möglich.
           </p>
           {consumption ? (
             <ul data-testid="consumption-assumptions">
               <li>
                 Jahresverbrauch {formatNumber(consumption.annualMwh)} MWh
-                {consumption.dataYear != null ? ` (Datenstand ${consumption.dataYear})` : ''}: Haushalte{' '}
-                {formatNumber(consumption.householdsMwh)} MWh, Gewerbe und Industrie {formatNumber(consumption.commercialMwh)} MWh,
-                Kommune {formatNumber(consumption.municipalMwh)} MWh, laut{' '}
+                {consumption.dataYear != null ? ` (Datenstand ${consumption.dataYear})` : ''}: {sectorLabel('households', 'Haushalte')},{' '}
+                {sectorLabel('commercial', 'Gewerbe und Industrie')}, {sectorLabel('municipal', 'Kommune')}, laut{' '}
                 {consumption.sourceUrl ? (
                   <a href={consumption.sourceUrl}>{consumption.sourceName}</a>
                 ) : (
@@ -129,7 +139,13 @@ export function AboutPage() {
                 folgen {formatPercent(1 - consumption.commercialBandShare)} dem Profil G25, der Rest (
                 {formatPercent(consumption.commercialBandShare)}) gilt als gleichmäßige Grundlast rund um die Uhr.
               </li>
-              <li>Sonntage und Feiertage in Bayern rechnen wir wie im Profil vorgesehen, Heiligabend und Silvester wie Samstage.</li>
+              {estimatedSectors.size > 0 ? (
+                <li>Die Aufteilung auf Haushalte, Gewerbe und Kommune ist geschätzt; die Gesamtsumme stammt aus der angegebenen Quelle.</li>
+              ) : null}
+              <li>
+                Sonntage und Feiertage{stateName ? ` in ${stateName}` : ''} rechnen wir wie im Profil vorgesehen, Heiligabend und
+                Silvester wie Samstage.
+              </li>
               {consumption.reportRenewableShare != null ? (
                 <li>
                   Wir zählen nur Solarstrom. Laut Energienutzungsplan decken alle erneuerbaren Quellen zusammen, also auch Wasserkraft
@@ -144,12 +160,13 @@ export function AboutPage() {
 
       <h2>Anlagen der Stadt</h2>
       <p>
-        Der Abschnitt „Was macht die Stadt selbst?“ zeigt Solaranlagen, deren Betreiber im Marktstammdatenregister die Stadt
-        Schwabmünchen oder einer ihrer Eigenbetriebe ist. Welche Betreiber dazugehören, legen wir anhand ihrer Registernummer
-        fest. Es sind immer Organisationen, nie natürliche Personen; nur bei diesen Anlagen zeigen wir den Namen aus dem Register.
+        Der Abschnitt „Was macht die Stadt selbst?“ zeigt Solaranlagen, deren Betreiber im Marktstammdatenregister die
+        Kommune {placeName} oder einer ihrer Eigenbetriebe ist. Welche Betreiber dazugehören, legen wir anhand ihrer
+        Registernummer fest. Es sind immer Organisationen, nie natürliche Personen; nur bei diesen Anlagen zeigen wir den
+        Namen aus dem Register.
       </p>
       <p>
-        Der Jahresertrag ist geschätzt: installierte Leistung × durchschnittlicher Ertrag je kWp aller Anlagen in Schwabmünchen im
+        Der Jahresertrag ist geschätzt: installierte Leistung × durchschnittlicher Ertrag je kWp aller Anlagen in {placeName} im
         Referenzjahr (bzw. ein pauschaler Wert, solange das Referenzjahr fehlt). Ausrichtung und Verschattung der einzelnen Anlage
         bleiben unberücksichtigt.
       </p>

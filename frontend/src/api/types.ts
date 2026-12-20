@@ -40,6 +40,8 @@ export interface ConsumptionAssumptions {
   license: string;
   method: string | null;
   population: number | null;
+  unreportedSectors?: string[];
+  estimatedSectors?: string[];
 }
 
 export interface Summary {
