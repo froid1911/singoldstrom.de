@@ -2,17 +2,18 @@ import { type ReactElement, useEffect, useMemo, useState } from 'react';
 import type { BestTimes, CityMix, Generation, GridMix, Summary } from '../api/types';
 import { KioskFooter } from '../components/kiosk/KioskFooter';
 import { BEST_TIME_TITLE, BestTimeSlide, hasBestTime } from '../components/kiosk/slides/BestTimeSlide';
-import { BUILDOUT_TITLE, BuildoutSlide } from '../components/kiosk/slides/BuildoutSlide';
+import { BuildoutSlide } from '../components/kiosk/slides/BuildoutSlide';
 import { CURVE_TITLE, CurveSlide } from '../components/kiosk/slides/CurveSlide';
 import { GRID_TITLE, GridSlide } from '../components/kiosk/slides/GridSlide';
 import { MIX_TITLE, MixSlide } from '../components/kiosk/slides/MixSlide';
-import { NOW_TITLE, NowSlide } from '../components/kiosk/slides/NowSlide';
+import { NowSlide } from '../components/kiosk/slides/NowSlide';
 import { useDailyReload } from '../components/kiosk/useDailyReload';
 import { useRotation } from '../components/kiosk/useRotation';
 import { useWakeLock } from '../components/kiosk/useWakeLock';
 import { useApi } from '../hooks/useApi';
 import { useBareTheme } from '../lib/bareTheme';
 import { parseKioskParams, type SlideKey } from '../lib/kioskParams';
+import { usePlace } from '../place/PlaceContext';
 
 /** Alle 5 Minuten neu laden; schlägt das fehl, bleiben die letzten Werte stehen */
 const POLL_MS = 5 * 60 * 1000;
@@ -70,6 +71,7 @@ function FullscreenButton() {
  * braucht, überspringt Ansichten ohne Daten, hält den Bildschirm wach und holt einmal am Tag den neuen Stand.
  */
 export function KioskPage() {
+  const { placeName } = usePlace();
   useBareTheme();
   useWakeLock();
   useDailyReload(NEW_VERSION_HOUR, fetchNewVersion);
@@ -86,7 +88,10 @@ export function KioskPage() {
   const render: Record<SlideKey, () => { title: string; element: ReactElement } | null> = {
     jetzt: () =>
       summary.status === 'ok' && summary.data.live.timestamp !== null
-        ? { title: NOW_TITLE, element: <NowSlide summary={summary.data} /> }
+        ? {
+            title: `${placeName} erzeugt gerade`,
+            element: <NowSlide summary={summary.data} title={`${placeName} erzeugt gerade`} />,
+          }
         : null,
     kurve: () =>
       generation.status === 'ok' && generation.data.points.length > 0
@@ -94,7 +99,10 @@ export function KioskPage() {
         : null,
     ausbau: () =>
       summary.status === 'ok' && summary.data.pv.unitCount > 0
-        ? { title: BUILDOUT_TITLE, element: <BuildoutSlide summary={summary.data} /> }
+        ? {
+            title: `Ausbau in ${placeName}`,
+            element: <BuildoutSlide summary={summary.data} title={`Ausbau in ${placeName}`} />,
+          }
         : null,
     mix: () =>
       cityMix.status === 'ok' && cityMix.data.groups.length > 0 ? { title: MIX_TITLE, element: <MixSlide mix={cityMix.data} /> } : null,

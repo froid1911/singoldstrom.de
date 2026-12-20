@@ -13,6 +13,8 @@ describe('MyUnitPage', () => {
       'href',
       'https://www.marktstammdatenregister.de/MaStR',
     );
-    expect(screen.getByText(/einmal pro Woche/)).toBeInTheDocument();
+    expect(screen.getByText(/laden den öffentlichen Registerauszug regelmäßig/)).toBeInTheDocument();
+    expect(screen.getByText(/private Dachanlagen natürlicher Personen zeigen wir aus Datenschutzgründen nie einzeln/)).toBeInTheDocument();
+    expect(screen.queryByText(/86830/)).not.toBeInTheDocument();
   });
 });

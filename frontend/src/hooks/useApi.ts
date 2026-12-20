@@ -1,28 +1,63 @@
 import { useEffect, useState } from 'react';
+import { getQuerySnapshot, subscribeQuery, type QueryState } from '../api/queryClient';
+import { usePlace } from '../place/PlaceContext';
 
-export type ApiState<T> = { status: 'loading' } | { status: 'error'; error: string } | { status: 'ok'; data: T };
+export type ApiState<T> = QueryState<T>;
+export { clearApiCache } from '../api/queryClient';
+
+/** Hängt den gewählten Ort (?plz= oder ?area=) an öffentliche API-Aufrufe an, sofern nicht schon gesetzt. */
+export function withPlaceParam(url: string, plz: string | null, area: string | null = null): string {
+  if (!url.startsWith('/api/') || /[?&](plz|area)=/.test(url)) {
+    return url;
+  }
+  const param = area !== null ? `area=${encodeURIComponent(area)}` : plz !== null ? `plz=${encodeURIComponent(plz)}` : null;
+  if (param === null) {
+    return url;
+  }
+  return `${url}${url.includes('?') ? '&' : '?'}${param}`;
+}
+
+export interface UseApiOptions {
+  /** Polling pausiert, solange der Tab nicht sichtbar ist */
+  pauseWhenHidden?: boolean;
+  /** false: gar nicht laden, der Zustand bleibt „loading“ (Kiosk: nur, was eine gewählte Ansicht braucht) */
+  enabled?: boolean;
+}
 
 /**
- * Lädt JSON von der eigenen API. Mit pollMs wird regelmäßig neu geladen (Live-Kachel: 5 Minuten);
- * dabei bleiben die alten Daten sichtbar, bis neue da sind. Mit pauseWhenHidden ruht das Nachladen, solange
- * der Tab nicht sichtbar ist (Netzfrequenz: alle 30 Sekunden). Mit enabled: false wird gar nicht geladen (Kiosk: nur,
- * was eine gewählte Ansicht braucht); der Zustand bleibt dann „loading“.
+ * Lädt JSON von der eigenen API über den gemeinsamen Query-Client. Polling-URLs teilen sich einen Timer; der Cache
+ * hält nicht pollende Antworten 30 Sekunden und dedupliziert parallele Anfragen. Mit pauseWhenHidden ruht das
+ * Nachladen, solange der Tab nicht sichtbar ist und holt beim Zurückkehren nach. Mit enabled: false wird gar nicht
+ * geladen.
  */
-export function useApi<T>(url: string, pollMs?: number, options?: { pauseWhenHidden?: boolean; enabled?: boolean }): ApiState<T> {
+export function useApi<T>(url: string, pollMs?: number, options?: UseApiOptions): ApiState<T> {
+  const { plz, areaKey } = usePlace();
+  const effectiveUrl = withPlaceParam(url, areaKey === null ? plz : null, areaKey);
   const pauseWhenHidden = options?.pauseWhenHidden === true;
   const enabled = options?.enabled !== false;
-  const [state, setState] = useState<ApiState<T>>({ status: 'loading' });
+  const [state, setState] = useState<ApiState<T>>(() =>
+    enabled && !pauseWhenHidden ? getQuerySnapshot<T>(effectiveUrl, pollMs) : { status: 'loading' },
+  );
 
   useEffect(() => {
     if (!enabled) {
+      setState({ status: 'loading' });
       return undefined;
     }
+    if (!pauseWhenHidden) {
+      setState(getQuerySnapshot<T>(effectiveUrl, pollMs));
+      return subscribeQuery<T>(effectiveUrl, pollMs, setState);
+    }
+
     let active = true;
     const controller = new AbortController();
 
     const load = async (): Promise<void> => {
       try {
-        const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal });
+        const response = await fetch(effectiveUrl, {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
@@ -40,7 +75,7 @@ export function useApi<T>(url: string, pollMs?: number, options?: { pauseWhenHid
     };
 
     void load();
-    const hidden = (): boolean => pauseWhenHidden && document.visibilityState === 'hidden';
+    const hidden = (): boolean => document.visibilityState === 'hidden';
     const timer = pollMs
       ? window.setInterval(() => {
           if (!hidden()) {
@@ -53,7 +88,7 @@ export function useApi<T>(url: string, pollMs?: number, options?: { pauseWhenHid
         void load();
       }
     };
-    if (pollMs && pauseWhenHidden) {
+    if (pollMs) {
       document.addEventListener('visibilitychange', onVisible);
     }
 
@@ -65,7 +100,7 @@ export function useApi<T>(url: string, pollMs?: number, options?: { pauseWhenHid
         window.clearInterval(timer);
       }
     };
-  }, [url, pollMs, pauseWhenHidden, enabled]);
+  }, [effectiveUrl, pollMs, pauseWhenHidden, enabled]);
 
   return state;
 }

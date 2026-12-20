@@ -319,6 +319,25 @@
   color: var(--sg-muted);
 }
 
+/* Cluster-Zahl mittig im Kreis, ohne Leaflet-Tooltip-Hintergrund und -Pfeil */
+.sg-map .leaflet-tooltip.sg-cluster-label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+  font-family: 'Nunito Sans', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sg-map .leaflet-tooltip.sg-cluster-label::before {
+  display: none;
+}
+
 /* Preis-Heatmap (/netz): eine Zeile je Tag, links die Beschriftung, daneben die Felder mit 1 px Abstand */
 .price-grid,
 .price-head,

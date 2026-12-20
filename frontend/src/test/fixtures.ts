@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
-import type { Comparison, GridForecast, SolarShare, CityMix, Hydro, Now, OpenApiDocument, GridFrequency, GridMix, GridPrices, Balcony, PlantFeature, Plants, HeatPump, Review, ReviewYears, BestTimeHour, BestTimes, Buildout, ChargingStationFeature, ChargingStations, EvShare, Generation, LatestChanges, Market, MarketDay, Meta, Municipal, Records, Scenario, Segments, StatusResponse, Summary, TrafficLightQuarter, TrafficLightValue } from '../api/types';
+import { clearApiCache } from '../hooks/useApi';
+import type { Comparison, GridForecast, SolarShare, CityMix, Hydro, Now, OpenApiDocument, Wind, GridFrequency, GridMix, GridPrices, Balcony, PlantFeature, Plants, HeatPump, Review, ReviewYears, BestTimeHour, BestTimes, Buildout, ChargingStationFeature, ChargingStations, EvShare, Generation, LatestChanges, Market, MarketDay, Meta, Municipal, Records, Scenario, Segments, StatusResponse, Summary, TrafficLightQuarter, TrafficLightValue } from '../api/types';
 
 const quarter = (day: string, index: number): string => {
   const minutes = index * 15;
@@ -46,7 +47,16 @@ export const summary: Summary = {
     peakKwToday: 9000,
     greenCharging: true,
   },
-  consumption: { nowKw: 10_250, shareNow: 0.8207, shareToday: 0.4123 },
+  consumption: {
+    nowKw: 10_250,
+    shareNow: 0.8207,
+    shareToday: 0.4123,
+    source: 'schwabmuenchen',
+    quality: 'local',
+    qualityLabel: 'Lokale Angabe',
+    sourceName: 'Energienutzungsplan Lech-Wertach',
+    dataYear: 2022,
+  },
   dataStatus: { stale: false, problems: [] },
   year: 2026,
 };
@@ -105,6 +115,23 @@ export const hydro: Hydro = {
   assumptions: hydroAssumptions,
 };
 
+export const wind: Wind = {
+  capacityKw: 0,
+  units: 0,
+  nowKw: null,
+  shareOfCapacity: null,
+  consumptionShare: null,
+  asOf: null,
+  day: { date: '2026-12-17', points: [], kwhSoFar: 0 },
+  assumptions: {
+    curve: { turbineKw: 5500, hubHeightM: 160, maxTurbines: 5, shearExponent: 0.2, cutInMs: 3, ratedMs: 11, cutOutMs: 25, lossFactor: 0.85 },
+    dataHeightM: 100,
+    maxAgeMinutes: 180,
+    source: 'Open-Meteo (DWD ICON)',
+    license: 'CC BY 4.0',
+  },
+};
+
 export const solarShare: SolarShare = {
   timestamp: '2026-06-20T13:45:00+02:00',
   city: { share: 0.38 },
@@ -113,6 +140,16 @@ export const solarShare: SolarShare = {
 };
 
 export const meta: Meta = {
+  place: {
+    plz: '86830',
+    name: 'Schwabmünchen',
+    displayName: 'Schwabmünchen',
+    district: null,
+    state: 'Bayern',
+    latitude: 48.1789,
+    longitude: 10.7578,
+    isDefault: true,
+  },
   co2: { gramsPerKwh: 400, year: 2024, source: 'Umweltbundesamt, Strommix', url: 'https://www.umweltbundesamt.de' },
   equivalents: [
     { key: 'household_day', kwh: 8.2, source: 'Annahme: Durchschnittshaushalt mit 3.000 kWh im Jahr' },
@@ -121,16 +158,52 @@ export const meta: Meta = {
     { key: 'phone_charge', kwh: 0.015, source: 'Annahme' },
   ],
   sources: [
-    { key: 'kba', name: 'Pkw mit Elektroantrieb (Gemeinden)', publisher: 'Kraftfahrt-Bundesamt', url: 'https://www.kba.de', license: 'DL-DE-BY-2.0' },
-    { key: 'mastr', name: 'Marktstammdatenregister', publisher: 'Bundesnetzagentur', url: 'https://www.marktstammdatenregister.de', license: 'DL-DE-BY-2.0' },
-    { key: 'charging', name: 'Ladesäulenregister', publisher: 'Bundesnetzagentur', url: 'https://www.bundesnetzagentur.de', license: 'CC BY 4.0' },
-    { key: 'open-meteo', name: 'Open-Meteo', publisher: 'Open-Meteo.com', url: 'https://open-meteo.com', license: 'CC BY 4.0' },
+    { key: 'kba', name: 'Pkw mit Elektroantrieb (Gemeinden)', publisher: 'Kraftfahrt-Bundesamt', url: 'https://www.kba.de', license: 'DL-DE-BY-2.0', importKey: 'evShare' },
+    { key: 'mastr', name: 'Marktstammdatenregister', publisher: 'Bundesnetzagentur', url: 'https://www.marktstammdatenregister.de', license: 'DL-DE-BY-2.0', importKey: 'mastr', modified: true, dataStatusLabel: 'Anlagen', dataStatusFormat: 'date' },
+    { key: 'charging', name: 'Ladesäulenregister', publisher: 'Bundesnetzagentur', url: 'https://www.bundesnetzagentur.de', license: 'CC BY 4.0', importKey: 'charging', modified: true },
+    { key: 'open-meteo', name: 'Open-Meteo', publisher: 'Open-Meteo.com', url: 'https://open-meteo.com', license: 'CC BY 4.0', importKey: 'irradiance', dataStatusLabel: 'Einstrahlung', dataStatusFormat: 'datetime' },
     {
       key: 'satellite',
       name: 'Satellitendaten EUMETSAT LSA SAF',
       publisher: 'EUMETSAT, über Open-Meteo.com',
       url: 'https://lsa-saf.eumetsat.int',
       license: 'CC BY 4.0 (Open-Meteo)',
+      importKey: 'irradiance',
+    },
+    {
+      key: 'energy-charts',
+      name: 'Börsenstrompreise und Erneuerbaren-Anteil',
+      publisher: 'Bundesnetzagentur | SMARD.de und Fraunhofer ISE, über Energy-Charts',
+      url: 'https://www.energy-charts.info',
+      license: 'CC BY 4.0',
+    },
+    {
+      key: 'energy-charts-grid',
+      name: 'Netzfrequenz und Strommix Deutschland',
+      publisher: 'Fraunhofer ISE, über Energy-Charts',
+      url: 'https://www.energy-charts.info',
+      license: 'CC BY 4.0',
+    },
+    {
+      key: 'wind',
+      name: 'Windgeschwindigkeit in 100 m (Open-Meteo, DWD ICON)',
+      publisher: 'Open-Meteo.com / Deutscher Wetterdienst',
+      url: 'https://open-meteo.com/en/docs/dwd-api',
+      license: 'CC BY 4.0',
+    },
+    {
+      key: 'geonames',
+      name: 'GeoNames – Postleitzahlen Deutschland',
+      publisher: 'GeoNames',
+      url: 'https://www.geonames.org/',
+      license: 'CC BY 4.0',
+    },
+    {
+      key: 'berlin-open-data',
+      name: 'Berlin Open Data – Postleitzahlen und Bezirksgrenzen',
+      publisher: 'Amt für Statistik Berlin-Brandenburg / GDI Berlin',
+      url: 'https://daten.berlin.de',
+      license: 'CC BY 3.0 DE',
     },
     {
       key: 'consumption',
@@ -138,6 +211,7 @@ export const meta: Meta = {
       publisher: 'Interkommunaler Energienutzungsplan Lech-Wertach, bifa Umweltinstitut, 2025',
       url: 'https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf',
       license: 'Veröffentlichung der Stadt Schwabmünchen',
+      inFooter: false,
     },
     {
       key: 'load-profiles',
@@ -145,6 +219,7 @@ export const meta: Meta = {
       publisher: 'BDEW',
       url: 'https://www.bdew.de/energie/standardlastprofile-strom/',
       license: 'Nutzung freigegeben',
+      inFooter: false,
     },
   ],
   imports: {
@@ -175,6 +250,15 @@ export const meta: Meta = {
       commercialBandShare: 0.5,
       dataYear: 2022,
       reportRenewableShare: 0.44,
+      source: 'schwabmuenchen',
+      quality: 'local',
+      qualityLabel: 'Lokale Angabe',
+      sourceName: 'Energienutzungsplan Lech-Wertach',
+      publisher: 'Interkommunaler Energienutzungsplan Lech-Wertach, bifa Umweltinstitut, 2025',
+      sourceUrl: 'https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf',
+      license: 'Veröffentlichung der Stadt Schwabmünchen',
+      method: null,
+      population: null,
     },
     bestTimes: { weightRenewable: 0.5, weightPrice: 0.3, weightPv: 0.2, windowHours: 3 },
     market: { minPricedShare: 0.95 },
@@ -217,6 +301,8 @@ const station = (id: string, type: 'normal' | 'fast', powerKw: number, chargePoi
 
 export const chargingStations: ChargingStations = {
   type: 'FeatureCollection',
+  center: { latitude: 48.1789, longitude: 10.7578 },
+  radiusKm: 5,
   features: [
     station('900002', 'fast', 600, 4, [10.7651, 48.1895], 'Muster Schnellladen GmbH'),
     station('900003', 'normal', 44, 2, [10.7489, 48.1731], 'Beispiel Energie GmbH'),
@@ -297,6 +383,17 @@ export const scenario: Scenario = {
   year: 2025,
   pvPerKwp: [...SCENARIO_DAY_PV, ...SCENARIO_DAY_PV],
   consumptionKw: new Array<number>(48).fill(9000),
+  consumptionMwh: 432,
+  consumptionSource: 'local',
+  consumptionInfo: {
+    source: 'schwabmuenchen',
+    quality: 'local',
+    qualityLabel: 'Lokale Angabe',
+    sourceName: 'Energienutzungsplan Lech-Wertach',
+    sourceUrl: 'https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf',
+    dataYear: 2022,
+    method: null,
+  },
   current: { pvKwp: 25_100, pvUnits: 2045, storageKwh: 26_000, storageUnits: 898, hydroKw: 1301.9 },
   // Wind weht in diesem Testjahr gleichmäßig, auch nachts
   windPerKw: new Array<number>(48).fill(0.3),
@@ -415,6 +512,7 @@ const plant = (id: string, coordinates: [number, number], properties: PlantFeatu
 
 export const plants: Plants = {
   type: 'FeatureCollection',
+  center: { latitude: 48.1789, longitude: 10.7578 },
   features: [
     plant('SEE900000000303', [10.7612, 48.1731], { kind: 'pv-ground', kw: 400, kwh: null, commissioned: '2022-05', name: null, municipal: false, fuel: null, renewable: true }),
     plant('SEE900000000301', [10.7601, 48.1711], { kind: 'pv-roof', kw: 120, kwh: null, commissioned: '2021-03', name: 'Stadt Schwabmünchen', municipal: true, fuel: null, renewable: true }),
@@ -608,6 +706,7 @@ export const API: Record<string, unknown> = {
   '/api/openapi.json': openApi,
   '/api/heat-pump': heatPump,
   '/api/hydro': hydro,
+  '/api/wind': wind,
   '/api/review': reviewYears,
   '/api/review/2025': review,
   '/api/review/2024': { ...review, year: 2024, previousYear: null, co2: null, evShare: null },
@@ -621,9 +720,9 @@ export const API: Record<string, unknown> = {
   '/api/best-times': bestTimes,
   '/api/charging-stations': chargingStations,
   '/api/summary': summary,
-  '/api/solar-share': solarShare,
   '/api/generation': generation,
   '/api/grid/forecast': gridForecast,
+  '/api/solar-share': solarShare,
   '/api/buildout': buildout,
   '/api/segments': segments,
   '/api/meta': meta,
@@ -631,6 +730,7 @@ export const API: Record<string, unknown> = {
 
 /** fetch-Mock, der die Fixtures nach URL ausliefert; failing-URLs antworten mit 500 */
 export function mockApi(overrides: Record<string, unknown> = {}, failing: string[] = []): ReturnType<typeof vi.fn> {
+  clearApiCache();
   const routes = { ...API, ...overrides };
   const fetchMock = vi.fn((input: RequestInfo | URL) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url;

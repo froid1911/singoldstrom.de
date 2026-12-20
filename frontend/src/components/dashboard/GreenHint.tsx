@@ -9,7 +9,7 @@ export function GreenHint() {
             <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" strokeLinecap="round" />
           </svg>
           <span>
-            <strong className="font-semibold">Jetzt grün laden:</strong> Die Solaranlagen der Stadt liefern gerade besonders viel Strom.
+            <strong className="font-semibold">Jetzt grün laden:</strong> Die Solaranlagen vor Ort liefern gerade besonders viel Strom.
           </span>
         </p>
         <a href="/ladesaeulen" className="inline-flex min-h-11 items-center rounded-full bg-btn px-5 font-semibold text-btn-text">

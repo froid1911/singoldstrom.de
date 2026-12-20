@@ -1,11 +1,17 @@
+import type { ReactNode } from 'react';
+import type { Meta, SourceEntry } from '../api/types';
+import { useApi, withPlaceParam } from '../hooks/useApi';
+import { usePlace } from '../place/PlaceContext';
 import { ProsePage } from './ProsePage';
 
 interface DataFile {
   name: string;
   title: string;
   columns: string;
-  sources: string;
-  license: string;
+  sourceKeys: string[];
+  sourceNote?: string;
+  ownLicense?: string;
+  licenseNote?: string;
 }
 
 const FILES: DataFile[] = [
@@ -13,51 +19,119 @@ const FILES: DataFile[] = [
     name: 'tagesertraege',
     title: 'Tageserträge',
     columns: 'day (Datum), energy_kwh, peak_kw, green_minutes, satellite_corrected (1 = mit Satellitendaten nachkorrigiert)',
-    sources: 'Schätzung von Singoldstrom auf Basis des Marktstammdatenregisters (Bundesnetzagentur, dl-de/by-2-0) und von Open-Meteo (CC BY 4.0)',
-    license: 'CC BY 4.0, Namensnennung „Singoldstrom, Daten verändert“',
+    sourceKeys: ['mastr', 'open-meteo'],
+    sourceNote: 'Schätzung von Singoldstrom',
+    ownLicense: 'CC BY 4.0, Namensnennung „Singoldstrom, Daten verändert“',
   },
   {
     name: 'zubau',
     title: 'Zubau pro Jahr',
     columns: 'year, added_units, cumulative_units, added_kwp, cumulative_kwp, added_storage_kwh, cumulative_storage_kwh',
-    sources: 'Marktstammdatenregister, Bundesnetzagentur',
-    license: 'dl-de/by-2-0, Daten verändert (auf Schwabmünchen gefiltert und zusammengefasst)',
+    sourceKeys: ['mastr'],
+    licenseNote: 'Daten verändert (auf {place} gefiltert und zusammengefasst)',
   },
   {
     name: 'nutzungsbereiche',
     title: 'Nutzungsbereiche',
     columns: 'group (usage = Nutzung, location = Lage), segment, units, kwp, share (Anteil an der Leistung, 0–1)',
-    sources: 'Marktstammdatenregister, Bundesnetzagentur',
-    license: 'dl-de/by-2-0, Daten verändert (zusammengefasst)',
+    sourceKeys: ['mastr'],
+    licenseNote: 'Daten verändert (zusammengefasst)',
   },
   {
     name: 'e-auto-anteil',
     title: 'E-Auto-Anteil',
     columns: 'municipality, ags (Gemeindeschlüssel), reported_at (Stichtag), ev_share_percent',
-    sources: 'Kraftfahrt-Bundesamt, Pkw mit Elektroantrieb (Gemeinden)',
-    license: 'dl-de/by-2-0, eigene Darstellung',
+    sourceKeys: ['kba'],
+    licenseNote: 'eigene Darstellung',
   },
 ];
 
+function SourceLinks({
+  sourceKeys,
+  sources,
+}: {
+  sourceKeys: string[];
+  sources: Map<string, SourceEntry>;
+}): ReactNode {
+  return sourceKeys.map((key, index) => {
+    const source = sources.get(key);
+    return (
+      <span key={key}>
+        {index > 0 ? ' und ' : null}
+        {source ? <a href={source.url}>{source.name}</a> : key}
+        {source ? ` (${source.publisher})` : null}
+      </span>
+    );
+  });
+}
+
+function LicenseText({
+  file,
+  sources,
+  placeName,
+}: {
+  file: DataFile;
+  sources: Map<string, SourceEntry>;
+  placeName: string;
+}): string {
+  const licenses = [
+    ...new Set(
+      file.sourceKeys
+        .map((key) => sources.get(key)?.license)
+        .filter((license): license is string => license !== undefined),
+    ),
+  ];
+  const note = file.licenseNote?.replace('{place}', placeName);
+  return [file.ownLicense, ...licenses, note].filter((part): part is string => part !== undefined).join('; ');
+}
+
 export function DataPage() {
+  const { areaKey, plz, placeName } = usePlace();
+  const meta = useApi<Meta>('/api/meta');
+  const sources =
+    meta.status === 'ok' ? new Map(meta.data.sources.map((source) => [source.key, source])) : null;
+  const sourceEntries =
+    sources === null
+      ? null
+      : [...new Set(FILES.flatMap((file) => file.sourceKeys))]
+          .map((key) => sources.get(key))
+          .filter((source): source is SourceEntry => source !== undefined);
+
   return (
     <ProsePage title="Daten">
       <p>
-        Die Zahlen hinter dem Dashboard als CSV-Dateien zum Weiterverwenden. Alle Dateien sind zusammengefasst und enthalten
-        keine einzelnen Anlagen.
+        Die Zahlen hinter dem Dashboard für {placeName} als CSV-Dateien zum Weiterverwenden. Alle Dateien sind zusammengefasst und
+        enthalten keine einzelnen Anlagen.
       </p>
       {FILES.map((file) => (
         <section key={file.name} aria-labelledby={`file-${file.name}`}>
           <h2 id={`file-${file.name}`}>{file.title}</h2>
           <p>
-            <a href={`/api/data/${file.name}.csv`} download>
+            <a href={withPlaceParam(`/api/data/${file.name}.csv`, areaKey === null ? plz : null, areaKey)} download>
               singoldstrom-{file.name}.csv herunterladen
             </a>
           </p>
           <ul>
             <li>Spalten: {file.columns}</li>
-            <li>Quelle: {file.sources}</li>
-            <li>Lizenz: {file.license}</li>
+            <li>
+              Quelle:{' '}
+              {sources === null ? (
+                'Quellen werden geladen …'
+              ) : (
+                <>
+                  <SourceLinks sourceKeys={file.sourceKeys} sources={sources} />
+                  {file.sourceNote ? ` – ${file.sourceNote}` : ''}
+                </>
+              )}
+            </li>
+            <li>
+              Lizenz:{' '}
+              {sources === null ? (
+                'Lizenzen werden geladen …'
+              ) : (
+                <LicenseText file={file} sources={sources} placeName={placeName} />
+              )}
+            </li>
           </ul>
         </section>
       ))}
@@ -70,9 +144,22 @@ export function DataPage() {
       <h2>Lizenzen</h2>
       <p>
         Eigene Schätzungen stehen unter{' '}
-        <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>. Die Lizenzen der Ursprungsdaten gelten
-        weiter: <a href="https://www.govdata.de/dl-de/by-2-0">Datenlizenz Deutschland – Namensnennung 2.0</a> für
-        Marktstammdatenregister und Kraftfahrt-Bundesamt, CC BY 4.0 für Open-Meteo.
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>.
+        {sourceEntries === null ? (
+          ' Die Lizenzen der Ursprungsdaten werden geladen …'
+        ) : (
+          <>
+            {' '}
+            Die Lizenzen der Ursprungsdaten gelten weiter:{' '}
+            {sourceEntries.map((source, index) => (
+              <span key={source.key}>
+                {index > 0 ? ', ' : ''}
+                <a href={source.url}>{source.name}</a> ({source.license})
+              </span>
+            ))}
+            .
+          </>
+        )}
       </p>
     </ProsePage>
   );

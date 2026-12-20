@@ -2,6 +2,7 @@ import type { Records } from '../api/types';
 import { Placeholder } from '../components/dashboard/Placeholder';
 import { useApi } from '../hooks/useApi';
 import { clockTime, formatDate, formatDuration, formatEnergy, formatPower } from '../lib/format';
+import { usePlace } from '../place/PlaceContext';
 
 const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -10,6 +11,7 @@ function monthLabel(month: string): string {
 }
 
 export function RecordsPage() {
+  const { placeName } = usePlace();
   const records = useApi<Records>('/api/records');
 
   return (
@@ -18,7 +20,7 @@ export function RecordsPage() {
         <div className="container-page">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Rekorde</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Bestwerte des Sonnenstroms in Schwabmünchen. Alle Werte sind Schätzungen; der heutige Tag zählt vorläufig mit.
+            Bestwerte des Sonnenstroms in {placeName}. Alle Werte sind Schätzungen; der heutige Tag zählt vorläufig mit.
           </p>
         </div>
       </div>
@@ -62,7 +64,7 @@ function RecordsContent({ records }: { records: Records }) {
         ) : null}
       </dl>
       <p className="text-sm text-muted">
-        „Grün“ heißt: Die geschätzte Solarleistung deckt den geschätzten Strombedarf der ganzen Stadt.{' '}
+        „Grün“ heißt: Die geschätzte Solarleistung deckt den geschätzten Strombedarf des gewählten Orts.{' '}
         <a href="/methodik#rekorde" className="underline">
           So rechnen wir
         </a>

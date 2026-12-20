@@ -4,7 +4,7 @@ import type { ThemeColors } from '../../hooks/useThemeColors';
 export type Layer = PlantKind | 'charging';
 
 export const LAYERS: { key: Layer; label: string }[] = [
-  { key: 'pv-roof', label: 'PV-Dach (Gewerbe und Stadt)' },
+  { key: 'pv-roof', label: 'PV-Dach (Gewerbe und Kommune)' },
   { key: 'pv-ground', label: 'PV-Freifläche' },
   { key: 'hydro', label: 'Wasserkraft' },
   { key: 'biomass', label: 'Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas)' },

@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { mockApi, review, reviewYears } from '../test/fixtures';
@@ -105,5 +106,34 @@ describe('ReviewPage', () => {
     mockApi({}, ['/api/review/2025']);
     render(<App path="/rueckblick" />);
     expect(await screen.findByText('Jahresrückblick konnte nicht geladen werden.')).toBeInTheDocument();
+  });
+
+  it('explains that the review is only available for the default place', async () => {
+    window.history.replaceState(null, '', '/rueckblick?area=stadt-hamburg');
+    mockApi({
+      '/api/areas/stadt-hamburg': {
+        kind: 'area',
+        key: 'stadt-hamburg',
+        level: 'city',
+        name: 'Hamburg',
+        displayName: 'Hamburg',
+        district: null,
+        state: 'Hamburg',
+        latitude: 53.55,
+        longitude: 10,
+        isDefault: false,
+        plzCount: 100,
+        dataAvailable: true,
+      },
+    });
+    render(<App path="/rueckblick" />);
+    expect(await screen.findByText(/nur für den Standardort/)).toBeInTheDocument();
+    expect(screen.getByText(/Wechsle zurück zum Standardort/)).toBeInTheDocument();
+    expect(screen.queryByText(/Noch kein Jahresrückblick/)).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Zum Standardort (Schwabmünchen) wechseln' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Jahresrückblick 2025' })).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+    window.history.replaceState(null, '', '/');
   });
 });

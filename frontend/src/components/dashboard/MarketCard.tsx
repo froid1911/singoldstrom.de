@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import type { Market, MarketDay, MarketMonth } from '../../api/types';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { formatDuration, formatEnergy, formatEuro, formatNumber } from '../../lib/format';
+import { usePlace } from '../../place/PlaceContext';
 import { ChartTable } from './ChartTable';
 
 type Mode = 'month' | 'year';
@@ -81,6 +82,7 @@ function Figures({ today }: { today: MarketDay | null }) {
  */
 export function MarketCard({ market }: { market: Market }) {
   const colors = useThemeColors();
+  const { placeName } = usePlace();
   const [mode, setMode] = useState<Mode>('month');
   // Nur ein Eintrag für heute ist „läuft noch“; fehlt er (vor dem ersten Lauf des Tages), ist der letzte Tag abgeschlossen
   const today = market.today?.date ?? '';
@@ -130,7 +132,7 @@ export function MarketCard({ market }: { market: Market }) {
           </div>
         ) : null}
       </div>
-      <p className="mt-1 text-sm text-muted">Was der Solarstrom aus Schwabmünchen am Day-Ahead-Markt der Strombörse wert ist.</p>
+      <p className="mt-1 text-sm text-muted">Was der Solarstrom aus {placeName} am Day-Ahead-Markt der Strombörse wert ist.</p>
 
       <Figures today={market.today} />
 

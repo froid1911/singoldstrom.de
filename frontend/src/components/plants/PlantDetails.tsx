@@ -10,7 +10,7 @@ const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric',
  * Organisationen), MaStR-Nummer
  */
 export function PlantDetails({ plant }: { plant: PlantFeature }) {
-  const { kind, kw, kwh, commissioned, name, municipal, fuel, renewable } = plant.properties;
+  const { kind, kw, kwh, commissioned, name, municipal, fuel = null, renewable = null } = plant.properties;
 
   return (
     <div className="space-y-0.5 text-sm">
@@ -28,7 +28,7 @@ export function PlantDetails({ plant }: { plant: PlantFeature }) {
       {kind === 'thermal' ? <p>Installierte Leistung, kein Live-Wert. {FOSSIL_CHP_NOTE}</p> : null}
       {commissioned ? <p>In Betrieb seit {MONTH.format(new Date(`${commissioned}-01T00:00:00Z`))}</p> : null}
       <p>Betreiber: {name ?? 'privat'}</p>
-      {municipal ? <p>Anlage der Stadt</p> : null}
+      {municipal ? <p>Anlage der Kommune</p> : null}
       <p>MaStR-Nr. {plant.id}</p>
     </div>
   );

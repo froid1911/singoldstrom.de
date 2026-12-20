@@ -18,7 +18,7 @@ describe('HomePage', () => {
     expect(screen.getByTestId('new-this-week')).toHaveTextContent('davon 5 Balkonkraftwerke');
     expect(await screen.findByRole('heading', { name: 'Sonnenstrom am Strommarkt' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Wer erzeugt den Strom?' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Was macht die Stadt selbst?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Was macht die Kommune selbst?' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Balkonkraftwerke' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Wasserkraft' })).toBeInTheDocument();
     // Charging stations live on their own page; the dashboard only links there
@@ -34,6 +34,24 @@ describe('HomePage', () => {
 
     expect(await screen.findByTestId('live-kw')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Jetzt grün laden' })).not.toBeInTheDocument();
+  });
+
+  it('shows the wind card when the place has wind units', async () => {
+    const { wind } = await import('../test/fixtures');
+    mockApi({
+      '/api/wind': {
+        ...wind,
+        capacityKw: 12000,
+        units: 3,
+        nowKw: 3100,
+        shareOfCapacity: 0.258,
+        asOf: '2026-12-17T11:00:00+01:00',
+      },
+    });
+    render(<HomePage />);
+
+    expect(await screen.findByRole('heading', { name: 'Windkraft jetzt' })).toBeInTheDocument();
+    expect(screen.getByText('3.100 kW')).toBeInTheDocument();
   });
 
   it('draws the forecast for Germany behind the day curve and survives its failure', async () => {
@@ -83,7 +101,7 @@ describe('HomePage', () => {
     const buildout = await screen.findByRole('heading', { name: 'Ausbau' });
     const card = screen.getByRole('heading', { name: 'Sonnenstrom pro Kopf' });
     expect(buildout.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const municipal = await screen.findByRole('heading', { name: 'Was macht die Stadt selbst?' });
+    const municipal = await screen.findByRole('heading', { name: 'Was macht die Kommune selbst?' });
     expect(card.compareDocumentPosition(municipal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -101,13 +119,13 @@ describe('HomePage', () => {
     expect(screen.queryByRole('heading', { name: 'Sonnenstrom pro Kopf' })).not.toBeInTheDocument();
   });
 
-  it('warns about stale data', async () => {
+  it('hides the stale data banner on the dashboard', async () => {
     const { summary } = await import('../test/fixtures');
     mockApi({ '/api/summary': { ...summary, dataStatus: { stale: true, problems: ['Der letzte Import der Anlagendaten ist fehlgeschlagen.'] } } });
     render(<HomePage />);
 
-    expect(await screen.findByText('Daten veraltet')).toBeInTheDocument();
-    expect(screen.getByText('Der letzte Import der Anlagendaten ist fehlgeschlagen.')).toBeInTheDocument();
+    expect(await screen.findByTestId('live-kw')).toBeInTheDocument();
+    expect(screen.queryByText('Daten veraltet')).not.toBeInTheDocument();
   });
 
   it('shows loading and error states', async () => {
@@ -142,7 +160,7 @@ describe('HomePage', () => {
       mockApi();
       const { unmount } = render(<HomePage />);
       const card = await screen.findByRole('heading', { name: 'Wärmepumpen-Wetter' });
-      const municipal = await screen.findByRole('heading', { name: 'Was macht die Stadt selbst?' });
+      const municipal = await screen.findByRole('heading', { name: 'Was macht die Kommune selbst?' });
       expect(municipal.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       unmount();
     }

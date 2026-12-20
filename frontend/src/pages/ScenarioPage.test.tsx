@@ -30,6 +30,53 @@ describe('ScenarioPage', () => {
     expect(screen.getByRole('table', { name: /Deckung je Monat/ })).toBeInTheDocument();
   });
 
+  it('lets users set annual consumption when no local value is stored', async () => {
+    mockApi({
+      '/api/scenario': {
+        ...scenario,
+        consumptionKw: new Array<number>(48).fill(114),
+        consumptionMwh: 1000,
+        consumptionSource: 'missing',
+      },
+    });
+    render(<App path="/szenario" />);
+
+    expect(await screen.findByText(/kein lokaler Stromverbrauch hinterlegt/)).toBeInTheDocument();
+    expect(screen.getByText(/Verbrauchsform entspricht der des Standardorts/)).toBeInTheDocument();
+    expect(screen.getByTestId('scenario-covered')).toHaveTextContent('–');
+    expect(screen.queryByRole('table', { name: /Deckung je Monat/ })).not.toBeInTheDocument();
+
+    const input = screen.getByLabelText('Jahresverbrauch (GWh)');
+    await userEvent.type(input, '1000');
+    expect(screen.getByTestId('scenario-covered')).not.toHaveTextContent('–');
+    expect(screen.getByRole('table', { name: /Deckung je Monat/ })).toBeInTheDocument();
+  });
+
+  it('labels official and estimated consumption sources', async () => {
+    mockApi({
+      '/api/scenario': {
+        ...scenario,
+        consumptionSource: 'official',
+        consumptionInfo: {
+          source: 'berlin-open-data',
+          quality: 'official',
+          qualityLabel: 'Amtliche Daten',
+          sourceName: 'Energieverbrauch – Strom (Umweltatlas Berlin)',
+          sourceUrl: 'https://daten.berlin.de/datensaetze/energieverbrauch-strom-wfs-238921d9',
+          dataYear: 2025,
+          method: null,
+        },
+      },
+    });
+    render(<App path="/szenario" />);
+
+    const source = await screen.findByTestId('consumption-source');
+    expect(source).toHaveTextContent('Energieverbrauch – Strom (Umweltatlas Berlin)');
+    expect(source).toHaveTextContent('Amtliche Daten');
+    expect(source).toHaveTextContent('Datenstand 2025');
+    expect(screen.getByText(/Verbrauch über die BDEW-Lastprofile aus Energieverbrauch/)).toBeInTheDocument();
+  });
+
   it('counts hydropower as a constant band and says so', async () => {
     mockApi();
     render(<App path="/szenario" />);

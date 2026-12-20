@@ -3,6 +3,7 @@ import { useApi } from '../../hooks/useApi';
 import { FOSSIL_CHP_NOTE } from '../../lib/chp';
 import { formatDate, formatNumber, formatPercent, formatPower } from '../../lib/format';
 import { StackedBar } from '../charts/StackedBar';
+import { usePlace } from '../../place/PlaceContext';
 import { mixColor } from '../grid/mixColors';
 import { ChartTable } from './ChartTable';
 
@@ -71,6 +72,7 @@ export function CityMixChart({ data }: { data: CityMix }) {
  * Fossile Kraft-Wärme-Kopplung ist eine eigene Kategorie. Lädt selbst und zeigt bei Fehler oder ohne Daten nichts.
  */
 export function CityMixCard() {
+  const { placeName } = usePlace();
   const mix = useApi<CityMix>('/api/mix');
   if (mix.status !== 'ok' || mix.data.groups.length === 0) {
     return null;
@@ -83,7 +85,7 @@ export function CityMixCard() {
         <h2 id="city-mix-heading" className="text-h2 font-semibold">
           Strommix der Stadt
         </h2>
-        <p className="mt-1 text-muted">Was in Schwabmünchen Strom erzeugen kann: installierte Leistung aller gemeldeten Anlagen.</p>
+        <p className="mt-1 text-muted">Was in {placeName} Strom erzeugen kann: installierte Leistung aller gemeldeten Anlagen.</p>
         <div className="mt-4">
           <CityMixChart data={mix.data} />
         </div>

@@ -6,10 +6,12 @@ import { type Layer, LAYERS, layerColor } from '../components/plants/plantLayers
 import { useApi } from '../hooks/useApi';
 import { useThemeColors } from '../hooks/useThemeColors';
 import { formatEnergy, formatNumber, formatPeak, formatPower } from '../lib/format';
+import { usePlace } from '../place/PlaceContext';
 
 const PlantMap = lazy(() => import('../components/plants/PlantMap'));
 
 export function PlantMapPage() {
+  const { placeName } = usePlace();
   const plants = useApi<Plants>('/api/plants');
   const stations = useApi<ChargingStations>('/api/charging-stations');
 
@@ -19,8 +21,8 @@ export function PlantMapPage() {
         <div className="container-page">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Anlagenkarte</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Große Solaranlagen von Unternehmen und Stadt, Freiflächenanlagen, Wasserkraft, Kraft-Wärme-Kopplung
-            (erneuerbar und mit Erdgas), Windkraft, Batteriespeicher und Ladesäulen in Schwabmünchen.
+            Große Solaranlagen von Unternehmen und Kommunen, Freiflächenanlagen, Wasserkraft, Kraft-Wärme-Kopplung
+            (erneuerbar und mit Erdgas), Windkraft, Batteriespeicher und Ladesäulen in {placeName}.
           </p>
         </div>
       </div>
@@ -40,6 +42,7 @@ export function PlantMapPage() {
 }
 
 function PlantMapContent({ plants, stations }: { plants: Plants; stations: ChargingStations | null }) {
+  const { placeName } = usePlace();
   const colors = useThemeColors();
   const [active, setActive] = useState<Set<Layer>>(() => new Set(LAYERS.map((layer) => layer.key)));
   const visible = plants.features.filter((plant) => active.has(plant.properties.kind));
@@ -63,36 +66,44 @@ function PlantMapContent({ plants, stations }: { plants: Plants; stations: Charg
       <h2 id="plant-map-heading" className="text-h2 font-semibold">
         Karte und Liste
       </h2>
-      <fieldset className="mt-4">
-        <legend className="sr-only">Ebenen</legend>
-        <div className="flex flex-wrap gap-2">
-          {LAYERS.map((layer) => (
-            <label key={layer.key} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-3 text-sm">
-              <input type="checkbox" checked={active.has(layer.key)} onChange={() => toggle(layer.key)} className="h-4 w-4" />
-              <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: layerColor(layer.key, colors) }} />
-              {layer.label} ({formatNumber(count(layer.key))})
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {visible.length > 0 || visibleStations.length > 0 ? (
+        <fieldset className="mt-4">
+          <legend className="sr-only">Ebenen</legend>
+          <div className="flex flex-wrap gap-2">
+            {LAYERS.map((layer) => (
+              <label key={layer.key} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-3 text-sm">
+                <input type="checkbox" checked={active.has(layer.key)} onChange={() => toggle(layer.key)} className="h-4 w-4" />
+                <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: layerColor(layer.key, colors) }} />
+                {layer.label} ({formatNumber(count(layer.key))})
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="h-96 lg:h-[36rem]">
-          <Suspense fallback={<div className="h-full rounded-tile bg-track" role="status">Karte wird geladen …</div>}>
-            <PlantMap plants={visible} stations={visibleStations} />
-          </Suspense>
+      {visible.length > 0 || visibleStations.length > 0 ? (
+        <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="h-96 lg:h-[36rem]">
+            <Suspense fallback={<div className="h-full rounded-tile bg-track" role="status">Karte wird geladen …</div>}>
+              <PlantMap plants={visible} stations={visibleStations} center={plants.center} />
+            </Suspense>
+          </div>
+          <ul className="max-h-[36rem] space-y-2 overflow-y-auto pr-1" aria-label="Einzeln gezeigte Anlagen">
+            {visible.map((plant) => (
+              <li key={plant.id} className="rounded-tile border border-line p-3">
+                <PlantDetails plant={plant} />
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="max-h-[36rem] space-y-2 overflow-y-auto pr-1" aria-label="Einzeln gezeigte Anlagen">
-          {visible.map((plant) => (
-            <li key={plant.id} className="rounded-tile border border-line p-3">
-              <PlantDetails plant={plant} />
-            </li>
-          ))}
-        </ul>
-      </div>
+      ) : (
+        <p className="mt-5 rounded-tile bg-track px-4 py-3 text-sm text-muted">
+          Für {placeName} werden keine einzelnen Anlagen gezeigt; die Anlagen sind in der Summe zusammengefasst.
+        </p>
+      )}
 
       <p className="mt-5">
-        Zusammengefasst für das ganze Stadtgebiet: {formatNumber(pv.units)} weitere Solaranlagen mit {formatPeak(pv.kw)},{' '}
+        Zusammengefasst für {placeName}: {formatNumber(pv.units)} weitere Solaranlagen mit {formatPeak(pv.kw)},{' '}
         {formatNumber(storage.units)} Batteriespeicher mit {formatEnergy(storage.kwh)}
         {generation.units > 0 ? ', ' : ' und '}
         {formatNumber(hydro.units)} Wasserkraftanlagen mit {formatPower(hydro.kw)}
@@ -102,7 +113,9 @@ function PlantMapContent({ plants, stations }: { plants: Plants; stations: Charg
         .
       </p>
       <p className="mt-2 text-sm text-muted">
-        Kleinere und private Anlagen werden aus Datenschutzgründen nur zusammengefasst für das ganze Stadtgebiet gezeigt.
+        Private Dachanlagen natürlicher Personen und kleinere Anlagen zeigen wir aus Datenschutzgründen nicht einzeln, sondern
+        nur zusammengefasst für {placeName}; bei Städten und Bezirken erscheinen höchstens die 250 größten sichtbaren
+        Einzelanlagen.
       </p>
       <p className="mt-2 text-sm text-muted">
         Quelle: Marktstammdatenregister, Bundesnetzagentur, dl-de/by-2-0, Daten verändert; Ladesäulenregister der Bundesnetzagentur;

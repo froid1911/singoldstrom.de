@@ -1,6 +1,7 @@
 import type { GridMix, Summary } from '../../api/types';
 import { useApi } from '../../hooks/useApi';
 import { clockTime, formatNumber, formatPercent } from '../../lib/format';
+import { usePlace } from '../../place/PlaceContext';
 import { StackedBar } from '../charts/StackedBar';
 import { ChartTable } from '../dashboard/ChartTable';
 import { mixColor } from './mixColors';
@@ -23,6 +24,7 @@ export function PowerMixChart({ data }: { data: GridMix }) {
 }
 
 export function PowerMixCard() {
+  const { placeName } = usePlace();
   const mix = useApi<GridMix>('/api/grid/mix');
   const summary = useApi<Summary>('/api/summary');
   const localShare = summary.status === 'ok' ? summary.data.consumption.shareNow : null;
@@ -60,7 +62,7 @@ export function PowerMixCard() {
       </div>
       {localShare !== null && localShare > 0 ? (
         <p className="mt-4 rounded-card bg-hint px-4 py-3 text-sm text-hint-text">
-          Zum Vergleich: Schwabmünchen deckt gerade rund {formatPercent(localShare)} seines Bedarfs aus Sonne (geschätzt). Das ist
+          Zum Vergleich: {placeName} deckt gerade rund {formatPercent(localShare)} seines Bedarfs aus Sonne (geschätzt). Das ist
           ein Anteil am Verbrauch der Stadt; der Balken oben zeigt Anteile an der Erzeugung in ganz Deutschland.
         </p>
       ) : null}

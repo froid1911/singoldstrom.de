@@ -2,6 +2,7 @@ import { Suspense, lazy, useId, useState, type CSSProperties, type KeyboardEvent
 import type { GridPrices } from '../../api/types';
 import { useApi } from '../../hooks/useApi';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { usePlace } from '../../place/PlaceContext';
 import { ChartTable } from '../dashboard/ChartTable';
 import {
   AXIS_HOURS,
@@ -86,6 +87,7 @@ function DayBar({ day, domain }: { day: PriceDay; domain: BarDomain }) {
 }
 
 function Legend({ steps, sunThreshold }: { steps: number[]; sunThreshold: number | null }) {
+  const { placeName } = usePlace();
   return (
     <ul aria-label="Legende" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       {levelLabels(steps).map((label, level) => (
@@ -105,7 +107,7 @@ function Legend({ steps, sunThreshold }: { steps: number[]; sunThreshold: number
       {sunThreshold === null ? null : (
         <li className="flex items-center gap-1.5">
           <span aria-hidden="true" className="price-sun inline-block h-3 w-3 shrink-0 rounded-sm border border-line" />
-          Sonnenstrom in Schwabmünchen über {sharePercent(sunThreshold)} des Tagesmaximums (Schätzung)
+          Sonnenstrom in {placeName} über {sharePercent(sunThreshold)} des Tagesmaximums (Schätzung)
         </li>
       )}
     </ul>
@@ -120,7 +122,7 @@ function cellPrice(price: number | null, hourly: boolean): string {
   return hourly ? `im Mittel ${formatCents(price)}` : formatCents(price);
 }
 
-const SUN_NOTE = 'viel Sonnenstrom in Schwabmünchen';
+const sunNote = (placeName: string): string => `viel Sonnenstrom in ${placeName}`;
 
 function Row({
   day,
@@ -143,6 +145,7 @@ function Row({
   hourly: boolean;
   activeColumn: number | null;
 }) {
+  const { placeName } = usePlace();
   const values = cellValues(day, hourly);
   const columns = columnCount(hourly);
   const nowColumn = now === null ? null : slotColumn(now, hourly);
@@ -180,7 +183,7 @@ function Row({
               {dayName(day)}, {cellTime(activeColumn, hourly)}
             </strong>
             <span>{cellPrice(values[activeColumn] ?? null, hourly)}</span>
-            {sun.has(activeColumn) ? <span className="price-tip-note">{SUN_NOTE}</span> : null}
+            {sun.has(activeColumn) ? <span className="price-tip-note">{sunNote(placeName)}</span> : null}
           </span>
         )}
       </div>
@@ -190,6 +193,7 @@ function Row({
 }
 
 function Heatmap({ data }: { data: GridPrices }) {
+  const { placeName } = usePlace();
   const [active, setActive] = useState<ActiveCell | null>(null);
   const [showSun, setShowSun] = useState(true);
   const hourly = useMediaQuery(COMPACT_QUERY);
@@ -280,14 +284,14 @@ function Heatmap({ data }: { data: GridPrices }) {
       <p id={hintId} className="mt-3 min-h-5 text-sm font-semibold tabular-nums" aria-live="polite">
         {shown && shownDay
           ? `${dayName(shownDay)}, ${cellTime(shown.column, hourly)}: ${cellPrice(cellValues(shownDay, hourly)[shown.column] ?? null, hourly)}` +
-            (sunColumns(shownDay, showSun, hourly).has(shown.column) ? `, ${SUN_NOTE}` : '')
+            (sunColumns(shownDay, showSun, hourly).has(shown.column) ? `, ${sunNote(placeName)}` : '')
           : 'Feld antippen, mit dem Zeiger überfahren oder mit den Pfeiltasten wählen: Tag, Uhrzeit und Preis.'}
       </p>
       <Legend steps={data.steps} sunThreshold={hasSun && showSun ? data.sun.threshold : null} />
       {hasSun ? (
         <label className="mt-3 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" className="h-4 w-4 accent-[var(--sg-btn)]" checked={showSun} onChange={(event) => setShowSun(event.target.checked)} />
-          Sonnenstunden in Schwabmünchen markieren
+          Sonnenstunden in {placeName} markieren
         </label>
       ) : null}
       <ChartTable
@@ -302,7 +306,7 @@ function Heatmap({ data }: { data: GridPrices }) {
         neueste Tag steht oben. Sobald die Preise für morgen feststehen (gegen 13 Uhr), kommt „Morgen“ als oberste Zeile dazu. Grün sind negative und sehr
         günstige Preise, Blaugrau der mittlere Bereich, Orange bis Rot die teuren Zeiten. Die Stufen sind fest, ein einzelner Ausreißer verschiebt die Farben
         nicht. Um die Mittagszeit drückt viel Sonnenstrom den Preis, an manchen Tagen unter null. Ein Punkt im Feld heißt: In dieser Zeit lieferten die
-        Solaranlagen in Schwabmünchen laut Schätzung mehr als {sharePercent(data.sun.threshold)} ihrer höchsten Leistung an diesem Tag. Rechts neben jeder
+        Solaranlagen in {placeName} laut Schätzung mehr als {sharePercent(data.sun.threshold)} ihrer höchsten Leistung an diesem Tag. Rechts neben jeder
         Zeile zeigt der Balken den Durchschnittspreis des Tages, der Strich reicht vom niedrigsten bis zum höchsten Preis; Spitzen über der Skala sind
         abgeschnitten und enden in einem Pfeil.
       </p>

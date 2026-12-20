@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { type ReactNode } from 'react';
+import type { Meta } from '../../api/types';
+import { useApi } from '../../hooks/useApi';
 import { Logo } from './Logo';
 
 export interface FooterProps {
@@ -6,6 +8,8 @@ export interface FooterProps {
   dataStatus?: ReactNode;
   /** Zusätzliche Quellenzeilen (<li>), z. B. der CO₂-Faktor, sobald konfiguriert */
   extraSources?: ReactNode;
+  /** Dynamische Verbrauchsquelle des Orts; ohne sie gilt der Standardort Schwabmünchen */
+  consumptionSource?: ReactNode;
 }
 
 interface FooterLink {
@@ -49,7 +53,13 @@ function Label({ children }: { children: ReactNode }) {
   return <span className="font-semibold text-white">{children}</span>;
 }
 
-export function Footer({ dataStatus, extraSources }: FooterProps) {
+export function Footer({ dataStatus, extraSources, consumptionSource }: FooterProps) {
+  const meta = useApi<Meta>('/api/meta');
+  const catalogSources =
+    meta.status === 'ok'
+      ? meta.data.sources.filter((source) => source.inFooter !== false)
+      : null;
+
   return (
     <footer className="mt-16 bg-hero pb-[env(safe-area-inset-bottom)] text-sm text-hero-muted">
       <div className="container-page py-12">
@@ -80,72 +90,20 @@ export function Footer({ dataStatus, extraSources }: FooterProps) {
         <div className="mt-10 border-t border-hero-line pt-8">
           <h2 className="font-display text-base font-semibold text-white">Quellen</h2>
           <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-2.5 text-xs leading-relaxed md:grid-cols-2">
-            <li>
-              <Label>Anlagen und Speicher:</Label>{' '}
-              <a className={LINK} href="https://www.marktstammdatenregister.de">
-                Marktstammdatenregister
-              </a>
-              , Bundesnetzagentur,{' '}
-              <a className={LINK} href="https://www.govdata.de/dl-de/by-2-0">
-                dl-de/by-2-0
-              </a>
-              , Daten verändert (auf Schwabmünchen gefiltert und zusammengefasst)
-            </li>
-            <li>
-              <Label>Ladepunkte:</Label>{' '}
-              <a className={LINK} href="https://www.bundesnetzagentur.de/ladesaeulenregister">
-                Ladesäulenregister
-              </a>
-              , Bundesnetzagentur,{' '}
-              <a className={LINK} href="https://creativecommons.org/licenses/by/4.0/deed.de">
-                CC BY 4.0
-              </a>
-              , Daten verändert (auf den Umkreis gefiltert)
-            </li>
-            <li>
-              <Label>Einstrahlung und Temperatur:</Label>{' '}
-              <a className={LINK} href="https://open-meteo.com">
-                Open-Meteo.com
-              </a>
-              , CC BY 4.0; Nachkorrektur mit Satellitendaten von{' '}
-              <a className={LINK} href="https://lsa-saf.eumetsat.int">
-                EUMETSAT LSA SAF
-              </a>
-            </li>
-            <li>
-              <Label>Börsenstrompreise:</Label> Bundesnetzagentur | SMARD.de, CC BY 4.0; Erneuerbaren-Anteil und Stromampel: Fraunhofer
-              ISE, CC BY 4.0; beides über{' '}
-              <a className={LINK} href="https://www.energy-charts.info">
-                Energy-Charts
-              </a>
-            </li>
-            <li>
-              <Label>Netzfrequenz und Strommix:</Label>{' '}
-              <a className={LINK} href="https://www.energy-charts.info">
-                Energy-Charts
-              </a>{' '}
-              / Fraunhofer ISE, CC BY 4.0
-            </li>
-            <li>
-              <Label>Stromverbrauch:</Label>{' '}
-              <a
-                className={LINK}
-                href="https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf"
-              >
-                Energienutzungsplan Lech-Wertach
-              </a>{' '}
-              (bifa Umweltinstitut, 2025); Lastprofile:{' '}
-              <a className={LINK} href="https://www.bdew.de/energie/standardlastprofile-strom/">
-                BDEW
-              </a>
-            </li>
-            <li>
-              <Label>E-Autos:</Label> Kraftfahrt-Bundesamt, Pkw mit Elektroantrieb (Gemeinden),{' '}
-              <a className={LINK} href="https://www.govdata.de/dl-de/by-2-0">
-                Datenlizenz by-2-0
-              </a>
-              , eigene Darstellung
-            </li>
+            {catalogSources !== null ? (
+              catalogSources.map((source) => (
+                <li key={source.key}>
+                  <Label>{source.name}:</Label>{' '}
+                  <a className={LINK} href={source.url}>
+                    {source.publisher}
+                  </a>
+                  {`, ${source.license}${source.modified ? ', Daten verändert' : ''}`}
+                </li>
+              ))
+            ) : (
+              <li>{meta.status === 'loading' ? 'Quellen werden geladen …' : 'Quellen derzeit nicht verfügbar'}</li>
+            )}
+            {consumptionSource}
             {extraSources}
             <li>
               <Label>Karte:</Label> ©{' '}

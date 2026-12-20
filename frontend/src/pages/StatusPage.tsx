@@ -1,4 +1,4 @@
-import type { StatusLevel, StatusResponse } from '../api/types';
+import type { Meta, StatusLevel, StatusResponse } from '../api/types';
 import { useApi } from '../hooks/useApi';
 import { formatDateTime } from '../lib/format';
 import { ProsePage } from './ProsePage';
@@ -12,6 +12,7 @@ const LEVEL: Record<StatusLevel, { text: string; dot: string }> = {
 
 export function StatusPage() {
   const status = useApi<StatusResponse>('/api/status');
+  const meta = useApi<Meta>('/api/meta');
 
   return (
     <ProsePage title="Status">
@@ -36,9 +37,28 @@ export function StatusPage() {
         <p>Wird geladen …</p>
       )}
       <p>
-        Gelb heißt: später als üblich aktualisiert. Rot heißt: so alt, dass die Startseite „Daten veraltet“ anzeigt, oder der
-        letzte Import ist fehlgeschlagen.
+        Gelb heißt: später als üblich aktualisiert. Rot heißt: so alt, dass die Daten als veraltet gelten, oder der letzte
+        Import ist fehlgeschlagen.
       </p>
+      {meta.status === 'ok' && meta.data.assumptions.consumption ? (
+        <p data-testid="consumption-status">
+          Stromverbrauch: {meta.data.assumptions.consumption.sourceName} ({meta.data.assumptions.consumption.qualityLabel}
+          {meta.data.assumptions.consumption.dataYear != null
+            ? `, Datenstand ${meta.data.assumptions.consumption.dataYear}`
+            : ''}
+          {meta.data.assumptions.consumption.fetchedAt
+            ? `, zuletzt geladen ${formatDateTime(meta.data.assumptions.consumption.fetchedAt)} Uhr`
+            : ', keine externe Cache-Aktualisierung'}
+          {meta.data.assumptions.consumption.cacheStale === true
+            ? ' – Cache veraltet'
+            : meta.data.assumptions.consumption.cacheStale === false
+              ? ' – Cache aktuell'
+              : ''}
+          )
+        </p>
+      ) : meta.status === 'error' ? (
+        <p role="alert">Die Verbrauchsquelle konnte nicht geladen werden.</p>
+      ) : null}
     </ProsePage>
   );
 }

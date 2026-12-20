@@ -1,6 +1,7 @@
-import type { Balcony, Comparison, HeatPump, Hydro, Meta } from '../api/types';
+import type { Balcony, Comparison, HeatPump, Hydro, Meta, Wind } from '../api/types';
 import { useApi } from '../hooks/useApi';
 import { formatDate, formatDateTime, formatNumber, formatPercent } from '../lib/format';
+import { usePlace } from '../place/PlaceContext';
 import { ProsePage } from './ProsePage';
 
 const EQUIVALENT_LABELS: Record<string, string> = {
@@ -15,16 +16,19 @@ function azimuthLabel(azimuth: number): string {
 }
 
 export function MethodologyPage() {
+  const { placeName } = usePlace();
   const meta = useApi<Meta>('/api/meta');
   const heatPump = useApi<HeatPump>('/api/heat-pump');
   const balcony = useApi<Balcony>('/api/balcony');
   const hydro = useApi<Hydro>('/api/hydro');
+  const wind = useApi<Wind>('/api/wind');
   const comparison = useApi<Comparison>('/api/comparison');
+  const consumption = meta.status === 'ok' ? meta.data.assumptions.consumption : null;
 
   return (
     <ProsePage title="Methodik">
       <p>
-        Singoldstrom schätzt, wie viel Sonnenstrom die Photovoltaikanlagen in Schwabmünchen gerade erzeugen. Gemessen wird dabei
+        Singoldstrom schätzt, wie viel Sonnenstrom die Photovoltaikanlagen in {placeName} gerade erzeugen. Gemessen wird dabei
         nichts: Die Werte sind eine Hochrechnung aus öffentlichen Daten.
       </p>
 
@@ -105,23 +109,23 @@ export function MethodologyPage() {
         der Stadt, Viertelstunde für Viertelstunde. Sie ist bilanziell gemeint: Ob der Strom physikalisch in Schwabmünchen
         verbraucht wird, spielt keine Rolle, und mittags im Sommer sind Werte über 100 % möglich.
       </p>
-      {meta.status === 'ok' ? (
+      {meta.status === 'ok' && consumption ? (
         <ul data-testid="consumption-assumptions">
           <li>
-            Jahresverbrauch {formatNumber(meta.data.assumptions.consumption.annualMwh)} MWh (Datenstand{' '}
-            {meta.data.assumptions.consumption.dataYear}): Haushalte {formatNumber(meta.data.assumptions.consumption.householdsMwh)} MWh,
-            Gewerbe und Industrie {formatNumber(meta.data.assumptions.consumption.commercialMwh)} MWh, Kommune{' '}
-            {formatNumber(meta.data.assumptions.consumption.municipalMwh)} MWh, laut Energienutzungsplan Lech-Wertach.
+            Jahresverbrauch {formatNumber(consumption.annualMwh)} MWh (Datenstand{' '}
+            {consumption.dataYear}): Haushalte {formatNumber(consumption.householdsMwh)} MWh,
+            Gewerbe und Industrie {formatNumber(consumption.commercialMwh)} MWh, Kommune{' '}
+            {formatNumber(consumption.municipalMwh)} MWh, laut Energienutzungsplan Lech-Wertach.
           </li>
           <li>
             Verteilt über die Standardlastprofile 2025 des BDEW: Haushalte nach H25, Kommune nach G25. Von Gewerbe und Industrie
-            folgen {formatPercent(1 - meta.data.assumptions.consumption.commercialBandShare)} dem Profil G25, der Rest{' '}
-            ({formatPercent(meta.data.assumptions.consumption.commercialBandShare)}) gilt als gleichmäßige Grundlast rund um die Uhr.
+            folgen {formatPercent(1 - consumption.commercialBandShare)} dem Profil G25, der Rest{' '}
+            ({formatPercent(consumption.commercialBandShare)}) gilt als gleichmäßige Grundlast rund um die Uhr.
           </li>
           <li>Sonntage und Feiertage in Bayern rechnen wir wie im Profil vorgesehen, Heiligabend und Silvester wie Samstage.</li>
           <li>
             Wir zählen nur Solarstrom. Laut Energienutzungsplan decken alle erneuerbaren Quellen zusammen, also auch Wasserkraft
-            und Biogas, bilanziell {formatPercent(meta.data.assumptions.consumption.reportRenewableShare)} des Verbrauchs. Auch
+            und Biogas, bilanziell {formatPercent(consumption.reportRenewableShare ?? 0)} des Verbrauchs. Auch
             diese Quote und die Erzeugungswerte des Energienutzungsplans zählen nur regenerative Erzeugung; Strom aus
             Erdgas-Blockheizkraftwerken ist darin nicht enthalten.
           </li>
@@ -153,12 +157,12 @@ export function MethodologyPage() {
 
       <h2>Anlagen der Stadt</h2>
       <p>
-        Der Abschnitt „Was macht die Stadt selbst?“ zeigt Solaranlagen und Blockheizkraftwerke, deren Betreiber im Marktstammdatenregister die Stadt
-        Schwabmünchen oder einer ihrer Eigenbetriebe ist. Welche Betreiber dazugehören, legen wir anhand ihrer Registernummer
+        Der Abschnitt „Was macht die Stadt selbst?“ zeigt Solaranlagen und Blockheizkraftwerke, deren Betreiber im Marktstammdatenregister die
+        Kommune oder einer ihrer Eigenbetriebe ist. Welche Betreiber dazugehören, legen wir anhand ihrer Registernummer
         fest. Es sind immer Organisationen, nie natürliche Personen; nur bei diesen Anlagen zeigen wir den Namen aus dem Register.
       </p>
       <p>
-        Der Jahresertrag ist geschätzt: installierte Leistung × durchschnittlicher Ertrag je kWp aller Anlagen in Schwabmünchen im
+        Der Jahresertrag ist geschätzt: installierte Leistung × durchschnittlicher Ertrag je kWp aller Anlagen in {placeName} im
         Referenzjahr (bzw. ein pauschaler Wert, solange das Referenzjahr fehlt). Ausrichtung und Verschattung der einzelnen Anlage
         bleiben unberücksichtigt. Blockheizkraftwerke der Stadt stehen mit Energieträger und installierter Leistung in einer
         eigenen Liste, ohne Ertragsschätzung: Ein Blockheizkraftwerk mit Klärgas zählt als erneuerbar, eines mit Erdgas nicht.
@@ -173,7 +177,7 @@ export function MethodologyPage() {
         eine Obergrenze. Das ist ein Gedankenspiel, keine Prognose.
       </p>
       <p>
-        Der dritte Regler stellt gedachte Windräder dazu. In Schwabmünchen steht kein Windrad, und das Gedankenspiel sagt nichts
+        Der dritte Regler stellt gedachte Windräder dazu. In {placeName} steht kein Windrad, und das Gedankenspiel sagt nichts
         darüber, ob und wo eines gebaut werden dürfte. Der Ertrag folgt der stündlichen Windgeschwindigkeit in 100 m Höhe aus dem
         Open-Meteo-Archiv, umgerechnet auf die Nabenhöhe, und einer allgemeinen Kennlinie für Schwachwindanlagen (keine
         Herstellerangabe): unterhalb der Einschaltgeschwindigkeit nichts, dann ein Anstieg mit der dritten Potenz bis zur
@@ -208,6 +212,31 @@ export function MethodologyPage() {
               {meta.data.assumptions.scenario.wind.note ? ` ${meta.data.assumptions.scenario.wind.note}` : ''}
             </li>
           ) : null}
+        </ul>
+      ) : null}
+
+      <h2 id="wind-live">Windkraft live</h2>
+      <p>
+        Für Orte mit Windenergieanlagen im Marktstammdatenregister schätzen wir die aktuelle Leistung aus der installierten
+        Windleistung und der stündlichen Windgeschwindigkeit in 100 m Höhe. Die Windgeschwindigkeit stammt aus der
+        Open-Meteo-Prognose, die in Mitteleuropa die DWD-ICON-Modelle nutzt; die Leistung folgt derselben allgemeinen Kennlinie
+        wie im Gedankenspiel und berücksichtigt keine Abschattung durch Nachbaranlagen. Es ist eine Schätzung, keine Messung. Ohne
+        Windanlagen im Gebiet zeigt die Startseite keine Windkarte.
+      </p>
+      {wind.status === 'ok' ? (
+        <ul data-testid="wind-assumptions">
+          <li>
+            Windgeschwindigkeit in {formatNumber(wind.data.assumptions.dataHeightM)} m Höhe, Quelle: {wind.data.assumptions.source} ({
+            wind.data.assumptions.license}).
+          </li>
+          <li>
+            Kennlinie: Leistung ab {formatNumber(wind.data.assumptions.curve.cutInMs)} m/s, Nennleistung ab{' '}
+            {formatNumber(wind.data.assumptions.curve.ratedMs)} m/s, Abschaltung ab {formatNumber(wind.data.assumptions.curve.cutOutMs)} m/s;
+            Nabenhöhe {formatNumber(wind.data.assumptions.curve.hubHeightM)} m, Höhenexponent{' '}
+            {formatNumber(wind.data.assumptions.curve.shearExponent, 1)}, pauschaler Abschlag{' '}
+            {formatPercent(1 - wind.data.assumptions.curve.lossFactor)}.
+          </li>
+          <li>Windwerte, die älter als {formatNumber(wind.data.assumptions.maxAgeMinutes)} Minuten sind, gelten nicht mehr als „jetzt“.</li>
         </ul>
       ) : null}
 
@@ -320,7 +349,7 @@ export function MethodologyPage() {
         . Den Anteil am Stromverbrauch rechnen wir gegen den Jahresverbrauch der Stadt aus dem Energienutzungsplan.
       </p>
       <p>
-        Das Marktstammdatenregister führt für Schwabmünchen weniger Anlagen und weniger Leistung als der Energienutzungsplan
+        Das Marktstammdatenregister führt für {placeName} weniger Anlagen und weniger Leistung als der Energienutzungsplan
         (8 Anlagen, 5.170 kW, 21.361 MWh im Jahr). Wir rechnen mit den Anlagen aus dem Register und übernehmen aus dem
         Energienutzungsplan nur das Verhältnis von Erzeugung zu Leistung.
       </p>
@@ -339,7 +368,7 @@ export function MethodologyPage() {
       <h2 id="strommix">Strommix der Stadt</h2>
       <p>
         Die Karte „Strommix der Stadt“ auf der Startseite zeigt alle Erzeugungsanlagen in Betrieb, die das Marktstammdatenregister
-        für Schwabmünchen führt: Sonne, Wasserkraft, Wind und Kraft-Wärme-Kopplung. Letztere teilen wir nach dem Energieträger:
+        für {placeName} führt: Sonne, Wasserkraft, Wind und Kraft-Wärme-Kopplung. Letztere teilen wir nach dem Energieträger:
         „Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas)“ ist erneuerbar, „Kraft-Wärme-Kopplung (Erdgas)“ ist fossil und erzeugt
         vor allem Strom und Wärme für den Eigenbedarf von Betrieben und Einrichtungen (siehe{' '}
         <a href="#erneuerbar">Was zählt als erneuerbar?</a>). Anlagen mit unbekanntem Energieträger stehen in der fossilen Gruppe. Die
@@ -364,14 +393,14 @@ export function MethodologyPage() {
       </p>
       <h2 id="vergleich">Vergleich pro Kopf</h2>
       <p data-testid="comparison-method">
-        Die Karte „Sonnenstrom pro Kopf“ auf der Startseite stellt Schwabmünchen neben die Nachbarstädte und den Landkreis. Der Wert
+        Die Karte „Sonnenstrom pro Kopf“ auf der Startseite stellt {placeName} neben die Nachbarstädte und den Landkreis. Der Wert
         ist die installierte Solarleistung in Betrieb geteilt durch die Einwohnerzahl
         {comparison.status === 'ok'
           ? ` (Stand ${formatDate(comparison.data.populationDate)}, ${comparison.data.populationSource})`
           : ''}
         . Die Leistung zählen wir aus dem wöchentlichen Abzug des Marktstammdatenregisters. Von den anderen Gemeinden speichern wir
         nur Summen, keine einzelnen Anlagen. Für diesen Vergleich ordnen wir alle Anlagen nur über den Gemeindeschlüssel zu, auch
-        die in Schwabmünchen; der Wert der Stadt kann deshalb leicht von der Summe auf der Startseite abweichen, die
+        die in {placeName}; der Wert der Stadt kann deshalb leicht von der Summe auf der Startseite abweichen, die
         Anlagen ohne Gemeindeschlüssel zusätzlich über die Postleitzahl zuordnet. Der Landkreis Augsburg enthält die drei Städte. Viel Fläche und große Freiflächenanlagen heben den Wert
         je Einwohner; der Vergleich sagt nichts darüber, wie viele Dächer belegt sind.
       </p>
@@ -406,7 +435,7 @@ export function MethodologyPage() {
       </p>
       <p data-testid="solar-share-method">
         <strong>Solaranteil im Vergleich:</strong> Auf der Startseite steht, welchen Teil des Verbrauchs die Sonne gerade deckt, für
-        Schwabmünchen und für Deutschland. Beide Werte sind Erzeugung geteilt durch Verbrauch: für die Stadt unsere Schätzung der
+        {placeName} und für Deutschland. Beide Werte sind Erzeugung geteilt durch Verbrauch: für die Stadt unsere Schätzung der
         PV-Leistung geteilt durch den geschätzten Verbrauch, für Deutschland die Nettostromerzeugung aus Sonne geteilt durch die Last
         laut Energy-Charts. Weil der Strommix mit Verzug kommt, nehmen wir für die Stadt den Wert derselben Viertelstunde; deshalb
         steht eine eigene Uhrzeit dabei. Werte über 100 % heißen: mehr Sonnenstrom als Verbrauch.

@@ -34,6 +34,13 @@ describe('BestTimesCard', () => {
     expect(screen.getByText('Empfehlung ab etwa 13 Uhr')).toBeInTheDocument();
   });
 
+  it('explains when grid and price data are still pending', () => {
+    render(<BestTimesCard bestTimes={{ ...bestTimes, days: [], updatedAt: null }} now={NOW} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('werden beim nächsten Datenabruf ergänzt');
+    expect(screen.queryByTestId('best-times-day')).not.toBeInTheDocument();
+  });
+
   it('says when today has no recommendation left', () => {
     const [today, tomorrow] = bestTimes.days;
     render(<BestTimesCard bestTimes={{ ...bestTimes, days: [{ ...today!, window: null }, tomorrow!] }} now={NOW} />);

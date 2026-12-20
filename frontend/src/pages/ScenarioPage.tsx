@@ -5,6 +5,7 @@ import { Placeholder } from '../components/dashboard/Placeholder';
 import { useApi } from '../hooks/useApi';
 import { formatNumber, formatPercent } from '../lib/format';
 import { simulate, type SimulationResult } from '../lib/scenario';
+import { usePlace } from '../place/PlaceContext';
 
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const MAX_PV_PERCENT = 200;
@@ -20,6 +21,7 @@ function storagePerUnitMwh(current: Scenario['current']): number {
 }
 
 export function ScenarioPage() {
+  const { place, placeName } = usePlace();
   const scenario = useApi<Scenario>('/api/scenario');
 
   return (
@@ -28,7 +30,7 @@ export function ScenarioPage() {
         <div className="container-page">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Was wäre, wenn …?</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Mehr Solaranlagen, mehr Speicher: Wie viel ihres Strombedarfs könnte die Stadt dann aus eigenem Sonnenstrom decken?
+            Mehr Solaranlagen, mehr Speicher: Wie viel ihres Strombedarfs könnte {placeName} dann aus eigenem Sonnenstrom decken?
           </p>
         </div>
       </div>
@@ -37,9 +39,11 @@ export function ScenarioPage() {
           <ScenarioSliders data={scenario.data} />
         ) : scenario.status === 'error' ? (
           <p className="card">
-            {/* 503: the reference year file has not been built yet, which no retry fixes */}
+            {/* 503: either the reference year is missing for the default place or the place has no scenario data */}
             {scenario.error === 'HTTP 503'
-              ? 'Das Gedankenspiel ist noch nicht eingerichtet: Es fehlt noch das Wetterjahr, auf dem es rechnet.'
+              ? place === null
+                ? 'Das Gedankenspiel ist noch nicht eingerichtet: Es fehlt noch das Wetterjahr, auf dem es rechnet.'
+                : `Für ${placeName} liegen derzeit keine Daten für das Gedankenspiel vor.`
               : 'Das Gedankenspiel ist gerade nicht verfügbar. Bitte später noch einmal versuchen.'}
           </p>
         ) : (
@@ -51,9 +55,13 @@ export function ScenarioPage() {
 }
 
 function ScenarioSliders({ data }: { data: Scenario }) {
+  const { placeName } = usePlace();
   const [pvPercent, setPvPercent] = useState(0);
   const [storageMwh, setStorageMwh] = useState(0);
   const [turbines, setTurbines] = useState(0);
+  const [consumptionGwh, setConsumptionGwh] = useState<number | null>(() =>
+    data.consumptionSource === 'missing' ? null : Math.round(data.consumptionMwh) / 1000,
+  );
   // Ohne Windreihe im Wetterjahr gibt es keinen Wind-Regler
   const wind = data.windPerKw === null ? null : data.assumptions.wind;
   const windMw = ((wind?.turbineKw ?? 0) * turbines) / 1000;
@@ -62,26 +70,48 @@ function ScenarioSliders({ data }: { data: Scenario }) {
   const deferredPv = useDeferredValue(pvPercent);
   const deferredStorage = useDeferredValue(storageMwh);
   const efficiency = data.assumptions.roundTripEfficiency;
+  const consumptionScale =
+    consumptionGwh === null || consumptionGwh <= 0 || data.consumptionMwh <= 0
+      ? 0
+      : (consumptionGwh * 1000) / data.consumptionMwh;
+  const consumptionKw = useMemo(
+    () => data.consumptionKw.map((value) => value * consumptionScale),
+    [data.consumptionKw, consumptionScale],
+  );
+  const hasConsumption = consumptionScale > 0;
   // Wasserkraft: fest eingerechnet, ohne Regler
   const hydroKw = data.current.hydroKw;
   const sources = ['Sonne', ...(wind ? ['Wind'] : []), ...(hydroKw > 0 ? ['Wasserkraft'] : [])];
   const sourceList = sources.length > 1 ? `${sources.slice(0, -1).join(', ')} und ${sources[sources.length - 1]}` : null;
 
   const today = useMemo(
-    () => simulate({ ...data, kwp: data.current.pvKwp, storageKwh: data.current.storageKwh, efficiency, hydroKw }),
-    [data, efficiency, hydroKw],
+    () =>
+      simulate({
+        year: data.year,
+        pvPerKwp: data.pvPerKwp,
+        consumptionKw,
+        kwp: data.current.pvKwp,
+        storageKwh: data.current.storageKwh,
+        efficiency,
+        windPerKw: data.windPerKw,
+        hydroKw,
+      }),
+    [consumptionKw, data.current.pvKwp, data.current.storageKwh, data.pvPerKwp, data.year, efficiency, data.windPerKw, hydroKw],
   );
   const result = useMemo(
     () =>
       simulate({
-        ...data,
+        year: data.year,
+        pvPerKwp: data.pvPerKwp,
+        consumptionKw,
         kwp: data.current.pvKwp * (1 + deferredPv / 100),
         storageKwh: data.current.storageKwh + deferredStorage * 1000,
         efficiency,
+        windPerKw: data.windPerKw,
         windKw: (wind?.turbineKw ?? 0) * deferredTurbines,
         hydroKw,
       }),
-    [data, deferredPv, deferredStorage, deferredTurbines, efficiency, wind, hydroKw],
+    [consumptionKw, data, deferredPv, deferredStorage, deferredTurbines, efficiency, wind, hydroKw],
   );
   const preset =
     (pv: number, storage: number, windTurbines = 0) =>
@@ -130,6 +160,25 @@ function ScenarioSliders({ data }: { data: Scenario }) {
           onChange={(event) => setStorageMwh(Number(event.target.value))}
           className="mt-2 w-full accent-sun"
         />
+        <label className="mt-6 block font-semibold" htmlFor="scenario-consumption">
+          Jahresverbrauch (GWh)
+        </label>
+        <input
+          id="scenario-consumption"
+          type="number"
+          min={0}
+          step="any"
+          value={consumptionGwh ?? ''}
+          placeholder="z. B. 13000"
+          onChange={(event) => {
+            const raw = event.target.value;
+            setConsumptionGwh(raw === '' ? null : Number(raw));
+          }}
+          className="mt-2 w-full rounded-tile border border-line bg-surface px-3 py-2 text-text"
+        />
+        <p className="mt-1 text-sm text-muted" data-testid="consumption-source">
+          {consumptionSourceText(data, placeName)}
+        </p>
         {wind ? (
           <>
             <label className="mt-6 block font-semibold" htmlFor="scenario-wind">
@@ -147,7 +196,7 @@ function ScenarioSliders({ data }: { data: Scenario }) {
               className="mt-2 w-full accent-sun"
             />
             <p id="scenario-wind-hint" className="mt-2 text-sm text-muted">
-              In Schwabmünchen steht kein Windrad. Das Gedankenspiel sagt nichts darüber, ob und wo eines gebaut werden dürfte.
+              In {placeName} steht kein Windrad. Das Gedankenspiel sagt nichts darüber, ob und wo eines gebaut werden dürfte.
             </p>
           </>
         ) : null}
@@ -165,8 +214,8 @@ function ScenarioSliders({ data }: { data: Scenario }) {
                 ? `Anteil des Verbrauchs, der direkt oder aus dem Speicher mit eigenem Strom aus ${sourceList} gedeckt wird`
                 : 'Anteil des Verbrauchs, der direkt oder aus dem Speicher mit Sonnenstrom gedeckt wird'
             }
-            today={formatPercent(today.coveredShare)}
-            scenario={formatPercent(result.coveredShare)}
+            today={hasConsumption ? formatPercent(today.coveredShare) : '–'}
+            scenario={hasConsumption ? formatPercent(result.coveredShare) : '–'}
             testId="covered"
           />
           <Figure
@@ -176,8 +225,8 @@ function ScenarioSliders({ data }: { data: Scenario }) {
                 ? `Strom aus ${sourceList} im Jahr geteilt durch den Jahresverbrauch; der Speicher ändert daran nichts`
                 : 'Sonnenstrom im Jahr geteilt durch den Jahresverbrauch; der Speicher ändert daran nichts'
             }
-            today={formatPercent(today.balanceShare)}
-            scenario={formatPercent(result.balanceShare)}
+            today={hasConsumption ? formatPercent(today.balanceShare) : '–'}
+            scenario={hasConsumption ? formatPercent(result.balanceShare) : '–'}
             testId="balance"
           />
         </dl>
@@ -192,7 +241,11 @@ function ScenarioSliders({ data }: { data: Scenario }) {
             schwankt sie mit dem Abfluss.
           </p>
         ) : null}
-        <MonthBars result={result} />
+        {hasConsumption ? (
+          <MonthBars result={result} />
+        ) : (
+          <p className="mt-6 text-sm text-muted">Trage zuerst den Jahresverbrauch ein, um die Deckung zu sehen.</p>
+        )}
       </section>
 
       <section aria-labelledby="scenario-assumptions-heading" className="card">
@@ -201,17 +254,10 @@ function ScenarioSliders({ data }: { data: Scenario }) {
         </h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-6 text-muted">
           <li>
-            Wetter und Verbrauch von {data.year}: Einstrahlung stündlich aus dem Open-Meteo-Archiv, Verbrauch aus dem Energienutzungsplan
-            und den BDEW-Lastprofilen.
+            Wetter und Verbrauch von {data.year}: Einstrahlung stündlich aus dem Open-Meteo-Archiv, Verbrauch über die
+            BDEW-Lastprofile{consumptionProfileText(data)}.
           </li>
           <li>Zusätzliche PV-Anlagen sind so ausgerichtet wie die heutigen.</li>
-          {data.assumptions.hydro ? (
-            <li>
-              Die Wasserkraft der Stadt liefert in jeder Stunde gleich viel: ihre installierte Leistung mal{' '}
-              {formatNumber(data.assumptions.hydro.fullLoadHours)} Volllaststunden, verteilt auf das ganze Jahr. Trockene und nasse
-              Zeiten bildet das nicht ab.
-            </li>
-          ) : null}
           {wind ? (
             <li>
               Ein gedachtes Windrad hat {formatNumber(wind.turbineKw / 1000, 1)} MW Nennleistung und {formatNumber(wind.hubHeightM)} m
@@ -222,8 +268,14 @@ function ScenarioSliders({ data }: { data: Scenario }) {
               <a href="/methodik">Methodik</a>.
             </li>
           ) : null}
+          {data.assumptions.hydro ? (
+            <li>
+              Die Wasserkraft liefert als gleichmäßiges Band über das Jahr {formatNumber(data.assumptions.hydro.fullLoadHours)} Volllaststunden,
+              verteilt auf das ganze Jahr. Trockene und nasse Zeiten bildet das Gedankenspiel so nicht ab.
+            </li>
+          ) : null}
           <li>
-            Alle Speicher zählen als ein gemeinsamer Speicher der Stadt. In Wirklichkeit versorgt ein Hausspeicher nur sein eigenes Haus;
+            Alle Speicher zählen als ein gemeinsamer Speicher vor Ort. In Wirklichkeit versorgt ein Hausspeicher nur sein eigenes Haus;
             die zeitgleiche Deckung ist deshalb eine Obergrenze.
           </li>
           <li>
@@ -238,6 +290,36 @@ function ScenarioSliders({ data }: { data: Scenario }) {
       </section>
     </div>
   );
+}
+
+function consumptionSourceText(data: Scenario, placeName: string): string {
+  if (data.consumptionSource === 'missing') {
+    return `Für ${placeName} ist kein lokaler Stromverbrauch hinterlegt. Die Verbrauchsform entspricht der des Standardorts und wird auf den eingegebenen Jahresverbrauch skaliert. Trage den Jahresverbrauch ein; Deckung und Bilanz werden erst dann berechnet.`;
+  }
+  if (data.consumptionSource === 'configured') {
+    return 'Wert aus der Konfiguration; du kannst ihn für das Gedankenspiel anpassen.';
+  }
+  if (data.consumptionSource === 'local') {
+    return 'Wert aus dem Energienutzungsplan; du kannst ihn für das Gedankenspiel anpassen.';
+  }
+  const info = data.consumptionInfo;
+  const source = info?.sourceName ?? 'amtlichen Quelle';
+  const label = info?.qualityLabel ?? data.consumptionSource;
+  const year = info?.dataYear != null ? `, Datenstand ${info.dataYear}` : '';
+  return `Wert aus ${source} (${label}${year}); du kannst ihn für das Gedankenspiel anpassen.`;
+}
+
+function consumptionProfileText(data: Scenario): string {
+  if (data.consumptionSource === 'local') {
+    return ' aus dem Energienutzungsplan.';
+  }
+  if (data.consumptionSource === 'missing' || data.consumptionSource === 'configured') {
+    return ' mit dem oben eingestellten Jahresverbrauch.';
+  }
+  const info = data.consumptionInfo;
+  const source = info?.sourceName ?? 'der gewählten Quelle';
+  const label = info?.qualityLabel ?? data.consumptionSource;
+  return ` aus ${source} (${label}).`;
 }
 
 function PresetButton({ label, onClick }: { label: string; onClick: () => void }) {

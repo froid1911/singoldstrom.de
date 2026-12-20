@@ -4,6 +4,7 @@ import { Placeholder } from '../components/dashboard/Placeholder';
 import { monthLabel, yearChange, yearlySentences } from '../components/review/reviewText';
 import { useApi } from '../hooks/useApi';
 import { formatDate, formatNumber, formatPeak } from '../lib/format';
+import { usePlace } from '../place/PlaceContext';
 
 // Recharts erst nachladen, damit die Jahressumme sofort steht
 const ReviewMonthsChart = lazy(() =>
@@ -11,8 +12,10 @@ const ReviewMonthsChart = lazy(() =>
 );
 
 export function ReviewPage({ year }: { year: number | null }) {
+  const { place, placeName, defaultPlaceName, setPlace } = usePlace();
   const years = useApi<ReviewYears>('/api/review');
   const selected = year ?? (years.status === 'ok' ? (years.data.years[0] ?? null) : null);
+  const isDefaultPlace = place === null;
 
   return (
     <>
@@ -20,11 +23,17 @@ export function ReviewPage({ year }: { year: number | null }) {
         <div className="container-page">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Jahresrückblick{selected !== null ? ` ${selected}` : ''}</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Ein Jahr Sonnenstrom und Ausbau in Schwabmünchen.{' '}
-            <a className="underline hover:text-white" href="/methodik#rueckblick">
-              Schätzung aus Wetterarchivdaten
-            </a>
-            .
+            {isDefaultPlace ? (
+              <>
+                Ein Jahr Sonnenstrom und Ausbau in {placeName}.{' '}
+                <a className="underline hover:text-white" href="/methodik#rueckblick">
+                  Schätzung aus Wetterarchivdaten
+                </a>
+                .
+              </>
+            ) : (
+              'Der Jahresrückblick ist derzeit nur für den Standardort verfügbar.'
+            )}
           </p>
           {years.status === 'ok' && years.data.years.length > 0 ? (
             <nav aria-label="Jahr wählen" className="mt-4 flex flex-wrap gap-2">
@@ -43,7 +52,20 @@ export function ReviewPage({ year }: { year: number | null }) {
         </div>
       </div>
       <div className="container-page -mt-10 space-y-8">
-        {years.status === 'error' ? (
+        {!isDefaultPlace ? (
+          <div className="card">
+            <p>
+              Wechsle zurück zum Standardort, um den Jahresrückblick mit Erzeugung, Zubau, CO₂ und E-Auto-Anteil zu sehen.
+            </p>
+            <button
+              type="button"
+              onClick={() => setPlace(null)}
+              className="mt-4 inline-flex min-h-11 items-center rounded-full bg-btn px-5 font-semibold text-btn-text"
+            >
+              Zum Standardort ({defaultPlaceName}) wechseln
+            </button>
+          </div>
+        ) : years.status === 'error' ? (
           <p role="alert" className="card">
             Der Jahresrückblick konnte nicht geladen werden.
           </p>
@@ -56,17 +78,19 @@ export function ReviewPage({ year }: { year: number | null }) {
         ) : (
           <div className="card">
             <p>Für {selected} liegt noch kein Rückblick vor.</p>
-            <p className="mt-2">
-              Verfügbar:{' '}
-              {years.data.years.map((item, index) => (
-                <span key={item}>
-                  {index > 0 ? ', ' : ''}
-                  <a className="underline" href={`/rueckblick/${item}`}>
-                    {item}
-                  </a>
-                </span>
-              ))}
-            </p>
+            {years.data.years.length > 0 ? (
+              <p className="mt-2">
+                Verfügbar:{' '}
+                {years.data.years.map((item, index) => (
+                  <span key={item}>
+                    {index > 0 ? ', ' : ''}
+                    <a className="underline" href={`/rueckblick/${item}`}>
+                      {item}
+                    </a>
+                  </span>
+                ))}
+              </p>
+            ) : null}
           </div>
         )}
       </div>

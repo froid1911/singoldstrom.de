@@ -19,10 +19,11 @@ import { RecordsPage } from './pages/RecordsPage';
 import { ReviewPage } from './pages/ReviewPage';
 import { ScenarioPage } from './pages/ScenarioPage';
 import { StatusPage } from './pages/StatusPage';
+import { PlaceProvider } from './place/PlaceContext';
 import { WidgetPage } from './pages/WidgetPage';
 
 const ROUTES: Record<string, { title: string; render: () => ReactElement }> = {
-  '/': { title: 'Singoldstrom – Sonnenstrom in Schwabmünchen', render: () => <HomePage /> },
+  '/': { title: 'Singoldstrom – Sonnenstrom vor Ort', render: () => <HomePage /> },
   '/ladesaeulen': { title: 'Ladesäulen – Singoldstrom', render: () => <ChargingPage /> },
   '/karte': { title: 'Anlagenkarte – Singoldstrom', render: () => <PlantMapPage /> },
   '/meine-anlage': { title: 'Meine Anlage fehlt? – Singoldstrom', render: () => <MyUnitPage /> },
@@ -64,6 +65,8 @@ export function App({ path }: { path: string }) {
     : ROUTES[normalized];
   if (route) {
     document.title = route.title;
+  } else {
+    document.title = 'Seite nicht gefunden – Singoldstrom';
   }
 
   if (isBarePath(normalized)) {
@@ -71,8 +74,10 @@ export function App({ path }: { path: string }) {
   }
 
   return (
-    <PageShell path={normalized} dataStatus={<DataStatus />}>
-      {route ? route.render() : <NotFoundPage />}
-    </PageShell>
+    <PlaceProvider>
+      <PageShell path={normalized} dataStatus={<DataStatus />}>
+        {route ? route.render() : <NotFoundPage />}
+      </PageShell>
+    </PlaceProvider>
   );
 }

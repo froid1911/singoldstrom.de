@@ -22,13 +22,30 @@ export function PrivacyPage() {
       <h2>Lokaler Speicher im Browser</h2>
       <p>
         Wenn Sie zwischen hellem und dunklem Modus umschalten, speichert Ihr Browser diese Wahl im lokalen Speicher
-        (localStorage) unter dem Schlüssel <code>singoldstrom-theme</code>. Der Wert verlässt Ihr Gerät nicht und dient nur
-        der Darstellung. Sie können ihn jederzeit über die Browsereinstellungen löschen.
+        (localStorage) unter dem Schlüssel <code>singoldstrom-theme</code>. Wählen Sie einen Ort über seine Postleitzahl, wird
+        dieser ebenfalls lokal gespeichert (<code>singoldstrom.place</code>), damit die Seite beim nächsten Besuch denselben Ort
+        zeigt. Die zuletzt besuchten Orte speichern wir zusätzlich unter <code>singoldstrom.recentPlaces</code>, damit Sie
+        schnell zurückwechseln können. Die Werte verlassen Ihr Gerät nicht und dienen nur der Darstellung. Sie können sie
+        jederzeit über die Browsereinstellungen löschen.
       </p>
       <p>
         Damit sich die Seite als App installieren lässt und offline lesbar bleibt, legt ein Service Worker die Seiten, die
         Programmdateien und die zuletzt abgerufenen Energiedaten im Cache Ihres Browsers ab. Darin stehen keine Angaben über
         Sie, und nichts davon wird an uns oder Dritte übertragen. Sie können den Cache über die Browsereinstellungen löschen.
+      </p>
+      <h2>Ortssuche und Standort</h2>
+      <p>
+        Für die Zuordnung von Postleitzahlen, Orten, Bezirken und Bundesländern nutzen wir das öffentliche PLZ-Verzeichnis
+        von GeoNames (CC BY 4.0) und gebündelte Grenzdaten von Berlin Open Data (CC BY 3.0 DE), die auf unserem Server
+        liegen. Nur für Postleitzahlen, die dort fehlen, fragen wir einmalig den Geocoding-Dienst Nominatim der
+        OpenStreetMap Foundation ab (nur die Postleitzahl, ohne Angaben zu Ihrer Person). Ort, Gebiet, Koordinaten und
+        Postleitzahl speichern wir auf unserem Server, damit derselbe Ort nicht erneut abgefragt werden muss. Ihre
+        IP-Adresse wird dabei nicht an Dritte übertragen.
+      </p>
+      <p>
+        Wenn Sie „Meinen Standort verwenden“ anklicken, fragt Ihr Browser nach der Standortfreigabe und übermittelt die
+        Koordinaten an unseren Server, der daraus die nächstgelegene Postleitzahl bestimmt. Die Koordinaten werden nicht
+        gespeichert, und es werden dabei keine Drittanbieter-Dienste aufgerufen.
       </p>
       <h2>Karte</h2>
       <p>

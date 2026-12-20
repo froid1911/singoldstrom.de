@@ -59,4 +59,9 @@ describe('Header', () => {
     expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toHaveClass('hidden', 'lg:block');
     expect(screen.getByRole('button', { name: 'Menü öffnen' })).toHaveClass('lg:hidden');
   });
+
+  it('shows the place switcher with the default place', () => {
+    render(<Header path="/" />);
+    expect(screen.getByRole('button', { name: 'Ort ändern: Schwabmünchen' })).toBeInTheDocument();
+  });
 });

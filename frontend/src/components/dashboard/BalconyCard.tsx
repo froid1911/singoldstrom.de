@@ -22,7 +22,7 @@ export function BalconyCard({ data }: { data: Balcony }) {
         {data.kwp === null ? null : `${formatPeak(data.kwp)} · `}
         <span>+{formatNumber(data.addedThisYear)} in diesem Jahr</span>
       </p>
-      <p className="mt-2 text-sm">Das sind {formatPercent(data.shareOfUnits)} aller Solaranlagen in der Stadt, gezählt nach Anzahl.</p>
+      <p className="mt-2 text-sm">Das sind {formatPercent(data.shareOfUnits)} aller Solaranlagen vor Ort, gezählt nach Anzahl.</p>
       {first !== undefined ? (
         <div role="img" aria-label={`Neue Balkonkraftwerke je Jahr seit ${first}`} className="mt-4 h-40 w-full">
           <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 160 }}>

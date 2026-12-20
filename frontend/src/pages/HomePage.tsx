@@ -1,11 +1,12 @@
-import { lazy, Suspense } from 'react';
-import type { Balcony, Comparison, HeatPump, Hydro, BestTimes, Buildout, Generation, GridForecast, Market, Meta, Municipal, Records, Segments, SolarShare, Summary } from '../api/types';
+import { lazy, Suspense, useEffect } from 'react';
+import type { Balcony, Comparison, HeatPump, Hydro, Wind, BestTimes, Buildout, Generation, GridForecast, Market, Meta, Municipal, Records, Segments, SolarShare, Summary } from '../api/types';
 import { ComparisonCard } from '../components/dashboard/ComparisonCard';
 import { CityMixCard } from '../components/dashboard/CityMixCard';
 import { BestTimesCard } from '../components/dashboard/BestTimesCard';
 import { GreenHint } from '../components/dashboard/GreenHint';
 import { HeatPumpCard } from '../components/dashboard/HeatPumpCard';
 import { HydroCard } from '../components/dashboard/HydroCard';
+import { WindCard } from '../components/dashboard/WindCard';
 import { KpiRow, summaryKpis } from '../components/dashboard/KpiRow';
 import { LiveTile } from '../components/dashboard/LiveTile';
 import { RecordHint } from '../components/dashboard/RecordHint';
@@ -13,8 +14,8 @@ import { ReviewTeaser } from '../components/dashboard/ReviewTeaser';
 import { MunicipalSection } from '../components/dashboard/MunicipalSection';
 import { Placeholder } from '../components/dashboard/Placeholder';
 import { SegmentTable } from '../components/dashboard/SegmentTable';
-import { StaleBanner } from '../components/dashboard/StaleBanner';
 import { useApi } from '../hooks/useApi';
+import { usePlace } from '../place/PlaceContext';
 
 // Recharts ist groß: Charts erst nachladen, damit Live-Zahl und KPIs sofort stehen
 const DayChart = lazy(() => import('../components/dashboard/DayChart').then((module) => ({ default: module.DayChart })));
@@ -26,6 +27,10 @@ const MarketCard = lazy(() => import('../components/dashboard/MarketCard').then(
 export const POLL_MS = 5 * 60 * 1000;
 
 export function HomePage() {
+  const { placeName } = usePlace();
+  useEffect(() => {
+    document.title = `Singoldstrom – Sonnenstrom in ${placeName}`;
+  }, [placeName]);
   const summary = useApi<Summary>('/api/summary', POLL_MS);
   const solarShare = useApi<SolarShare>('/api/solar-share', POLL_MS);
   const generation = useApi<Generation>('/api/generation', POLL_MS);
@@ -41,11 +46,22 @@ export function HomePage() {
   const heatPump = useApi<HeatPump>('/api/heat-pump', POLL_MS);
   const hydro = useApi<Hydro>('/api/hydro');
   const comparison = useApi<Comparison>('/api/comparison');
+  const wind = useApi<Wind>('/api/wind', POLL_MS);
 
   return (
     <>
       <div className="bg-hero pb-20 pt-6">
-        {summary.status === 'ok' && summary.data.dataStatus.stale ? <StaleBanner problems={summary.data.dataStatus.problems} /> : null}
+        {summary.status === 'ok' && summary.data.pv.unitCount === 0 ? (
+          <div className="container-page mb-6">
+            <div role="status" className="flex gap-3 rounded-tile border border-hero-line bg-hero-card px-4 py-3 text-sm text-white">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5M12 8v.5" strokeLinecap="round" />
+              </svg>
+              <p>Für {placeName} liegen noch keine Anlagendaten vor.</p>
+            </div>
+          </div>
+        ) : null}
         <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center">
           <LiveTile
             live={summary.status === 'ok' ? summary.data.live : null}
@@ -72,6 +88,11 @@ export function HomePage() {
       {hydro.status === 'ok' && hydro.data.units > 0 ? (
         <div className="container-page mt-8">
           <HydroCard data={hydro.data} />
+        </div>
+      ) : null}
+      {wind.status === 'ok' && wind.data.units > 0 ? (
+        <div className="container-page mt-8">
+          <WindCard data={wind.data} />
         </div>
       ) : null}
 

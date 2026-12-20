@@ -1,9 +1,23 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { mockApi, plants } from '../test/fixtures';
+
+const mapMock = vi.hoisted(() => ({
+  zoom: 18,
+  fitBounds: vi.fn(),
+  setView: vi.fn(),
+  on: vi.fn(),
+  off: vi.fn(),
+  getZoom(): number {
+    return this.zoom;
+  },
+  getMaxZoom(): number {
+    return 18;
+  },
+}));
 
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children, bounds }: { children: ReactNode; bounds?: unknown }) => (
@@ -12,17 +26,36 @@ vi.mock('react-leaflet', () => ({
     </div>
   ),
   TileLayer: ({ url }: { url: string }) => <div data-testid="tiles" data-url={url} />,
-  CircleMarker: ({ children, radius, pathOptions }: { children: ReactNode; radius: number; pathOptions: { fillColor: string } }) => (
-    <div data-testid="marker" data-radius={radius} data-color={pathOptions.fillColor}>
+  CircleMarker: ({
+    children,
+    radius,
+    pathOptions,
+    eventHandlers,
+  }: {
+    children: ReactNode;
+    radius: number;
+    pathOptions: { fillColor: string };
+    eventHandlers?: { click: () => void };
+  }) => (
+    <button type="button" data-testid="marker" data-radius={radius} data-color={pathOptions.fillColor} onClick={eventHandlers?.click}>
       {children}
-    </div>
+    </button>
   ),
   Popup: ({ children }: { children: ReactNode }) => <div data-testid="popup">{children}</div>,
+  Tooltip: ({ children }: { children: ReactNode }) => <span data-testid="cluster-tooltip">{children}</span>,
+  useMap: () => mapMock,
 }));
 
 const list = (): HTMLElement => screen.getByRole('list', { name: 'Einzeln gezeigte Anlagen' });
 
 describe('PlantMapPage', () => {
+  beforeEach(() => {
+    mapMock.zoom = 18;
+    mapMock.fitBounds.mockClear();
+    mapMock.setView.mockClear();
+    mapMock.on.mockClear();
+    mapMock.off.mockClear();
+  });
   it('shows all layers, the plants and the charging stations on the own tiles', async () => {
     mockApi();
     render(<App path="/karte" />);
@@ -34,7 +67,7 @@ describe('PlantMapPage', () => {
     expect(screen.getAllByTestId('marker')).toHaveLength(9);
     const layers = screen.getByRole('group', { name: 'Ebenen' });
     for (const label of [
-      'PV-Dach (Gewerbe und Stadt)',
+      'PV-Dach (Gewerbe und Kommune)',
       'PV-Freifläche',
       'Wasserkraft',
       'Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas)',
@@ -83,7 +116,7 @@ describe('PlantMapPage', () => {
     expect(items[0]).toHaveTextContent('Betreiber: privat');
     expect(items[0]).toHaveTextContent('In Betrieb seit Mai 2022');
     expect(items[1]).toHaveTextContent('Stadt Schwabmünchen');
-    expect(items[1]).toHaveTextContent('Anlage der Stadt');
+    expect(items[1]).toHaveTextContent('Anlage der Kommune');
     const storage = items[3] as HTMLElement;
     expect(storage).toHaveTextContent('Batteriespeicher');
     expect(storage).toHaveTextContent('500 kWh nutzbar');
@@ -121,18 +154,34 @@ describe('PlantMapPage', () => {
     mockApi();
     render(<App path="/karte" />);
 
-    expect(await screen.findByText(/Zusammengefasst für das ganze Stadtgebiet/)).toHaveTextContent(
+    expect(await screen.findByText(/Zusammengefasst für Schwabmünchen/)).toHaveTextContent(
       '1.980 weitere Solaranlagen mit 18,2 MWp, 902 Batteriespeicher mit 9,8 MWh, 3 Wasserkraftanlagen mit 62 kW und 18 weitere Anlagen mit Kraft-Wärme-Kopplung mit 4.330 kW',
     );
-    expect(screen.getByText('Kleinere und private Anlagen werden aus Datenschutzgründen nur zusammengefasst für das ganze Stadtgebiet gezeigt.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Private Dachanlagen natürlicher Personen und kleinere Anlagen zeigen wir aus Datenschutzgründen nicht einzeln, sondern nur zusammengefasst für Schwabmünchen; bei Städten und Bezirken erscheinen höchstens die 250 größten sichtbaren Einzelanlagen.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Marktstammdatenregister, Bundesnetzagentur/)).toBeInTheDocument();
+  });
+
+  it('clusters plants and charging stations at low zoom and zooms into the cluster', async () => {
+    mapMock.zoom = 8;
+    mockApi();
+    render(<App path="/karte" />);
+
+    await screen.findByTestId('tiles');
+    expect(screen.getAllByTestId('marker')).toHaveLength(1);
+    expect(screen.getByTestId('cluster-tooltip')).toHaveTextContent('9');
+    await userEvent.click(screen.getByTestId('marker'));
+    expect(mapMock.fitBounds).toHaveBeenCalledTimes(1);
   });
 
   it('counts few other generation units without their capacity', async () => {
     mockApi({ '/api/plants': { ...plants, aggregate: { ...plants.aggregate, generation: { units: 2, kw: null } } } });
     render(<App path="/karte" />);
 
-    const text = await screen.findByText(/Zusammengefasst für das ganze Stadtgebiet/);
+    const text = await screen.findByText(/Zusammengefasst für Schwabmünchen/);
     expect(text).toHaveTextContent('und 2 weitere Anlagen mit Kraft-Wärme-Kopplung.');
     expect(text).not.toHaveTextContent('Biomasseanlagen mit');
   });
@@ -141,7 +190,7 @@ describe('PlantMapPage', () => {
     mockApi({ '/api/plants': { ...plants, aggregate: { ...plants.aggregate, generation: { units: 0, kw: null } } } });
     render(<App path="/karte" />);
 
-    expect(await screen.findByText(/Zusammengefasst für das ganze Stadtgebiet/)).toHaveTextContent('und 3 Wasserkraftanlagen mit 62 kW.');
+    expect(await screen.findByText(/Zusammengefasst für Schwabmünchen/)).toHaveTextContent('und 3 Wasserkraftanlagen mit 62 kW.');
   });
 
   it('shows an error when the plants cannot be loaded', async () => {

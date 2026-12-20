@@ -1,5 +1,6 @@
 import type { BestTimeDay, BestTimeHour, BestTimes, TrafficLightQuarter, TrafficLightValue } from '../../api/types';
 import { clockTime, formatNumber } from '../../lib/format';
+import { usePlace } from '../../place/PlaceContext';
 import { CalendarSubscribe } from './CalendarSubscribe';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -38,8 +39,8 @@ const percent = (value: number | null): string => (value === null ? '–' : `${f
 const centsPerKwh = (eurMwh: number | null): string => (eurMwh === null ? '–' : `${formatNumber(eurMwh / 10, 1)} ct/kWh`);
 const kw = (value: number): string => `${formatNumber(value)} kW`;
 
-function tooltip(hour: BestTimeHour): string {
-  return `${clockTime(hour.start)} Uhr: Erneuerbare ${percent(hour.renewableShare)}, Börsenpreis ${centsPerKwh(hour.priceEurMwh)} (ohne Steuern und Netzentgelte), Solar Schwabmünchen ${kw(hour.pvKw)}`;
+function tooltip(hour: BestTimeHour, placeName: string): string {
+  return `${clockTime(hour.start)} Uhr: Erneuerbare ${percent(hour.renewableShare)}, Börsenpreis ${centsPerKwh(hour.priceEurMwh)} (ohne Steuern und Netzentgelte), Solar ${placeName} ${kw(hour.pvKw)}`;
 }
 
 /** Vergleich über Zeitpunkte: Am Ende der Sommerzeit gibt es 02:00 zweimal */
@@ -99,7 +100,7 @@ function TrafficLightStrip({ day, now }: { day: BestTimeDay; now: Date }) {
   );
 }
 
-function HourStrip({ day, label, now }: { day: BestTimeDay; label: string; now: Date }) {
+function HourStrip({ day, label, now, placeName }: { day: BestTimeDay; label: string; now: Date; placeName: string }) {
   return (
     <div className="mt-4">
       <div role="img" aria-label={label} className="flex h-10 gap-0.5">
@@ -110,7 +111,7 @@ function HourStrip({ day, label, now }: { day: BestTimeDay; label: string; now: 
           return (
             <div
               key={hour.start}
-              title={tooltip(hour)}
+              title={tooltip(hour, placeName)}
               data-level={level}
               data-window={inWindow ? 'true' : undefined}
               className={`flex-1 rounded-sm ${LEVEL_CLASS[level] ?? 'score-none'} ${past ? 'opacity-40' : ''}`}
@@ -136,7 +137,7 @@ function HourStrip({ day, label, now }: { day: BestTimeDay; label: string; now: 
   );
 }
 
-function HourTable({ day, caption }: { day: BestTimeDay; caption: string }) {
+function HourTable({ day, caption, placeName }: { day: BestTimeDay; caption: string; placeName: string }) {
   const withLight = day.trafficLight.length > 0;
   return (
     <div className="mt-2 overflow-x-auto">
@@ -147,7 +148,7 @@ function HourTable({ day, caption }: { day: BestTimeDay; caption: string }) {
             <th scope="col" className="py-1 pr-2 font-semibold">Uhrzeit</th>
             <th scope="col" className="py-1 pr-2 text-right font-semibold">Erneuerbare</th>
             <th scope="col" className="py-1 pr-2 text-right font-semibold">Börsenpreis</th>
-            <th scope="col" className="py-1 text-right font-semibold">Solar Schwabmünchen</th>
+            <th scope="col" className="py-1 text-right font-semibold">Solar {placeName}</th>
             {withLight ? <th scope="col" className="py-1 pl-2 text-right font-semibold">Ampel</th> : null}
           </tr>
         </thead>
@@ -167,7 +168,19 @@ function HourTable({ day, caption }: { day: BestTimeDay; caption: string }) {
   );
 }
 
-function DayColumn({ title, day, now, isToday }: { title: string; day: BestTimeDay; now: Date; isToday: boolean }) {
+function DayColumn({
+  title,
+  day,
+  now,
+  isToday,
+  placeName,
+}: {
+  title: string;
+  day: BestTimeDay;
+  now: Date;
+  isToday: boolean;
+  placeName: string;
+}) {
   const lower = title.toLowerCase();
   const headline = day.pending
     ? 'Empfehlung ab etwa 13 Uhr'
@@ -194,10 +207,10 @@ function DayColumn({ title, day, now, isToday }: { title: string; day: BestTimeD
       <div>
         {day.hours.length > 0 ? (
           <>
-            <HourStrip day={day} label={stripLabel} now={now} />
+            <HourStrip day={day} label={stripLabel} now={now} placeName={placeName} />
             <details className="mt-3 text-sm">
               <summary className="inline-flex min-h-11 cursor-pointer items-center">Stundenwerte anzeigen</summary>
-              <HourTable day={day} caption={`Stundenwerte ${lower}`} />
+              <HourTable day={day} caption={`Stundenwerte ${lower}`} placeName={placeName} />
             </details>
           </>
         ) : null}
@@ -211,6 +224,7 @@ function DayColumn({ title, day, now, isToday }: { title: string; day: BestTimeD
  * Die aufklappbare Tabelle ist die Text-Alternative zum Band (statt einer zusätzlichen versteckten ChartTable).
  */
 export function BestTimesCard({ bestTimes, now = new Date() }: { bestTimes: BestTimes; now?: Date }) {
+  const { placeName } = usePlace();
   const [today, tomorrow] = bestTimes.days;
 
   return (
@@ -219,12 +233,19 @@ export function BestTimesCard({ bestTimes, now = new Date() }: { bestTimes: Best
         Beste Zeit für Strom
       </h2>
       <p className="mt-1 text-sm text-muted">
-        Wann das Stromnetz besonders grün und der Börsenstrom günstig ist, ergänzt um die Solarprognose für Schwabmünchen.
+        Wann das Stromnetz besonders grün und der Börsenstrom günstig ist, ergänzt um die Solarprognose für {placeName}.
       </p>
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 min-[900px]:grid-cols-2">
-        {today ? <DayColumn title="Heute" day={today} now={now} isToday /> : null}
-        {tomorrow ? <DayColumn title="Morgen" day={tomorrow} now={now} isToday={false} /> : null}
-      </div>
+      {bestTimes.updatedAt === null ? (
+        <p role="status" className="mt-6 rounded-tile bg-track px-4 py-3 text-sm text-muted">
+          Die Netz- und Preisdaten für {placeName} werden beim nächsten Datenabruf ergänzt. Die Empfehlung erscheint dann
+          automatisch.
+        </p>
+      ) : (
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 min-[900px]:grid-cols-2">
+          {today ? <DayColumn title="Heute" day={today} now={now} isToday placeName={placeName} /> : null}
+          {tomorrow ? <DayColumn title="Morgen" day={tomorrow} now={now} isToday={false} placeName={placeName} /> : null}
+        </div>
+      )}
       <CalendarSubscribe origin={window.location.origin} />
     </section>
   );

@@ -1,11 +1,19 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
-import { mockApi, status } from '../test/fixtures';
+import { meta, mockApi, status } from '../test/fixtures';
 
 describe('StatusPage', () => {
   it('lists every source with a text level, not only a colour', async () => {
-    mockApi();
+    mockApi({
+      '/api/meta': {
+        ...meta,
+        assumptions: {
+          ...meta.assumptions,
+          consumption: { ...meta.assumptions.consumption!, fetchedAt: '2026-12-20T10:00:00+00:00', cacheStale: false },
+        },
+      },
+    });
     render(<App path="/status" />);
     expect(document.title).toBe('Status – Singoldstrom');
     const list = await screen.findByRole('list', { name: 'Datenquellen' });

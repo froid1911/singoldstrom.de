@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App, normalizePath } from './App';
+import { mockApi } from './test/fixtures';
 
 describe('App', () => {
   it('normalizes trailing slashes', () => {
@@ -21,11 +22,12 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
   });
 
-  it('renders header, footer and the private-project notice', () => {
+  it('renders header, footer and the private-project notice', async () => {
+    mockApi();
     render(<App path="/impressum" />);
     expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument();
     expect(screen.getByText(/Ein privates Projekt aus Schwabmünchen – kein offizielles/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Marktstammdatenregister' })).toBeInTheDocument();
+    expect(await screen.findByText(/Marktstammdatenregister/)).toBeInTheDocument();
     expect(document.title).toBe('Impressum – Singoldstrom');
     expect(screen.getByRole('link', { name: 'thorsten@singoldstrom.de' })).toHaveAttribute('href', 'mailto:thorsten@singoldstrom.de');
   });

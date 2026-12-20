@@ -32,10 +32,11 @@ describe('LiveTile', () => {
   it('shows the current self-sufficiency and the day tile', () => {
     render(<LiveTile live={summary.live} consumption={summary.consumption} />);
 
-    expect(screen.getByTestId('self-sufficiency')).toHaveTextContent('Das deckt gerade rund 82 % des Strombedarfs der Stadt (geschätzt)');
+    expect(screen.getByTestId('self-sufficiency')).toHaveTextContent('Das deckt gerade rund 82 % des Strombedarfs vor Ort (geschätzt)');
     expect(screen.queryByRole('link', { name: /Gedankenspiel/ })).toBeNull();
     expect(screen.getByText('Eigenversorgung heute')).toBeInTheDocument();
     expect(screen.getByText('41 %')).toBeInTheDocument();
+    expect(screen.getByText(/Verbrauch: Lokale Angabe/)).toBeInTheDocument();
   });
 
   it('shows the day share at night and more than 100 % at noon', () => {
@@ -53,6 +54,7 @@ describe('LiveTile', () => {
 
     expect(screen.queryByTestId('self-sufficiency')).not.toBeInTheDocument();
     expect(screen.getByText('Eigenversorgung heute').nextElementSibling).toHaveTextContent('–');
+    expect(screen.getByText('geschätzt')).toBeInTheDocument();
   });
 
   it('shows the avoided CO2 only with a factor', () => {

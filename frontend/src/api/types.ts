@@ -1,153 +1,139 @@
+// Generated API types live in ./generated.ts (source: src/Api/Contract/ApiContract.php).
+// Their types are re-exported below; types that the fork extends with upstream fields are combined further down.
+import type * as Generated from './generated';
+
+export type {
+  AreaDetails,
+  AreaInfo,
+  AreaLevel,
+  AreaSuggestion,
+  Balcony,
+  BestTimeDay,
+  BestTimeHour,
+  BestTimes,
+  Buildout,
+  BuildoutYear,
+  ChargingStationFeature,
+  ChargingStations,
+  ChargingSummary,
+  ChargingType,
+  Co2Meta,
+  Consumption,
+  ConsumptionAssumptions,
+  ConsumptionQuality,
+  Equivalent,
+  ErrorResponse,
+  EvShare,
+  EvSharePoint,
+  EvShareSeries,
+  Generation,
+  GenerationPoint,
+  HeatPump,
+  HeatPumpDay,
+  ImportStatus,
+  InternalConsumptionResponse,
+  InternalDailyResponse,
+  InternalMigrationResponse,
+  InternalPlace,
+  InternalPlacesResponse,
+  InternalRunResponse,
+  LatestChanges,
+  LiveData,
+  MapCenter,
+  Market,
+  MarketDay,
+  MarketMonth,
+  MunicipalUnit,
+  PlaceDetails,
+  PlaceInfo,
+  PlaceLevel,
+  PlaceNearbyResponse,
+  PlaceRefreshResponse,
+  PlaceSearchResponse,
+  PlaceSuggestion,
+  PlacesResponse,
+  PlzSuggestion,
+  QuickPick,
+  QuickPicksResponse,
+  RecordDay,
+  Records,
+  ResolvedPlace,
+  Review,
+  ReviewMonth,
+  ReviewSharePoint,
+  ReviewYears,
+  ScenarioConsumptionInfo,
+  ScenarioConsumptionSource,
+  SegmentRow,
+  Segments,
+  SourceEntry,
+  StatusLevel,
+  Summary,
+  TrafficLightQuarter,
+  TrafficLightValue,
+  Wind,
+  WindAssumptions,
+  WindPoint,
+} from './generated';
+
 // Handgepflegte Typen der JSON-API (siehe src/Api/*Provider.php)
 
-export interface LiveData {
-  currentKw: number;
-  timestamp: string | null;
-  todayKwhSoFar: number;
-  todayKwhForecast: number;
-  yesterdayKwh: number;
-  peakKwToday: number;
-  greenCharging: boolean;
-}
-
-export interface Consumption {
-  nowKw: number | null;
-  shareNow: number | null;
-  shareToday: number | null;
-}
-
-/**
- * GET /api/solar-share: Anteil des Verbrauchs, den die Sonne deckt, für Stadt und Deutschland in derselben Viertelstunde.
- * Anteile 0–1, über 1 möglich. Ohne aktuelle Daten sind timestamp, city und germany null.
- */
-export interface SolarShare {
-  timestamp: string | null;
-  city: { share: number } | null;
-  germany: { share: number } | null;
-  source: string;
-}
-
-export interface ConsumptionAssumptions {
-  householdsMwh: number;
-  commercialMwh: number;
-  municipalMwh: number;
-  annualMwh: number;
-  commercialBandShare: number;
-  dataYear: number;
-  reportRenewableShare: number;
-}
-
-export interface Summary {
-  pv: { installedKwp: number; unitCount: number; addedKwpThisYear: number; addedUnitsThisYear: number };
-  storage: { capacityKwh: number; unitCount: number; addedKwhThisYear: number; addedUnitsThisYear: number };
-  charging: {
-    stationCount: number;
-    chargePointCount: number;
-    fastChargePointCount: number;
-    totalPowerKw: number;
-    addedChargePointsThisYear: number;
-  };
-  live: LiveData;
-  consumption: Consumption;
-  dataStatus: { stale: boolean; problems: string[] };
-  year: number;
-}
-
-export interface GenerationPoint {
-  time: string;
+/** Kraft-Wärme-Kopplung der Stadt: installierte Leistung und Energieträger, keine Ertragsschätzung */
+export interface MunicipalGenerationUnit {
+  name: string | null;
   kw: number;
-  forecast: boolean;
+  commissionedYear: number | null;
+  /** Energieträger laut MaStR, z. B. „Erdgas“ oder „Klärgas“ */
+  fuel: string;
+  renewable: boolean;
 }
 
-export interface Generation {
-  date: string;
-  now: string;
-  points: GenerationPoint[];
-  previous: { time: string; kw: number }[];
-  totals: { kwh: number; kwhSoFar: number; previousKwh: number; peakKw: number; peakTime: string | null };
-}
+export type Municipal = Generated.Municipal & {
+  generationUnits: MunicipalGenerationUnit[];
+};
 
-/**
- * GET /api/grid/forecast: Prognose für Solarerzeugung und Last in Deutschland (MW) für heute. Die Reihen können auf
- * verschiedenen Zeitrastern liegen; ohne aktuellen Abruf ist points leer.
- */
-export interface GridForecast {
-  date: string;
-  fetchedAt: string | null;
-  points: { time: string; solarMw: number | null; loadMw: number | null }[];
-  source: string;
-}
+/** Arten auf der Anlagenkarte (Werte wie in der API) */
+export type PlantKind = Generated.PlantKind | 'biomass' | 'thermal' | 'wind';
 
-export interface BuildoutYear {
-  year: number;
-  addedKwp: number;
-  cumulativeKwp: number;
-  addedUnits: number;
-  cumulativeUnits: number;
-  addedStorageKwh: number;
-  cumulativeStorageKwh: number;
-  addedChargingKw: number;
-  cumulativeChargingKw: number;
-  addedChargePoints: number;
-  cumulativeChargePoints: number;
-}
+export type PlantFeature = Omit<Generated.PlantFeature, 'properties'> & {
+  properties: Omit<Generated.PlantFeature['properties'], 'kind' | 'unitUrl'> & {
+    kind: PlantKind;
+    /** Energieträger einer Anlage mit Kraft-Wärme-Kopplung („Erdgas“, „Klärgas“), sonst null */
+    fuel: string | null;
+    /** nach dem Energieträger aus dem MaStR; null bei Speichern */
+    renewable: boolean | null;
+    /** Link auf die Anlage im Marktstammdatenregister; fehlt bei zusammengefassten oder alten Daten */
+    unitUrl?: string | null;
+  };
+};
 
-export interface LatestChanges {
-  /** Datum des letzten erfolgreichen MaStR-Imports (YYYY-MM-DD) */
-  importedAt: string;
-  /** Datum des Imports davor, mit dem verglichen wurde (YYYY-MM-DD) */
-  comparedTo: string;
-  /** Gruppen mit weniger Anlagen haben keine Leistung (null) */
-  minGroup: number;
-  pv: { added: number; addedKwp: number | null; removed: number; removedKwp: number | null };
-  /** Nur die Anzahl: aus PV minus Balkon ließe sich sonst die Leistung weniger Einzelanlagen errechnen */
-  balcony: { added: number };
-  storage: { added: number; addedKwh: number | null; removed: number; removedKwh: number | null };
-}
+export type Plants = Omit<Generated.Plants, 'aggregate'> & {
+  aggregate: Generated.Plants['aggregate'] & {
+    /** Kraft-Wärme-Kopplung und Wind; Leistung null, wenn es zu wenige Anlagen sind */
+    generation: { units: number; kw: number | null };
+  };
+};
 
-export interface Buildout {
-  years: BuildoutYear[];
-  latestChanges: LatestChanges | null;
-}
+export type SourceState = Generated.SourceState & {
+  note?: string | null;
+};
 
-export interface SegmentRow {
-  key: string;
-  kwp: number;
-  units: number;
-  share: number;
-}
+export type StatusResponse = Omit<Generated.StatusResponse, 'sources'> & {
+  sources: SourceState[];
+};
 
-export interface Segments {
-  totalKwp: number;
-  usage: SegmentRow[];
-  location: SegmentRow[];
-}
+export type Scenario = Omit<Generated.Scenario, 'assumptions' | 'current'> & {
+  /** Ertrag eines gedachten Windrads je kW Nennleistung und Stunde (kWh); null, wenn das Wetterjahr keinen Wind enthält */
+  windPerKw: number[] | null;
+  current: Generated.Scenario['current'] & { hydroKw: number };
+  assumptions: Generated.Scenario['assumptions'] & {
+    /** null, wenn das Wetterjahr keinen Wind enthält */
+    wind: { turbineKw: number; hubHeightM: number; maxTurbines: number; lossFactor: number } | null;
+    hydro: (HydroAssumptions & { constant: true }) | null;
+  };
+};
 
-export interface ImportStatus {
-  lastSuccessAt: string | null;
-  lastRunAt: string | null;
-  lastStatus: 'running' | 'success' | 'failed' | null;
-}
-
-export interface Equivalent {
-  key: string;
-  kwh: number;
-  source: string;
-}
-
-export interface Co2Meta {
-  gramsPerKwh: number;
-  year: number;
-  source: string;
-  url: string | null;
-}
-
-export interface Meta {
-  /** null, solange kein CO₂-Faktor konfiguriert ist */
-  co2: Co2Meta | null;
-  sources: { key: string; name: string; publisher: string; url: string; license: string }[];
-  equivalents: Equivalent[];
-  imports: { mastr: ImportStatus; charging: ImportStatus; irradiance: ImportStatus; evShare: ImportStatus };
+export type Meta = Omit<Generated.Meta, 'assumptions'> & {
   assumptions: {
     performanceRatio: number;
     fallbackAzimuth: number;
@@ -158,8 +144,8 @@ export interface Meta {
     fallbackShare: number;
     /** Energieträger, die als erneuerbar bzw. fossil zählen; alles andere gilt als unbekannt und nicht erneuerbar */
     energyCarriers: { renewable: string[]; fossil: string[] };
-    location: { latitude: number; longitude: number };
-    consumption: ConsumptionAssumptions;
+    location: Generated.MapCenter;
+    consumption: Generated.ConsumptionAssumptions | null;
     hydro: HydroAssumptions;
     bestTimes: { weightRenewable: number; weightPrice: number; weightPv: number; windowHours: number };
     market: { minPricedShare: number };
@@ -184,306 +170,7 @@ export interface Meta {
       };
     };
   };
-}
-
-export interface MunicipalUnit {
-  /** null: Name im Register fehlt oder sagt nichts, Anzeige als „Anlage n“ */
-  name: string | null;
-  kwp: number;
-  commissionedYear: number | null;
-  estimatedAnnualKwh: number;
-}
-
-/** Kraft-Wärme-Kopplung der Stadt: installierte Leistung und Energieträger, keine Ertragsschätzung */
-export interface MunicipalGenerationUnit {
-  name: string | null;
-  kw: number;
-  commissionedYear: number | null;
-  /** Energieträger laut MaStR, z. B. „Erdgas“ oder „Klärgas“ */
-  fuel: string;
-  renewable: boolean;
-}
-
-export interface Municipal {
-  units: MunicipalUnit[];
-  generationUnits: MunicipalGenerationUnit[];
-  totals: { count: number; kwp: number; estimatedAnnualKwh: number };
-  specificYieldKwhPerKwp: number;
-  /** „config“ oder „reference-<Jahr>“ */
-  specificYieldSource: string;
-}
-
-export interface Scenario {
-  /** Referenzjahr; Stunde i beginnt am 1. Januar 00:00 UTC + i Stunden */
-  year: number;
-  /** Ertrag je kWp und Stunde (kWh) */
-  pvPerKwp: number[];
-  /** geschätzter Stromverbrauch der Stadt je Stunde (kW) */
-  consumptionKw: number[];
-  /** Ertrag eines gedachten Windrads je kW Nennleistung und Stunde (kWh); null, wenn das Wetterjahr keinen Wind enthält */
-  windPerKw: number[] | null;
-  /** hydroKw: erwarteter Jahresertrag der Wasserkraft als gleichmäßiges Band (kW), 0 ohne Anlagen */
-  current: { pvKwp: number; pvUnits: number; storageKwh: number; storageUnits: number; hydroKw: number };
-  assumptions: {
-    roundTripEfficiency: number;
-    strategy: string;
-    gridCharging: boolean;
-    /** null, wenn das Wetterjahr keinen Wind enthält */
-    wind: { turbineKw: number; hubHeightM: number; maxTurbines: number; lossFactor: number } | null;
-    /** null ohne Wasserkraftanlagen */
-    hydro: (HydroAssumptions & { constant: true }) | null;
-  };
-}
-
-export interface EvSharePoint {
-  /** Berichtszeitpunkt des KBA als YYYY-MM */
-  period: string;
-  /** Anteil in Prozent */
-  share: number;
-}
-
-export interface EvShareSeries {
-  ags: string;
-  name: string;
-  points: EvSharePoint[];
-}
-
-export interface EvShare {
-  /** erste Reihe = Schwabmünchen, danach die Nachbargemeinden */
-  series: EvShareSeries[];
-  fetchedAt: string | null;
-  primaryAgs: string | null;
-}
-
-export type ChargingType = 'normal' | 'fast';
-
-export interface ChargingStationFeature {
-  type: 'Feature';
-  id: string;
-  geometry: { type: 'Point'; coordinates: [number, number] };
-  properties: {
-    operator: string;
-    street: string;
-    postalCode: string;
-    city: string;
-    powerKw: number;
-    chargePoints: number;
-    connectors: string[];
-    type: ChargingType;
-    commissionedAt: string | null;
-  };
-}
-
-export interface ChargingStations {
-  type: 'FeatureCollection';
-  features: ChargingStationFeature[];
-}
-
-/** Stromampel von Energy-Charts; congestion = Netzengpass in der Region */
-export type TrafficLightValue = 'green' | 'yellow' | 'red' | 'congestion';
-
-export interface TrafficLightQuarter {
-  start: string;
-  light: TrafficLightValue;
-}
-
-export interface BestTimeHour {
-  start: string;
-  score: number | null;
-  renewableShare: number | null;
-  priceEurMwh: number | null;
-  pvKw: number;
-  /** schlechtester Wert der Viertelstunden, null ohne Daten (und immer für morgen) */
-  trafficLight: TrafficLightValue | null;
-}
-
-export interface BestTimeDay {
-  date: string;
-  pending: boolean;
-  /** Erneuerbaren-Anteil fehlt (Energy-Charts prognostiziert nur den laufenden Tag): nur Preis und Solar bewertet */
-  withoutGridForecast: boolean;
-  /** from/to: Uhrzeit für die Anzeige („24:00“ möglich); start/end: Zeitpunkte zum Zuordnen der Stunden */
-  window: { from: string; to: string; start: string; end: string } | null;
-  /** Viertelstunden der Stromampel, nur für heute */
-  trafficLight: TrafficLightQuarter[];
-  hours: BestTimeHour[];
-}
-
-export interface BestTimes {
-  days: BestTimeDay[];
-  updatedAt: string | null;
-  attribution: string;
-}
-
-export interface MarketDay {
-  date: string;
-  complete: boolean;
-  energyKwh: number;
-  valueEur: number;
-  negativeHours: number;
-  negativeEnergyKwh: number;
-  pricedShare: number;
-}
-
-export interface MarketMonth {
-  month: string;
-  energyKwh: number;
-  valueEur: number;
-  negativeHours: number;
-  negativeEnergyKwh: number;
-  days: number;
-}
-
-export interface Market {
-  today: MarketDay | null;
-  days: MarketDay[];
-  months: MarketMonth[];
-  updatedAt: string | null;
-  attribution: string;
-}
-
-export interface RecordDay {
-  day: string;
-  energyKwh: number;
-  corrected: boolean;
-}
-
-export interface Records {
-  bestDay: RecordDay | null;
-  peak: { day: string; kw: number; at: string } | null;
-  longestGreen: { day: string; minutes: number; from: string; to: string } | null;
-  months: { month: string; bestDay: string; energyKwh: number }[];
-  years: { year: number; energyKwh: number; bestDay: string }[];
-  milestones: { mwh: number; firstDay: string | null }[];
-  today: { day: string; provisional: true; records: ('bestDay' | 'peak' | 'longestGreen')[] };
-  /** null, solange kein CO₂-Faktor konfiguriert ist */
-  co2: { yearTonnes: number } | null;
-}
-
-export type StatusLevel = 'green' | 'yellow' | 'red' | 'unknown';
-
-export interface SourceState {
-  key: string;
-  label: string;
-  level: StatusLevel;
-  lastSuccessAt: string | null;
-  lastRunAt: string | null;
-  lastRunOk: boolean | null;
-  dataUntil: string | null;
-}
-
-export interface StatusResponse {
-  sources: SourceState[];
-  checkedAt: string;
-}
-
-export interface Balcony {
-  units: number;
-  /** null, wenn sich daraus einzelne Geräte zurückrechnen ließen */
-  kwp: number | null;
-  /** Anteil an allen PV-Anlagen in Betrieb, nach Anzahl (0–1) */
-  shareOfUnits: number;
-  addedThisYear: number;
-  minGroup: number;
-  /** addedKwp ist null bei weniger als minGroup Geräten im Jahr */
-  byYear: { year: number; added: number; addedKwp: number | null }[];
-}
-
-export interface ReviewYears {
-  /** neuestes Jahr zuerst */
-  years: number[];
-}
-
-export interface ReviewMonth {
-  month: string;
-  energyMwh: number;
-}
-
-export interface Review {
-  year: number;
-  energyMwh: number;
-  previousYear: { year: number; energyMwh: number } | null;
-  months: ReviewMonth[];
-  bestMonth: ReviewMonth;
-  worstMonth: ReviewMonth;
-  buildout: {
-    addedKwp: number;
-    addedUnits: number;
-    addedStorageKwh: number;
-    addedChargePoints: number;
-    balcony: { added: number; addedKwp: number | null };
-  };
-  /** Wasserkraftanlagen, die am 31.12. des Jahres in Betrieb waren, mit erwartetem Jahresertrag; null ohne Anlagen */
-  hydro: { units: number; capacityKw: number; annualMwh: number; fullLoadHours: number } | null;
-  /** null, solange kein CO₂-Faktor konfiguriert ist; tonnes zählt nur Sonnenstrom, hydroTonnes die Wasserkraft */
-  co2: { tonnes: number; hydroTonnes: number | null; factorYear: number } | null;
-  /** null bei weniger als zwei KBA-Ständen im Jahr */
-  evShare: { from: { period: string; sharePercent: number }; to: { period: string; sharePercent: number } } | null;
-  source: string;
-}
-
-export interface HeatPumpDay {
-  date: string;
-  meanC: number;
-  minC: number;
-  maxC: number;
-  /** null ohne Heizbedarf */
-  copFloor: number | null;
-  copRadiator: number | null;
-  degreeDays: number;
-}
-
-export interface HeatPump {
-  today: HeatPumpDay | null;
-  tomorrow: HeatPumpDay | null;
-  /** null am 1. des Monats; der Vorjahresvergleich nutzt nur Tage, die in beiden Jahren vollständig sind (null ohne solche Tage) */
-  monthToDate: { from: string; to: string; degreeDays: number; previousYear: number | null; changePercent: number | null } | null;
-  assumptions: {
-    carnotEfficiency: number;
-    flowTempFloor: number;
-    flowTempRadiator: number;
-    maxCop: number;
-    indoorTemp: number;
-    heatingLimit: number;
-  };
-}
-
-/** Arten auf der Anlagenkarte (Werte wie in der API) */
-export type PlantKind = 'pv-roof' | 'pv-ground' | 'hydro' | 'storage' | 'biomass' | 'thermal' | 'wind';
-
-export interface PlantFeature {
-  type: 'Feature';
-  id: string;
-  geometry: { type: 'Point'; coordinates: [number, number] };
-  properties: {
-    kind: PlantKind;
-    kw: number;
-    /** nur bei Speichern */
-    kwh: number | null;
-    /** „JJJJ-MM“ */
-    commissioned: string | null;
-    /** nur bei Organisationen, nie bei natürlichen Personen */
-    name: string | null;
-    municipal: boolean;
-    /** Energieträger einer Anlage mit Kraft-Wärme-Kopplung („Erdgas“, „Klärgas“), sonst null */
-    fuel: string | null;
-    /** nach dem Energieträger aus dem MaStR; null bei Speichern */
-    renewable: boolean | null;
-  };
-}
-
-export interface Plants {
-  type: 'FeatureCollection';
-  features: PlantFeature[];
-  /** alles in Betrieb, was nicht einzeln gezeigt wird, für das ganze Stadtgebiet */
-  aggregate: {
-    pv: { units: number; kw: number };
-    storage: { units: number; kw: number; kwh: number };
-    hydro: { units: number; kw: number };
-    /** Kraft-Wärme-Kopplung und Wind; Leistung null, wenn es zu wenige Anlagen sind */
-    generation: { units: number; kw: number | null };
-  };
-}
+};
 
 export interface CityMixGroup {
   /** chp-renewable: Kraft-Wärme-Kopplung mit Biomasse, Biogas, Klärgas; chp-fossil: alle übrige, vor allem Erdgas */
@@ -611,14 +298,28 @@ export interface OpenApiDocument {
   paths: Record<string, { get?: { summary?: string; parameters?: { name: string; in: string }[] } }>;
 }
 
-/** GET /api/comparison: installierte PV-Leistung je Einwohner für die Stadt, die Nachbarstädte und den Landkreis */
+
+/** GET /api/solar-share: Anteil des Verbrauchs, den die Sonne deckt, für Stadt und Deutschland */
+export interface SolarShare {
+  timestamp: string | null;
+  city: { share: number } | null;
+  germany: { share: number } | null;
+  source: string;
+}
+
+/** GET /api/grid/forecast: Prognose für Solarerzeugung und Last in Deutschland (MW) für heute */
+export interface GridForecast {
+  date: string;
+  fetchedAt: string | null;
+  points: { time: string; solarMw: number | null; loadMw: number | null }[];
+  source: string;
+}
+
+/** GET /api/comparison: installierte PV-Leistung je Einwohner für Stadt, Nachbarn und Landkreis */
 export interface Comparison {
-  /** In der Reihenfolge der Config; Gebiete ohne Summe fehlen */
   areas: { name: string; own: boolean; kwp: number; units: number; population: number; kwpPerCapita: number }[];
-  /** Stichtag der Einwohnerzahlen (YYYY-MM-DD) */
   populationDate: string;
   populationSource: string;
-  /** Stand der Summen aus dem Marktstammdatenregister; null vor dem ersten Import mit Summen */
   importedAt: string | null;
 }
 

@@ -73,6 +73,17 @@ describe('MethodologyPage', () => {
     expect(screen.queryByText(/Ausbauabfluss/)).not.toBeInTheDocument();
   });
 
+  it('explains the live wind estimate', async () => {
+    mockApi();
+    render(<MethodologyPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Windkraft live' })).toHaveAttribute('id', 'wind-live');
+    const list = await screen.findByTestId('wind-assumptions');
+    expect(list).toHaveTextContent('Windgeschwindigkeit in 100 m Höhe');
+    expect(list).toHaveTextContent('Open-Meteo (DWD ICON)');
+    expect(list).toHaveTextContent('Leistung ab 3 m/s');
+  });
+
   it('explains the comparison per inhabitant', async () => {
     mockApi();
     render(<MethodologyPage />);
