@@ -10,7 +10,7 @@ describe('StatusPage', () => {
         ...meta,
         assumptions: {
           ...meta.assumptions,
-          consumption: { ...meta.assumptions.consumption!, fetchedAt: '2026-12-20T10:00:00+00:00' },
+          consumption: { ...meta.assumptions.consumption!, fetchedAt: '2026-12-20T10:00:00+00:00', cacheStale: false },
         },
       },
     });
@@ -26,6 +26,7 @@ describe('StatusPage', () => {
     expect(within(items[3]!).getByText('Noch keine Daten')).toBeInTheDocument();
     expect(await screen.findByTestId('consumption-status')).toHaveTextContent('Energienutzungsplan Lech-Wertach');
     expect(screen.getByTestId('consumption-status')).toHaveTextContent('zuletzt geladen');
+    expect(screen.getByTestId('consumption-status')).toHaveTextContent('Cache aktuell');
   });
 
   it('shows an error state', async () => {

@@ -53,6 +53,11 @@ export function StatusPage() {
           {meta.data.assumptions.consumption.fetchedAt
             ? `, zuletzt geladen ${formatDateTime(meta.data.assumptions.consumption.fetchedAt)} Uhr`
             : ', keine externe Cache-Aktualisierung'}
+          {meta.data.assumptions.consumption.cacheStale === true
+            ? ' – Cache veraltet'
+            : meta.data.assumptions.consumption.cacheStale === false
+              ? ' – Cache aktuell'
+              : ''}
           )
         </p>
       ) : meta.status === 'error' ? (

@@ -16,11 +16,21 @@ interface PlaceContextValue {
   /** Gebietsschlüssel für ?area=, auch während ein Deep-Link noch aufgelöst wird */
   areaKey: string | null;
   placeName: string;
+  /** Name des Standardorts aus dem Server-Template */
+  defaultPlaceName: string;
+  /** true, solange ein Deep-Link bzw. gespeicherter Ort noch aufgelöst wird */
+  resolving: boolean;
   setPlace(place: SelectedPlace | null): void;
 }
 
-const DEFAULT_PLACE_NAME = 'Schwabmünchen';
+const FALLBACK_PLACE_NAME = 'Schwabmünchen';
 const STORAGE_KEY = 'singoldstrom.place';
+
+function readDefaultPlaceName(): string {
+  const meta = document.querySelector('meta[name="default-place-name"]');
+  const content = meta?.getAttribute('content')?.trim() ?? '';
+  return content === '' ? FALLBACK_PLACE_NAME : content;
+}
 const PLZ_PATTERN = /^\d{5}$/;
 const AREA_PATTERN = /^[a-z0-9-]{2,64}$/;
 
@@ -28,7 +38,9 @@ const PlaceContext = createContext<PlaceContextValue>({
   place: null,
   plz: null,
   areaKey: null,
-  placeName: DEFAULT_PLACE_NAME,
+  placeName: FALLBACK_PLACE_NAME,
+  defaultPlaceName: FALLBACK_PLACE_NAME,
+  resolving: false,
   setPlace: () => undefined,
 });
 
@@ -158,9 +170,11 @@ function readInitialState(): InitialState {
 
 export function PlaceProvider({ children }: { children: ReactNode }) {
   const [initial] = useState(readInitialState);
+  const [defaultPlaceName] = useState(readDefaultPlaceName);
   const [place, setPlaceState] = useState<SelectedPlace | null>(initial.place);
   const [key, setKey] = useState<string | null>(initial.selection?.key ?? null);
   const [selectionKind, setSelectionKind] = useState<'area' | 'plz' | null>(initial.selection?.kind ?? null);
+  const [resolving, setResolving] = useState(initial.needsFetch && initial.place === null);
   const pendingFetch = useRef<AbortController | null>(null);
 
   const setPlace = useCallback((next: SelectedPlace | null) => {
@@ -169,6 +183,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
     setPlaceState(next);
     setKey(next?.plz ?? null);
     setSelectionKind(next === null ? null : next.kind === 'area' ? 'area' : 'plz');
+    setResolving(false);
     writeStoredPlace(next);
     replaceUrlSelection(next);
   }, []);
@@ -202,6 +217,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
         setPlaceState(next);
         setKey(next?.plz ?? null);
         setSelectionKind(next === null ? null : next.kind === 'area' ? 'area' : 'plz');
+        setResolving(false);
         writeStoredPlace(next);
         if (next === null) {
           replaceUrlSelection(null);
@@ -213,6 +229,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
         setPlaceState(null);
         setKey(null);
         setSelectionKind(null);
+        setResolving(false);
         writeStoredPlace(null);
         replaceUrlSelection(null);
       } finally {
@@ -238,7 +255,9 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
         place,
         plz: key,
         areaKey: selectionKind === 'area' ? key : null,
-        placeName: place ? place.displayName : DEFAULT_PLACE_NAME,
+        placeName: place ? place.displayName : defaultPlaceName,
+        defaultPlaceName,
+        resolving,
         setPlace,
       }}
     >

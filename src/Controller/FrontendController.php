@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -14,6 +15,11 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class FrontendController extends AbstractController
 {
+    public function __construct(
+        #[Autowire('%app.city.name%')]
+        private readonly string $defaultPlaceName,
+    ) {}
+
     private const array PAGES = [
         'home' => [
             'title' => 'Singoldstrom – Sonnenstrom vor Ort',
@@ -101,6 +107,7 @@ final class FrontendController extends AbstractController
             'title' => $page['title'],
             'description' => $page['description'],
             'canonical' => $request->getSchemeAndHttpHost() . $request->getPathInfo(),
+            'defaultPlaceName' => $this->defaultPlaceName,
         ]);
         if ($notFound) {
             $response->setStatusCode(Response::HTTP_NOT_FOUND);

@@ -67,7 +67,7 @@ describe('PlantMapPage', () => {
     // 4 plants + 3 charging stations
     expect(screen.getAllByTestId('marker')).toHaveLength(7);
     const layers = screen.getByRole('group', { name: 'Ebenen' });
-    for (const label of ['PV-Dach (Gewerbe und Stadt)', 'PV-Freifläche', 'Wasserkraft', 'Batteriespeicher', 'Ladesäulen']) {
+    for (const label of ['PV-Dach (Gewerbe und Kommune)', 'PV-Freifläche', 'Wasserkraft', 'Batteriespeicher', 'Ladesäulen']) {
       expect(within(layers).getByRole('checkbox', { name: new RegExp(label.replace(/[()]/g, '.')) })).toBeChecked();
     }
     expect(within(list()).getAllByRole('listitem')).toHaveLength(4);
@@ -84,7 +84,7 @@ describe('PlantMapPage', () => {
     expect(items[0]).toHaveTextContent('Betreiber: privat');
     expect(items[0]).toHaveTextContent('In Betrieb seit Mai 2022');
     expect(items[1]).toHaveTextContent('Stadt Schwabmünchen');
-    expect(items[1]).toHaveTextContent('Anlage der Stadt');
+    expect(items[1]).toHaveTextContent('Anlage der Kommune');
     const storage = items[3] as HTMLElement;
     expect(storage).toHaveTextContent('Batteriespeicher');
     expect(storage).toHaveTextContent('500 kWh nutzbar');

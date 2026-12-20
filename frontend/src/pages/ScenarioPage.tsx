@@ -142,7 +142,7 @@ function ScenarioSliders({ data }: { data: Scenario }) {
           className="mt-2 w-full accent-sun"
         />
         <label className="mt-6 block font-semibold" htmlFor="scenario-consumption">
-          Jahresverbrauch der Stadt (GWh)
+          Jahresverbrauch (GWh)
         </label>
         <input
           id="scenario-consumption"
@@ -200,7 +200,7 @@ function ScenarioSliders({ data }: { data: Scenario }) {
           </li>
           <li>Zusätzliche PV-Anlagen sind so ausgerichtet wie die heutigen.</li>
           <li>
-            Alle Speicher zählen als ein gemeinsamer Speicher der Stadt. In Wirklichkeit versorgt ein Hausspeicher nur sein eigenes Haus;
+            Alle Speicher zählen als ein gemeinsamer Speicher vor Ort. In Wirklichkeit versorgt ein Hausspeicher nur sein eigenes Haus;
             die zeitgleiche Deckung ist deshalb eine Obergrenze.
           </li>
           <li>
@@ -219,7 +219,7 @@ function ScenarioSliders({ data }: { data: Scenario }) {
 
 function consumptionSourceText(data: Scenario, placeName: string): string {
   if (data.consumptionSource === 'missing') {
-    return `Für ${placeName} ist kein lokaler Stromverbrauch hinterlegt. Trage den Jahresverbrauch ein; Deckung und Bilanz werden erst dann berechnet.`;
+    return `Für ${placeName} ist kein lokaler Stromverbrauch hinterlegt. Die Verbrauchsform entspricht der des Standardorts und wird auf den eingegebenen Jahresverbrauch skaliert. Trage den Jahresverbrauch ein; Deckung und Bilanz werden erst dann berechnet.`;
   }
   if (data.consumptionSource === 'configured') {
     return 'Wert aus der Konfiguration; du kannst ihn für das Gedankenspiel anpassen.';

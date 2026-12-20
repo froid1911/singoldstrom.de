@@ -42,10 +42,11 @@ describe('ScenarioPage', () => {
     render(<App path="/szenario" />);
 
     expect(await screen.findByText(/kein lokaler Stromverbrauch hinterlegt/)).toBeInTheDocument();
+    expect(screen.getByText(/Verbrauchsform entspricht der des Standardorts/)).toBeInTheDocument();
     expect(screen.getByTestId('scenario-covered')).toHaveTextContent('–');
     expect(screen.queryByRole('table', { name: /Deckung je Monat/ })).not.toBeInTheDocument();
 
-    const input = screen.getByLabelText('Jahresverbrauch der Stadt (GWh)');
+    const input = screen.getByLabelText('Jahresverbrauch (GWh)');
     await userEvent.type(input, '1000');
     expect(screen.getByTestId('scenario-covered')).not.toHaveTextContent('–');
     expect(screen.getByRole('table', { name: /Deckung je Monat/ })).toBeInTheDocument();

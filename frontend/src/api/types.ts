@@ -43,6 +43,7 @@ export interface ConsumptionAssumptions {
   unreportedSectors?: string[];
   estimatedSectors?: string[];
   fetchedAt?: string | null;
+  cacheStale?: boolean | null;
 }
 
 export interface Summary {

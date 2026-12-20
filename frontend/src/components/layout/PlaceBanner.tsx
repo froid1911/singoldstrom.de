@@ -5,7 +5,7 @@ import { placeContextSuffix } from '../../place/selectedPlace';
  * Hält den gewählten Ort auf jeder Seite sichtbar und erlaubt den schnellen Rückweg zum Standardort.
  */
 export function PlaceBanner() {
-  const { place, placeName, setPlace } = usePlace();
+  const { place, placeName, defaultPlaceName, setPlace } = usePlace();
   if (place === null) {
     return null;
   }
@@ -23,7 +23,7 @@ export function PlaceBanner() {
           onClick={() => setPlace(null)}
           className="inline-flex min-h-11 items-center font-semibold underline hover:no-underline"
         >
-          Zurück zu Schwabmünchen
+          Zurück zu {defaultPlaceName}
         </button>
       </div>
     </div>

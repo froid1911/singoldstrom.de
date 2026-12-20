@@ -17,7 +17,7 @@ export function PlantDetails({ plant }: { plant: PlantFeature }) {
       </p>
       {commissioned ? <p>In Betrieb seit {MONTH.format(new Date(`${commissioned}-01T00:00:00Z`))}</p> : null}
       <p>Betreiber: {name ?? 'privat'}</p>
-      {municipal ? <p>Anlage der Stadt</p> : null}
+      {municipal ? <p>Anlage der Kommune</p> : null}
       <p>
         <a className="underline" href={unitUrl} rel="noreferrer">
           Im Marktstammdatenregister ansehen

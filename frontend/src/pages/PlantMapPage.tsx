@@ -21,7 +21,7 @@ export function PlantMapPage() {
         <div className="container-page">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Anlagenkarte</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Große Solaranlagen von Unternehmen und Stadt, Freiflächenanlagen, Wasserkraft, Batteriespeicher und Ladesäulen in{' '}
+            Große Solaranlagen von Unternehmen und Kommunen, Freiflächenanlagen, Wasserkraft, Batteriespeicher und Ladesäulen in{' '}
             {placeName}.
           </p>
         </div>

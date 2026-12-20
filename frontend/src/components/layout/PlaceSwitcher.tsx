@@ -11,8 +11,6 @@ import {
 } from '../../place/selectedPlace';
 import { PlaceSearch } from '../place/PlaceSearch';
 
-const DEFAULT_PLACE_NAME = 'Schwabmünchen';
-
 const QUICK_PICKS: { key: string; name: string }[] = [
   { key: 'de', name: 'Deutschland' },
   { key: 'stadt-berlin', name: 'Berlin' },
@@ -27,7 +25,7 @@ const QUICK_PICKS: { key: string; name: string }[] = [
 
 /** Ortswechsler im Header: öffnet ein Panel (mobil als Bottom-Sheet) mit Suche, Schnellwahl und Standort. */
 export function PlaceSwitcher() {
-  const { place, setPlace } = usePlace();
+  const { place, setPlace, defaultPlaceName } = usePlace();
   const [open, setOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const [recent, setRecent] = useState<SelectedPlace[]>([]);
@@ -36,8 +34,8 @@ export function PlaceSwitcher() {
   const panelId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const currentName = place ? (isAreaPlace(place) ? place.displayName : place.name) : DEFAULT_PLACE_NAME;
-  const currentLabel = place ? place.displayName : DEFAULT_PLACE_NAME;
+  const currentName = place ? (isAreaPlace(place) ? place.displayName : place.name) : defaultPlaceName;
+  const currentLabel = place ? place.displayName : defaultPlaceName;
 
   useEffect(() => {
     if (!open) {
@@ -83,7 +81,7 @@ export function PlaceSwitcher() {
 
   const resetToDefault = (): void => {
     setPlace(null);
-    setAnnouncement(`Daten für ${DEFAULT_PLACE_NAME} werden angezeigt.`);
+    setAnnouncement(`Daten für ${defaultPlaceName} werden angezeigt.`);
     setOpen(false);
     setChipError(null);
     buttonRef.current?.focus();
@@ -204,7 +202,7 @@ export function PlaceSwitcher() {
                 onClick={resetToDefault}
                 className="mt-3 inline-flex min-h-11 items-center text-sm text-hero-muted underline hover:text-white"
               >
-                Standardort ({DEFAULT_PLACE_NAME})
+                Standardort ({defaultPlaceName})
               </button>
             ) : null}
             <div className="mt-4">

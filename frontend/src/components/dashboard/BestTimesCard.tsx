@@ -235,10 +235,17 @@ export function BestTimesCard({ bestTimes, now = new Date() }: { bestTimes: Best
       <p className="mt-1 text-sm text-muted">
         Wann das Stromnetz besonders grün und der Börsenstrom günstig ist, ergänzt um die Solarprognose für {placeName}.
       </p>
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 min-[900px]:grid-cols-2">
-        {today ? <DayColumn title="Heute" day={today} now={now} isToday placeName={placeName} /> : null}
-        {tomorrow ? <DayColumn title="Morgen" day={tomorrow} now={now} isToday={false} placeName={placeName} /> : null}
-      </div>
+      {bestTimes.updatedAt === null ? (
+        <p role="status" className="mt-6 rounded-tile bg-track px-4 py-3 text-sm text-muted">
+          Die Netz- und Preisdaten für {placeName} werden beim nächsten Datenabruf ergänzt. Die Empfehlung erscheint dann
+          automatisch.
+        </p>
+      ) : (
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 min-[900px]:grid-cols-2">
+          {today ? <DayColumn title="Heute" day={today} now={now} isToday placeName={placeName} /> : null}
+          {tomorrow ? <DayColumn title="Morgen" day={tomorrow} now={now} isToday={false} placeName={placeName} /> : null}
+        </div>
+      )}
       <CalendarSubscribe origin={window.location.origin} />
     </section>
   );

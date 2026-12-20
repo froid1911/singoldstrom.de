@@ -31,7 +31,7 @@ describe('LiveTile', () => {
   it('shows the current self-sufficiency and the day tile', () => {
     render(<LiveTile live={summary.live} consumption={summary.consumption} />);
 
-    expect(screen.getByTestId('self-sufficiency')).toHaveTextContent('Das deckt gerade rund 82 % des Strombedarfs der Stadt (geschätzt)');
+    expect(screen.getByTestId('self-sufficiency')).toHaveTextContent('Das deckt gerade rund 82 % des Strombedarfs vor Ort (geschätzt)');
     expect(screen.getByRole('link', { name: /Was wäre mit mehr Sonne und Speicher/ })).toHaveAttribute('href', '/szenario');
     expect(screen.getByText('Eigenversorgung heute')).toBeInTheDocument();
     expect(screen.getByText('41 %')).toBeInTheDocument();

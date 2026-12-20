@@ -42,7 +42,7 @@ export function LiveTile({
       {consumption?.shareNow != null && consumption.shareNow > 0 ? (
         <p className="mt-3 text-hero-muted" data-testid="self-sufficiency">
           Das deckt gerade rund <strong className="text-white">{formatPercent(consumption.shareNow)}</strong> des Strombedarfs
-          der Stadt (geschätzt).{' '}
+          vor Ort (geschätzt).{' '}
           <ScenarioLink />
         </p>
       ) : consumption?.shareToday != null ? (
@@ -71,7 +71,7 @@ export function LiveTile({
         </p>
       ) : null}
       <p className="mt-4 max-w-xl text-hero-muted">
-        {place?.kind === 'area' ? 'Geschätzt aus allen Solaranlagen im Gebiet' : 'Geschätzt aus allen Solaranlagen der Stadt'} im
+        {place?.kind === 'area' ? 'Geschätzt aus allen Solaranlagen im Gebiet' : 'Geschätzt aus allen Solaranlagen vor Ort'} im
         Marktstammdatenregister und der aktuellen Sonneneinstrahlung.{' '}
         <a href="/ueber" className="underline hover:text-white">
           So rechnen wir

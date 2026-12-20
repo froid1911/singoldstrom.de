@@ -173,8 +173,8 @@ export function AboutPage() {
 
       <h2>Gedankenspiel</h2>
       <p>
-        Auf der Seite <a href="/szenario">Gedankenspiel ausprobieren</a> lässt sich ausprobieren, wie viel ihres Strombedarfs die
-        Stadt mit mehr Solaranlagen und Speichern decken könnte. Grundlage ist ein ganzes Wetterjahr: die stündliche Einstrahlung aus
+        Auf der Seite <a href="/szenario">Gedankenspiel ausprobieren</a> lässt sich ausprobieren, wie viel ihres Strombedarfs der
+        Ort mit mehr Solaranlagen und Speichern decken könnte. Grundlage ist ein ganzes Wetterjahr: die stündliche Einstrahlung aus
         dem Open-Meteo-Archiv und der geschätzte Verbrauch derselben Stunden. Zusätzliche Anlagen sind so ausgerichtet wie die
         heutigen. Alle Speicher zählen als ein gemeinsamer Speicher, der nur mit Überschuss lädt; die zeitgleiche Deckung ist deshalb
         eine Obergrenze. Das ist ein Gedankenspiel, keine Prognose.
@@ -237,7 +237,7 @@ export function AboutPage() {
       </p>
       <p>
         Eine „grüne Phase“ ist die längste zusammenhängende Zeit eines Tages, in der die geschätzte Solarleistung mindestens so
-        hoch ist wie der geschätzte Strombedarf der Stadt (siehe Eigenversorgung).
+        hoch ist wie der geschätzte Strombedarf vor Ort (siehe Eigenversorgung).
       </p>
       <h2 id="rueckblick">Jahresrückblick</h2>
       <p>
@@ -285,10 +285,10 @@ export function AboutPage() {
       <h2 id="anlagenkarte">Anlagenkarte</h2>
       <p>
         Auf der <a href="/karte">Anlagenkarte</a> erscheinen einzeln nur Anlagen in Betrieb, für die das Marktstammdatenregister
-        Koordinaten veröffentlicht (über 30 kW) und die einem Unternehmen, der Stadt oder einer anderen Organisation ohne Personenbezug
+        Koordinaten veröffentlicht (über 30 kW) und die einem Unternehmen, einer Kommune oder einer anderen Organisation ohne Personenbezug
         gehören. PV-Freiflächen, Wasserkraftanlagen und Batteriespeicher mit Koordinaten zeigen wir unabhängig vom Betreiber, den Namen
         aber nur bei Organisationen. Betreiber, deren Firmenname Namen von Personen enthält, nehmen wir ganz aus. Alle übrigen Anlagen
-        zählen nur in der Zusammenfassung für das ganze Stadtgebiet; Ortsteile kennt das Register nicht.
+        zählen nur in der Zusammenfassung für das ganze Gebiet; Ortsteile kennt das Register nicht.
       </p>
       <h2>Grenzen</h2>
       <p>
