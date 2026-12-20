@@ -8,6 +8,7 @@ use App\Api\LocalTime;
 use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Enum\ImportStatus;
+use App\Enum\ImportType;
 use App\Repository\EvShareRepository;
 use App\Repository\GridSignalRepository;
 use App\Repository\ImportRunRepository;
@@ -32,14 +33,18 @@ final readonly class SourceStatus
         private EvShareRepository $evShareRows,
         private ReferenceYearFiles $referenceYears,
         private LocalTime $time,
+        #[Autowire('%app.review.build_from_day%')]
+        private int $buildFromDay,
         #[Autowire('%app.ev_share.max_age_days%')]
         private int $evShareMaxAgeDays,
         #[Autowire('%app.best_times.stale_hour%')]
         private int $priceStaleHour,
+        private HydroSourceStatus $hydroStatus,
+        private PowerMixSourceStatus $powerMixStatus,
     ) {}
 
     /**
-     * @return list<array{key: string, label: string, level: string, lastSuccessAt: ?string, lastRunAt: ?string, lastRunOk: ?bool, dataUntil: ?string}>
+     * @return list<array{key: string, label: string, level: string, lastSuccessAt: ?string, lastRunAt: ?string, lastRunOk: ?bool, dataUntil: ?string, note?: ?string}>
      */
     public function sources(Place $place): array
     {
@@ -48,6 +53,8 @@ final readonly class SourceStatus
             $result[] = match ($source->statusKind) {
                 SourceStatusKind::Import => $this->importStatus->status($source, $place),
                 SourceStatusKind::Prices => $this->prices($source, $place),
+                SourceStatusKind::Hydro => $this->hydroStatus->status($source, $place),
+                SourceStatusKind::PowerMix => $this->powerMixStatus->status($source),
                 SourceStatusKind::EvShare => $this->evShare($source),
                 SourceStatusKind::ReferenceYear => $this->referenceYear($source),
                 null => throw new \LogicException('Status source without status kind: ' . $source->key),
@@ -86,22 +93,43 @@ final readonly class SourceStatus
     }
 
     /**
-     * A checked-in or server-built reference file is usable even when no ImportRun was recorded for it.
+     * A checked-in or server-built reference file is usable even when no ImportRun was recorded for it. Last year's
+     * file is due from the build day in January (ReferenceYearUpdater); yellow in January after that, red later.
      *
      * @return array{key: string, label: string, level: string, lastSuccessAt: ?string, lastRunAt: ?string, lastRunOk: ?bool, dataUntil: ?string}
      */
     private function referenceYear(SourceDescriptor $source): array
     {
+        $today = $this->time->today();
+        $year = (int) $today->format('Y');
+        $january = 1 === (int) $today->format('n');
+        $expected = $january && (int) $today->format('j') < $this->buildFromDay ? $year - 2 : $year - 1;
+        $latest = $this->referenceYears->years()[0] ?? null;
         $generatedAt = $this->referenceYears->latestGeneratedAt();
+        $latestRun = $this->importRuns->findLatest(ImportType::REFERENCE_YEAR);
+        $success = $this->importRuns->findLatestSuccessful(ImportType::REFERENCE_YEAR);
+        $successAt = self::at($success) ?? $generatedAt;
+        $lastRunAt = match (true) {
+            null !== $latestRun => $this->time->format(self::at($latestRun) ?? $latestRun->startedAt),
+            null !== $generatedAt => $this->time->format($generatedAt),
+            default => null,
+        };
 
         return [
             'key' => $source->statusKey(),
             'label' => $source->statusLabel(),
-            'level' => null === $generatedAt ? 'unknown' : 'green',
-            'lastSuccessAt' => null === $generatedAt ? null : $this->time->format($generatedAt),
-            'lastRunAt' => null === $generatedAt ? null : $this->time->format($generatedAt),
-            'lastRunOk' => null,
-            'dataUntil' => null,
+            'level' => match (true) {
+                null === $latest => 'unknown',
+                $latest >= $expected => 'green',
+                $january => 'yellow',
+                default => 'red',
+            },
+            'lastSuccessAt' => null === $successAt ? null : $this->time->format($successAt),
+            'lastRunAt' => $lastRunAt,
+            'lastRunOk' => null === $latestRun ? null : ImportStatus::Failed !== $latestRun->status,
+            'dataUntil' => null === $latest
+                ? null
+                : $this->time->format(new DateTimeImmutable(sprintf('%d-12-31 23:59:59', $latest), $this->time->zone)),
         ];
     }
 
@@ -134,6 +162,6 @@ final readonly class SourceStatus
 
     private static function at(?ImportRun $run): ?DateTimeImmutable
     {
-        return $run->finishedAt ?? $run?->startedAt;
+        return $run?->finishedAt ?? $run?->startedAt;
     }
 }

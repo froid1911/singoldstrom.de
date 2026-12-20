@@ -14,6 +14,7 @@ use App\Repository\PvUnitRepository;
 use App\Repository\StorageUnitRepository;
 use App\Scenario\PlaceReferenceYear;
 use App\Scenario\ReferenceYear;
+use App\Scenario\WindPowerCurve;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -32,6 +33,7 @@ final readonly class ScenarioProvider
         private PlaceFleet $fleet,
         private ConsumptionResolver $consumption,
         private ClockInterface $clock,
+        private WindPowerCurve $wind,
         #[Autowire('%app.scenario.round_trip_efficiency%')]
         private float $roundTripEfficiency,
     ) {}
@@ -79,13 +81,14 @@ final readonly class ScenarioProvider
             'consumptionMwh' => $consumptionMwh,
             'consumptionSource' => $consumptionSource,
             'consumptionInfo' => self::consumptionInfo($consumption),
+            'windPerKw' => $reference['windPerKw'] ?? null,
             'current' => [
                 'pvKwp' => $fleet['pv']['installedKwp'],
                 'pvUnits' => $fleet['pv']['unitCount'],
                 'storageKwh' => $fleet['storage']['capacityKwh'],
                 'storageUnits' => $fleet['storage']['unitCount'],
             ],
-            'assumptions' => $this->assumptions(),
+            'assumptions' => $this->assumptions($reference),
         ]);
     }
 
@@ -109,6 +112,7 @@ final readonly class ScenarioProvider
             'consumptionMwh' => round(array_sum($reference['consumptionKw']) / 1000, 3),
             'consumptionSource' => 'local',
             'consumptionInfo' => self::consumptionInfo($consumption),
+            'windPerKw' => $reference['windPerKw'],
             'current' => [
                 'pvKwp' => round(array_sum(array_map(static fn(PvUnit $unit): float => $unit->grossKwp, $pv)), 1),
                 'pvUnits' => count($pv),
@@ -118,7 +122,7 @@ final readonly class ScenarioProvider
                 ),
                 'storageUnits' => count($storage),
             ],
-            'assumptions' => $this->assumptions(),
+            'assumptions' => $this->assumptions($reference),
         ];
     }
 
@@ -143,14 +147,18 @@ final readonly class ScenarioProvider
     }
 
     /**
-     * @return array{roundTripEfficiency: float, strategy: string, gridCharging: bool}
+     * @return array{roundTripEfficiency: float, strategy: string, gridCharging: bool, wind: array{turbineKw: float, hubHeightM: float, maxTurbines: int, lossFactor: float}|null}
      */
-    private function assumptions(): array
+    private function assumptions(?array $reference): array
     {
+        $wind = $reference['windPerKw'] ?? null;
+
         return [
             'roundTripEfficiency' => $this->roundTripEfficiency,
             'strategy' => 'greedy',
             'gridCharging' => false,
+            // The imagined wind turbine; null when the reference year has no wind series
+            'wind' => null === $wind ? null : $this->wind->assumptions(),
         ];
     }
 }

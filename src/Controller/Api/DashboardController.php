@@ -17,6 +17,7 @@ use App\Api\MunicipalProvider;
 use App\Api\ScenarioProvider;
 use App\Api\SegmentProvider;
 use App\Api\SummaryProvider;
+use App\Energy\CarrierClassifier;
 use App\Grid\BestTimesProvider;
 use App\Market\MarketProvider;
 use App\Place\PlaceRequest;
@@ -46,6 +47,7 @@ final readonly class DashboardController
         private EvShareProvider $evShare,
         private BalconyProvider $balcony,
         private PlaceRequest $placeRequest,
+        private CarrierClassifier $carriers,
     ) {}
 
     /**
@@ -154,7 +156,11 @@ final readonly class DashboardController
             return $place;
         }
 
-        return self::json($this->meta->meta($place));
+        $meta = $this->meta->meta($place);
+        // Energy carriers that count as renewable or fossil (app.energy.*); anything else is unknown
+        $meta->assumptions['energyCarriers'] = $this->carriers->labels();
+
+        return self::json($meta);
     }
 
     #[Route('/api/best-times', name: 'api_best_times', methods: ['GET'])]

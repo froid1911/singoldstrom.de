@@ -26,7 +26,7 @@ export function ReviewPage({ year }: { year: number | null }) {
             {isDefaultPlace ? (
               <>
                 Ein Jahr Sonnenstrom und Ausbau in {placeName}.{' '}
-                <a className="underline hover:text-white" href="/ueber#rueckblick">
+                <a className="underline hover:text-white" href="/methodik#rueckblick">
                   Schätzung aus Wetterarchivdaten
                 </a>
                 .

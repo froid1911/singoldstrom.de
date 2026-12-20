@@ -11,6 +11,7 @@ final class ScenarioDto extends AbstractDto
 {
     public int $year;
     public array $pvPerKwp;
+    public ?array $windPerKw;
     public array $consumptionKw;
     public float $consumptionMwh;
     public string $consumptionSource;

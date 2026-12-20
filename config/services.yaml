@@ -44,11 +44,15 @@ when@test:
             public: true
         App\Scenario\ArchiveIrradianceClient:
             public: true
+        App\Scenario\ArchiveWindClient:
+            public: true
         App\Scenario\ReferenceYearBuilder:
             public: true
         App\EvShare\KbaEvShareClient:
             public: true
         App\Weather\WeatherClient:
+            public: true
+        App\Review\ReferenceYearFiles:
             public: true
         App\EvShare\EvShareUpdater:
             public: true

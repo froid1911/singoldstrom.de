@@ -175,4 +175,47 @@ describe('useApi', () => {
     await waitFor(() => expect(result.current.api).toEqual({ status: 'ok', data: { plz: '10115' } }));
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('/api/x?plz=10115');
   });
+
+  it('skips polls while the tab is hidden and catches up when it shows again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fetchMock = vi.fn(() => Promise.resolve(ok({ v: 1 })));
+    vi.stubGlobal('fetch', fetchMock);
+    let visibility: DocumentVisibilityState = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility);
+
+    const { result, unmount } = renderHook(() => useApi<{ v: number }>('/api/live', 1000, { pauseWhenHidden: true }));
+    await waitFor(() => expect(result.current.status).toBe('ok'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    visibility = 'hidden';
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    visibility = 'visible';
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    unmount();
+    vi.useRealTimers();
+  });
+
+  it('does not load at all when disabled', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(new Response('{"value":1}', { status: 200 })));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result, rerender } = renderHook(({ enabled }) => useApi<{ value: number }>('/api/x', 1000, { enabled }), {
+      initialProps: { enabled: false },
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('loading');
+
+    rerender({ enabled: true });
+    await waitFor(() => expect(result.current.status).toBe('ok'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });

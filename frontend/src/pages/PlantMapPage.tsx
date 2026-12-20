@@ -21,8 +21,8 @@ export function PlantMapPage() {
         <div className="container-page">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Anlagenkarte</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Große Solaranlagen von Unternehmen und Kommunen, Freiflächenanlagen, Wasserkraft, Batteriespeicher und Ladesäulen in{' '}
-            {placeName}.
+            Große Solaranlagen von Unternehmen und Kommunen, Freiflächenanlagen, Wasserkraft, Kraft-Wärme-Kopplung
+            (erneuerbar und mit Erdgas), Windkraft, Batteriespeicher und Ladesäulen in {placeName}.
           </p>
         </div>
       </div>
@@ -59,7 +59,7 @@ function PlantMapContent({ plants, stations }: { plants: Plants; stations: Charg
       }
       return next;
     });
-  const { pv, storage, hydro } = plants.aggregate;
+  const { pv, storage, hydro, generation } = plants.aggregate;
 
   return (
     <section aria-labelledby="plant-map-heading" className="card">
@@ -104,8 +104,13 @@ function PlantMapContent({ plants, stations }: { plants: Plants; stations: Charg
 
       <p className="mt-5">
         Zusammengefasst für {placeName}: {formatNumber(pv.units)} weitere Solaranlagen mit {formatPeak(pv.kw)},{' '}
-        {formatNumber(storage.units)} Batteriespeicher mit {formatEnergy(storage.kwh)} und {formatNumber(hydro.units)} Wasserkraftanlagen
-        mit {formatPower(hydro.kw)}.
+        {formatNumber(storage.units)} Batteriespeicher mit {formatEnergy(storage.kwh)}
+        {generation.units > 0 ? ', ' : ' und '}
+        {formatNumber(hydro.units)} Wasserkraftanlagen mit {formatPower(hydro.kw)}
+        {generation.units > 0
+          ? ` und ${formatNumber(generation.units)} weitere Anlagen mit Kraft-Wärme-Kopplung${generation.kw === null ? '' : ` mit ${formatPower(generation.kw)}`}`
+          : ''}
+        .
       </p>
       <p className="mt-2 text-sm text-muted">
         Private Dachanlagen natürlicher Personen und kleinere Anlagen zeigen wir aus Datenschutzgründen nicht einzeln, sondern

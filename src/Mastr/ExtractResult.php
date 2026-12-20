@@ -18,6 +18,17 @@ final class ExtractResult
     /** @var list<HydroUnitRecord> */
     public array $hydroUnits = [];
 
+    /** @var list<GenerationUnitRecord> */
+    public array $generationUnits = [];
+
+    /**
+     * Units whose energy carrier is neither renewable nor fossil by the config: unit number => carrier as the register
+     * names it. They never count as renewable; app:mastr:extract prints them.
+     *
+     * @var array<string, string>
+     */
+    public array $unclassifiedCarriers = [];
+
     /**
      * Internal while extracting, never serialised: unit number => operator MaStR number.
      *
@@ -39,6 +50,8 @@ final class ExtractResult
         'municipalOperatorIsPerson' => 0,
         'municipalOperatorUnknown' => 0,
         'hydroMatched' => 0,
+        'generationMatched' => 0,
+        'generationCarrierUnclassified' => 0,
         'operatorsOrganisation' => 0,
         'operatorsPersonOrUnknown' => 0,
     ];
@@ -64,7 +77,7 @@ final class ExtractResult
     /**
      * @param array<string, mixed> $meta
      *
-     * @return array{meta: array<string, mixed>, pvUnits: list<array<string, scalar|null>>, storageUnits: list<array<string, scalar|null>>, hydroUnits: list<array<string, scalar|null>>}
+     * @return array{meta: array<string, mixed>, pvUnits: list<array<string, scalar|null>>, storageUnits: list<array<string, scalar|null>>, hydroUnits: list<array<string, scalar|null>>, generationUnits: list<array<string, scalar|null>>}
      */
     public function toArray(array $meta): array
     {
@@ -76,6 +89,10 @@ final class ExtractResult
                 $this->storageUnits,
             ),
             'hydroUnits' => array_map(static fn(HydroUnitRecord $unit): array => $unit->toArray(), $this->hydroUnits),
+            'generationUnits' => array_map(
+                static fn(GenerationUnitRecord $unit): array => $unit->toArray(),
+                $this->generationUnits,
+            ),
         ];
     }
 }

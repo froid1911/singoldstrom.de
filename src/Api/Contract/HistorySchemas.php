@@ -118,6 +118,7 @@ final class HistorySchemas
                 'lastRunAt' => Schema::nullable(Schema::string()),
                 'lastRunOk' => Schema::nullable(Schema::boolean()),
                 'dataUntil' => Schema::nullable(Schema::string()),
+                'note' => Schema::nullable(Schema::string()),
             ], ['key', 'label', 'level', 'lastSuccessAt', 'lastRunAt', 'lastRunOk', 'dataUntil']),
             'StatusResponse' => Schema::object([
                 'sources' => Schema::array(Schema::ref('SourceState')),

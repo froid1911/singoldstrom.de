@@ -30,7 +30,7 @@ parameters:
     # Ab dieser Stunde meldet das Monitoring fehlende Preise für morgen
     app.best_times.stale_hour: 15
     # Signale älter als so viele Tage werden gelöscht
-    app.best_times.retention_days: 7
+    app.best_times.retention_days: 35
     # Postleitzahl für die Stromampel von Energy-Charts (meldet zusätzlich regionale Netzengpässe)
     app.best_times.postal_code: '86830'
 
@@ -65,6 +65,22 @@ parameters:
     app.review.build_from_day: 8
     # Szenario-Regler: Wirkungsgrad eines vollen Lade-/Entladezyklus der gedachten Stadtbatterie
     app.scenario.round_trip_efficiency: 0.9
+    # Szenario-Regler: gedachtes Windrad. In Schwabmünchen steht keines; allgemeine Kurve einer Schwachwindanlage,
+    # keine Herstellerangabe. Windgeschwindigkeit in 100 m Höhe (Open-Meteo-Archiv), mit dem Potenzgesetz
+    # (shear_exponent) auf Nabenhöhe umgerechnet. Unter cut_in_ms und ab cut_out_ms keine Leistung, dazwischen
+    # kubischer Anstieg bis rated_ms, darüber Nennleistung. loss_factor: pauschal für Stillstand, Leitungsverluste
+    # und Abschaltungen (Schall, Schatten, Fledermäuse). Nach einer Änderung das Referenzjahr neu bauen
+    app.scenario.wind.turbine_kw: 5500.0
+    app.scenario.wind.hub_height_m: 160.0
+    app.scenario.wind.max_turbines: 5
+    app.scenario.wind.shear_exponent: 0.2
+    app.scenario.wind.cut_in_ms: 3.0
+    app.scenario.wind.rated_ms: 11.0
+    app.scenario.wind.cut_out_ms: 25.0
+    app.scenario.wind.loss_factor: 0.85
+    # Einordnung der Volllaststunden, die das Modell für das Referenzjahr ergibt (steht auf /methodik hinter der Zahl).
+    # Gehört zum Referenzjahr: nach einem Neubau mit anderem Jahr anpassen oder auf null setzen
+    app.scenario.wind.note: 'Das ist vorsichtig gerechnet: Der Energie-Atlas Bayern nennt für moderne Anlagen in Bayern rund 2.000 Volllaststunden im Jahr, und 2025 war ein windschwaches Jahr. Gegen Messungen am Ort ist der Wert nicht geprüft.'
 
     # Umrechnungen unter der Live-Zahl: Energie je Einheit (kWh) mit Quelle; Texte im Frontend (lib/equivalents.ts)
     app.equivalents:

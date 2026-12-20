@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 
-export type ThemeColors = Record<'sun' | 'bar' | 'teal' | 'heroMuted' | 'heroLine' | 'heroChart' | 'muted' | 'line' | 'text' | 'surface' | 'normal', string>;
+export type ThemeColors = Record<'sun' | 'hydro' | 'bar' | 'teal' | 'heroMuted' | 'heroLine' | 'heroChart' | 'muted' | 'line' | 'text' | 'surface' | 'normal' | 'mapBiomass' | 'mapThermal' | 'mapWind', string>;
 
 const VARIABLES: Record<keyof ThemeColors, string> = {
   sun: '--sg-sun',
+  hydro: '--sg-mix-hydro',
   bar: '--sg-bar',
   teal: '--sg-teal',
   heroMuted: '--sg-hero-muted',
@@ -14,11 +15,15 @@ const VARIABLES: Record<keyof ThemeColors, string> = {
   text: '--sg-text',
   surface: '--sg-surface',
   normal: '--sg-normal',
+  mapBiomass: '--sg-map-biomass',
+  mapThermal: '--sg-map-thermal',
+  mapWind: '--sg-map-wind',
 };
 
 // Fallback, falls CSS nicht geladen ist (Tests): helle Werte aus DESIGN.md
 const FALLBACK: ThemeColors = {
   sun: '#abc950',
+  hydro: '#00b894',
   bar: '#273c82',
   teal: '#007976',
   heroMuted: '#c2cbe6',
@@ -29,6 +34,9 @@ const FALLBACK: ThemeColors = {
   text: '#121a33',
   surface: '#ffffff',
   normal: '#0a69ce',
+  mapBiomass: '#d6337f',
+  mapThermal: '#f47230',
+  mapWind: '#6a4ce2',
 };
 
 export function readThemeColors(): ThemeColors {

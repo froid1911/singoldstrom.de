@@ -10,6 +10,7 @@ use App\Enum\ImportType;
 use App\Monitoring\DataHealth;
 use App\Monitoring\SourceStatus;
 use App\Place\PlaceResolver;
+use App\Review\ReferenceYearFiles;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -75,7 +76,9 @@ final class SourceStatusTest extends WebTestCase
                 'charging' => 'unknown',
                 'irradiance' => 'unknown',
                 'weather' => 'unknown',
+                'hydro' => 'unknown',
                 'prices' => 'unknown',
+                'powerMix' => 'unknown',
                 'evShare' => 'unknown',
                 'referenceYear' => 'green',
             ],
@@ -124,12 +127,47 @@ final class SourceStatusTest extends WebTestCase
                 'charging' => 'yellow',
                 'irradiance' => 'yellow',
                 'weather' => 'yellow',
+                'hydro' => 'unknown',
                 'prices' => 'unknown',
+                'powerMix' => 'unknown',
                 'evShare' => 'red',
                 'referenceYear' => 'green',
             ],
             self::levels(),
         );
+    }
+
+    public function testHydroFollowsItsOwnThresholdsAndNamesUnassignedUnits(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+
+        self::saveRun(ImportType::HYDRO, '2026-12-17 10:30:00 UTC');
+        static::assertSame('green', self::levels()['hydro']);
+
+        // A failed last run with a recent success is a warning, not an outage
+        self::saveRun(ImportType::HYDRO, '2026-12-17 10:45:00 UTC', false, 'https://hnd.test/secret');
+        static::assertSame('yellow', self::levels()['hydro']);
+
+        $status = static::getContainer()->get(SourceStatus::class);
+        static::assertInstanceOf(SourceStatus::class, $status);
+        $hydro = array_values(array_filter(
+            $status->sources(self::defaultPlace()),
+            static fn(array $source): bool => 'hydro' === $source['key'],
+        ))[0];
+        static::assertSame('Abfluss (HND Bayern)', $hydro['label']);
+        // No MaStR import in this test: nothing unassigned
+        static::assertNull($hydro['note'] ?? null);
+        static::assertStringNotContainsString('secret', (string) json_encode($hydro));
+    }
+
+    public function testHydroTurnsRedAfterTwelveHours(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        self::saveRun(ImportType::HYDRO, '2026-12-16 22:59:00 UTC');
+
+        static::assertSame('red', self::levels()['hydro']);
     }
 
     public function testFailedLastRun(): void
@@ -185,5 +223,67 @@ final class SourceStatusTest extends WebTestCase
 
         static::assertSame(['mastr'], $red);
         static::assertCount(1, $health->problems(self::defaultPlace()));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function referenceYear(): array
+    {
+        $status = static::getContainer()->get(SourceStatus::class);
+        static::assertInstanceOf(SourceStatus::class, $status);
+        foreach ($status->sources(self::defaultPlace()) as $source) {
+            if ('referenceYear' === $source['key']) {
+                return $source;
+            }
+        }
+        static::fail('referenceYear missing');
+    }
+
+    public function testReferenceYearFollowsTheAvailableFilesNotOnlyTheRuns(): void
+    {
+        // Fixture files: 2025 and 2024
+        foreach ([
+            '2026-12-17 11:00 UTC' => 'green', // last year's file is there (checked in)
+            '2027-01-05 11:00 UTC' => 'green', // before the 8th the server has not built 2026 yet
+            '2027-01-10 11:00 UTC' => 'yellow', // after the 8th 2026 is still missing
+            '2027-02-02 11:00 UTC' => 'red', // still missing after January
+        ] as $now => $level) {
+            static::mockTime($now);
+            static::bootKernel();
+            $source = self::referenceYear();
+            static::assertSame($level, $source['level'], $now);
+            static::assertSame('2025-12-31T23:59:59+01:00', $source['dataUntil'], $now);
+            static::ensureKernelShutdown();
+        }
+    }
+
+    public function testReferenceYearWithoutAnyFileIsUnknown(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        static::getContainer()->set(ReferenceYearFiles::class, new ReferenceYearFiles('/nonexistent', '/nonexistent'));
+
+        $source = self::referenceYear();
+        static::assertSame('unknown', $source['level']);
+        static::assertNull($source['dataUntil']);
+    }
+
+    public function testPowerMixByTheAgeOfItsNewestStep(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        $em = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        static::assertInstanceOf(\Doctrine\ORM\EntityManagerInterface::class, $em);
+        $at = new \DateTimeImmutable('2026-12-17 10:15 UTC');
+        $mix = new \App\Entity\GridMix($at, $at);
+        $mix->record(['solar' => 1.0], null, $at);
+        $em->persist($mix);
+        $em->flush();
+
+        static::assertSame('green', self::levels()['powerMix']);
+
+        static::mockTime('2026-12-17 14:00:00 UTC');
+        static::assertSame('red', self::levels()['powerMix']);
     }
 }

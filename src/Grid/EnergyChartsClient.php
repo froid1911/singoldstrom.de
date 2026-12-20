@@ -11,11 +11,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Energy-Charts API (Fraunhofer ISE): day-ahead price DE-LU, the forecast renewable share of the load and the Stromampel.
+ * Power mix and grid frequency live in EnergyChartsGridClient.
  * Only API responses under CC BY 4.0 may be shown; other bidding zones are for private use only.
  */
 final readonly class EnergyChartsClient
 {
-    public const string BASE_URL = 'https://api.energy-charts.info';
+    public const string BASE_URL = EnergyChartsRequest::BASE_URL;
     public const string PRICE_PATH = '/price';
     public const string SHARE_PATH = '/ren_share_forecast';
     public const string SIGNAL_PATH = '/signal';
@@ -25,6 +26,9 @@ final readonly class EnergyChartsClient
     public const string SHARE_KEY = 'ren_share';
     public const string SIGNAL_KEY = 'signal';
     public const string REQUIRED_LICENSE = 'CC BY 4.0';
+    public const string UNIT_KEY = 'unit';
+    /** The price history divides by 10 to get ct/kWh; any other unit would show wrong numbers */
+    public const string PRICE_UNIT = 'EUR / MWh';
 
     public function __construct(
         private HttpClientInterface $httpClient,
@@ -46,6 +50,14 @@ final readonly class EnergyChartsClient
                 'Energy-Charts price licence is not %s: %s',
                 self::REQUIRED_LICENSE,
                 is_string($license) ? $license : 'missing',
+            ));
+        }
+        $unit = $data[self::UNIT_KEY] ?? null;
+        if (!is_string($unit) || !self::isPriceUnit($unit)) {
+            throw new RuntimeException(sprintf(
+                'Energy-Charts price unit is not %s: %s',
+                self::PRICE_UNIT,
+                is_string($unit) ? $unit : 'missing',
             ));
         }
 
@@ -81,24 +93,23 @@ final readonly class EnergyChartsClient
     }
 
     /**
+     * Spaces and case do not matter: "EUR / MWh" and "eur/mwh" are the same unit.
+     */
+    private static function isPriceUnit(string $unit): bool
+    {
+        $normalise = static fn(string $value): string => strtolower(str_replace(' ', '', $value));
+
+        return $normalise($unit) === $normalise(self::PRICE_UNIT);
+    }
+
+    /**
      * @param array<string, string> $query
      *
      * @return array<array-key, mixed>
      */
     private function get(string $path, array $query): array
     {
-        $response = $this->httpClient->request('GET', self::BASE_URL . $path, ['query' => $query, 'timeout' => 15]);
-        $status = $response->getStatusCode();
-        if (429 === $status) {
-            $retryAfter = $response->getHeaders(false)['retry-after'][0] ?? 'unknown';
-
-            throw new RuntimeException(sprintf('Energy-Charts HTTP 429 on %s, Retry-After: %s', $path, $retryAfter));
-        }
-        if ($status >= 400) {
-            throw new RuntimeException(sprintf('Energy-Charts HTTP %d on %s', $status, $path));
-        }
-
-        return $response->toArray();
+        return new EnergyChartsRequest($this->httpClient)->get($path, $query);
     }
 
     /**

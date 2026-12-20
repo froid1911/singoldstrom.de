@@ -7,11 +7,12 @@ namespace App\Mastr;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Streams the MaStR full export (ZIP or unpacked directory) and keeps solar, storage and hydropower units of one
- * municipality.
+ * Streams the MaStR full export (ZIP or unpacked directory) and keeps solar, storage, hydropower and other generation
+ * units (biomass, combustion, wind, geothermal) of one municipality.
  *
  * Files used: Katalogwerte.xml, EinheitenSolar_*.xml, EinheitenStromSpeicher_*.xml, AnlagenStromSpeicher_*.xml,
- * EinheitenWasser.xml and Marktakteure_*.xml (operator type; company names only for organisations).
+ * EinheitenWasser.xml, EinheitenBiomasse.xml, EinheitenVerbrennung.xml, EinheitenWind.xml,
+ * EinheitenGeothermieGrubengasDruckentspannung.xml and Marktakteure_*.xml (operator type; company names only for organisations).
  * Personal data (names of natural persons, operator numbers, unit names, streets) is never copied into the result;
  * unit names only for confirmed municipal operators.
  */
@@ -27,6 +28,7 @@ final readonly class MastrExtractor
         private OperatorDirectory $operators,
         private HydroExtractor $hydroExtractor,
         private OperatorAssigner $operatorAssigner,
+        private GenerationUnitExtractor $generationExtractor,
         #[Autowire('%app.mastr.municipal_operators%')]
         private array $municipalOperators = [],
     ) {}
@@ -41,6 +43,7 @@ final readonly class MastrExtractor
         $locationToPv = $this->extractSolar($directory, $mapper, $result, $municipal, $scope);
         $this->storageExtractor->extract($directory, $mapper, $result, $locationToPv, $scope);
         $this->hydroExtractor->extract($directory, $mapper, $result, $scope);
+        $this->generationExtractor->extract($directory, $mapper, $result, $municipal, $scope);
         $this->operatorAssigner->assign($directory, $catalog, $result);
 
         return $result;

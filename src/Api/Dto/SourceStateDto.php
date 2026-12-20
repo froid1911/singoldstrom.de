@@ -16,6 +16,7 @@ final class SourceStateDto extends AbstractDto
     public ?string $lastRunAt;
     public ?bool $lastRunOk;
     public ?string $dataUntil;
+    public ?string $note = null;
 
     /**
      * @param array<string, mixed> $data

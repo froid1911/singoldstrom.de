@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { Balcony, PlantFeature, Plants, HeatPump, Review, ReviewYears, BestTimeHour, BestTimes, Buildout, ChargingStationFeature, ChargingStations, EvShare, Generation, LatestChanges, Market, MarketDay, Meta, Municipal, Records, Scenario, Segments, StatusResponse, Summary, TrafficLightQuarter, TrafficLightValue } from '../api/types';
+import type { CityMix, Hydro, Now, OpenApiDocument, GridFrequency, GridMix, GridPrices, Balcony, PlantFeature, Plants, HeatPump, Review, ReviewYears, BestTimeHour, BestTimes, Buildout, ChargingStationFeature, ChargingStations, EvShare, Generation, LatestChanges, Market, MarketDay, Meta, Municipal, Records, Scenario, Segments, StatusResponse, Summary, TrafficLightQuarter, TrafficLightValue } from '../api/types';
 
 const quarter = (day: string, index: number): string => {
   const minutes = index * 15;
@@ -88,6 +88,41 @@ export const segments: Segments = {
   ],
 };
 
+const hydroAssumptions: Hydro['assumptions'] = {
+  fullLoadHours: 4132,
+  source: 'Energienutzungsplan (bifa, 27.03.2025), Tabelle 29: 21.361 MWh/a bei 5.170 kW',
+  calibrationYears: 10,
+  maxAgeMinutes: 180,
+  gauges: [
+    { key: 'tuerkheim', name: 'Türkheim', river: 'Wertach', designFlowM3s: 12 },
+    { key: 'langerringen', name: 'Langerringen', river: 'Singold', designFlowM3s: 1.1 },
+  ],
+};
+
+export const hydro: Hydro = {
+  calibrated: true,
+  nowKw: 1840,
+  shareOfCapacity: 0.667,
+  consumptionShare: 0.21,
+  asOf: '2026-12-17T11:45:00+01:00',
+  capacityKw: 2760,
+  units: 6,
+  gauges: [
+    { key: 'tuerkheim', name: 'Türkheim', river: 'Wertach', flowM3s: 8.33, asOf: '2026-12-17T11:45:00+01:00' },
+    { key: 'langerringen', name: 'Langerringen', river: 'Singold', flowM3s: 0.862, asOf: '2026-12-17T11:45:00+01:00' },
+  ],
+  day: {
+    date: '2026-12-17',
+    points: [
+      { time: '2026-12-17T00:00:00+01:00', kw: 2100 },
+      { time: '2026-12-17T06:00:00+01:00', kw: 2000 },
+      { time: '2026-12-17T11:45:00+01:00', kw: 1840 },
+    ],
+    kwhSoFar: 22400,
+  },
+  assumptions: hydroAssumptions,
+};
+
 export const meta: Meta = {
   place: {
     plz: '86830',
@@ -124,6 +159,20 @@ export const meta: Meta = {
       name: 'Börsenstrompreise und Erneuerbaren-Anteil',
       publisher: 'Bundesnetzagentur | SMARD.de und Fraunhofer ISE, über Energy-Charts',
       url: 'https://www.energy-charts.info',
+      license: 'CC BY 4.0',
+    },
+    {
+      key: 'energy-charts-grid',
+      name: 'Netzfrequenz und Strommix Deutschland',
+      publisher: 'Fraunhofer ISE, über Energy-Charts',
+      url: 'https://www.energy-charts.info',
+      license: 'CC BY 4.0',
+    },
+    {
+      key: 'hnd',
+      name: 'Abfluss an Wertach und Singold (Pegel Türkheim und Langerringen)',
+      publisher: 'Bayerisches Landesamt für Umwelt',
+      url: 'https://www.hnd.bayern.de',
       license: 'CC BY 4.0',
     },
     {
@@ -171,7 +220,12 @@ export const meta: Meta = {
     trackedFactor: 1.2,
     greenThreshold: 0.6,
     fallbackShare: 0.028,
+    energyCarriers: {
+      renewable: ['Sonne', 'Wasser', 'Wind', 'Biomasse'],
+      fossil: ['Erdgas', 'Heizöl und andere Mineralölprodukte', 'Steinkohle', 'Braunkohle', 'nicht biogener Abfall'],
+    },
     location: { latitude: 48.1789, longitude: 10.7578 },
+    hydro: hydroAssumptions,
     consumption: {
       householdsMwh: 17_300,
       commercialMwh: 56_800,
@@ -192,7 +246,23 @@ export const meta: Meta = {
     },
     bestTimes: { weightRenewable: 0.5, weightPrice: 0.3, weightPv: 0.2, windowHours: 3 },
     market: { minPricedShare: 0.95 },
-    scenario: { roundTripEfficiency: 0.9, fallbackSpecificYield: 950 },
+    scenario: {
+      roundTripEfficiency: 0.9,
+      fallbackSpecificYield: 950,
+      wind: {
+        turbineKw: 5500,
+        hubHeightM: 160,
+        maxTurbines: 5,
+        shearExponent: 0.2,
+        cutInMs: 3,
+        ratedMs: 11,
+        cutOutMs: 25,
+        lossFactor: 0.85,
+        fullLoadHours: 1292,
+        referenceYear: 2025,
+        note: 'Das ist vorsichtig gerechnet.',
+      },
+    },
   },
 };
 
@@ -281,6 +351,11 @@ export const market: Market = {
 
 export const municipal: Municipal = {
   units: [{ name: 'PV Grundschule', kwp: 49.5, commissionedYear: 2012, estimatedAnnualKwh: 47_030 }],
+  generationUnits: [
+    { name: 'BHKW Kläranlage', kw: 50, commissionedYear: 2020, fuel: 'Klärgas', renewable: true },
+    { name: 'BHKW Hallenbad', kw: 49.2, commissionedYear: 2026, fuel: 'Erdgas', renewable: false },
+    { name: null, kw: 100, commissionedYear: null, fuel: 'Erdgas', renewable: false },
+  ],
   totals: { count: 1, kwp: 49.5, estimatedAnnualKwh: 47_030 },
   specificYieldKwhPerKwp: 950,
   specificYieldSource: 'config',
@@ -304,7 +379,21 @@ export const scenario: Scenario = {
     method: null,
   },
   current: { pvKwp: 25_100, pvUnits: 2045, storageKwh: 26_000, storageUnits: 898 },
-  assumptions: { roundTripEfficiency: 0.9, strategy: 'greedy', gridCharging: false },
+  // Wind weht in diesem Testjahr gleichmäßig, auch nachts
+  windPerKw: new Array<number>(48).fill(0.3),
+  assumptions: {
+    roundTripEfficiency: 0.9,
+    strategy: 'greedy',
+    gridCharging: false,
+    wind: { turbineKw: 5500, hubHeightM: 160, maxTurbines: 5, lossFactor: 0.85 },
+  },
+};
+
+/** Referenzjahr, das vor dem Wind gebaut wurde */
+export const scenarioWithoutWind: Scenario = {
+  ...scenario,
+  windPerKw: null,
+  assumptions: { ...scenario.assumptions, wind: null },
 };
 
 export const evShare: EvShare = {
@@ -348,6 +437,16 @@ export const status: StatusResponse = {
     { key: 'irradiance', label: 'Einstrahlung (Open-Meteo)', level: 'yellow', lastSuccessAt: '2026-12-17T11:20:00+01:00', lastRunAt: '2026-12-17T11:45:00+01:00', lastRunOk: false, dataUntil: null },
     { key: 'evShare', label: 'E-Auto-Anteil (Kraftfahrt-Bundesamt)', level: 'red', lastSuccessAt: null, lastRunAt: '2026-12-05T04:37:00+01:00', lastRunOk: false, dataUntil: null },
     { key: 'prices', label: 'Strompreise und Erneuerbaren-Anteil (Energy-Charts)', level: 'unknown', lastSuccessAt: null, lastRunAt: null, lastRunOk: null, dataUntil: null },
+    {
+      key: 'hydro',
+      label: 'Abfluss (HND Bayern)',
+      level: 'green',
+      lastSuccessAt: '2026-12-17T11:46:00+01:00',
+      lastRunAt: '2026-12-17T11:46:00+01:00',
+      lastRunOk: true,
+      dataUntil: null,
+      note: '1 Wasserkraftanlage ist keinem Pegel zugeordnet und zählt nicht mit.',
+    },
   ],
 };
 
@@ -389,28 +488,196 @@ export const heatPump: HeatPump = {
   assumptions: { carnotEfficiency: 0.45, flowTempFloor: 35, flowTempRadiator: 55, maxCop: 7, indoorTemp: 20, heatingLimit: 15 },
 };
 
-const plant = (id: string, coordinates: [number, number], properties: Omit<PlantFeature['properties'], 'unitUrl'>): PlantFeature => ({
+const plant = (id: string, coordinates: [number, number], properties: PlantFeature['properties']): PlantFeature => ({
   type: 'Feature',
   id,
   geometry: { type: 'Point', coordinates },
-  properties: { ...properties, unitUrl: `https://www.marktstammdatenregister.de/MaStR/Einheit/Einheiten/ErweiterteOeffentlicheEinheitenuebersicht?filter=MaStR-Nr.~eq~%27${id}%27` },
+  properties,
 });
 
 export const plants: Plants = {
   type: 'FeatureCollection',
   center: { latitude: 48.1789, longitude: 10.7578 },
   features: [
-    plant('SEE900000000303', [10.7612, 48.1731], { kind: 'pv-ground', kw: 400, kwh: null, commissioned: '2022-05', name: null, municipal: false }),
-    plant('SEE900000000301', [10.7601, 48.1711], { kind: 'pv-roof', kw: 120, kwh: null, commissioned: '2021-03', name: 'Stadt Schwabmünchen', municipal: true }),
-    plant('SEE900000000201', [10.7522, 48.1801], { kind: 'hydro', kw: 160, kwh: null, commissioned: '1952-06', name: 'Fiktive Wasserkraft GmbH', municipal: false }),
-    plant('SEE900000000105', [10.76, 48.1755], { kind: 'storage', kw: 250, kwh: 500, commissioned: '2025-05', name: null, municipal: false }),
+    plant('SEE900000000303', [10.7612, 48.1731], { kind: 'pv-ground', kw: 400, kwh: null, commissioned: '2022-05', name: null, municipal: false, fuel: null, renewable: true }),
+    plant('SEE900000000301', [10.7601, 48.1711], { kind: 'pv-roof', kw: 120, kwh: null, commissioned: '2021-03', name: 'Stadt Schwabmünchen', municipal: true, fuel: null, renewable: true }),
+    plant('SEE900000000201', [10.7522, 48.1801], { kind: 'hydro', kw: 160, kwh: null, commissioned: '1952-06', name: 'Fiktive Wasserkraft GmbH', municipal: false, fuel: null, renewable: true }),
+    plant('SEE900000000105', [10.76, 48.1755], { kind: 'storage', kw: 250, kwh: 500, commissioned: '2025-05', name: null, municipal: false, fuel: null, renewable: null }),
+    plant('SEE900000000502', [10.78, 48.182], { kind: 'thermal', kw: 600, kwh: null, commissioned: '2015-03', name: 'Fiktiv Wärme GmbH', municipal: false, fuel: 'Erdgas', renewable: false }),
+    plant('SEE900000000501', [10.781, 48.181], { kind: 'biomass', kw: 50, kwh: null, commissioned: '2008-11', name: 'Fiktiv Wärme GmbH', municipal: false, fuel: 'Klärgas', renewable: true }),
   ],
-  aggregate: { pv: { units: 1980, kw: 18240.5 }, storage: { units: 902, kw: 7100, kwh: 9800.4 }, hydro: { units: 3, kw: 62 } },
+  aggregate: {
+    pv: { units: 1980, kw: 18240.5 },
+    storage: { units: 902, kw: 7100, kwh: 9800.4 },
+    hydro: { units: 3, kw: 62 },
+    generation: { units: 18, kw: 4330 },
+  },
+};
+
+export const now: Now = {
+  timestamp: '2026-12-17T12:00:00+01:00',
+  pvKw: 3412,
+  todayKwh: 4210,
+  todayForecastKwh: 9800,
+  installedKwp: 25100,
+  selfSufficiencyNow: 0.38,
+  selfSufficiencyToday: 0.21,
+  priceCtKwh: 9.4,
+  trafficLight: 'green',
+  attribution: 'Singoldstrom (Schätzung aus Marktstammdatenregister und Open-Meteo). Börsenstrompreise: Bundesnetzagentur | SMARD.de (CC BY 4.0) via Energy-Charts',
+};
+
+export const openApi: OpenApiDocument = {
+  openapi: '3.1.0',
+  info: { title: 'Singoldstrom API' },
+  paths: {
+    '/api/now': { get: { summary: 'Die wichtigsten aktuellen Werte in einer flachen Antwort' } },
+    '/api/generation': {
+      get: { summary: 'Geschätzte PV-Erzeugung eines Tages in Viertelstunden', parameters: [{ name: 'date', in: 'query' }] },
+    },
+    '/api/review/{year}': { get: { summary: 'Jahresrückblick', parameters: [{ name: 'year', in: 'path' }] } },
+  },
+};
+
+export const cityMix: CityMix = {
+  totalKw: 28550,
+  renewableKw: 23550,
+  renewableShare: 0.825,
+  groups: [
+    { key: 'solar', label: 'Sonne', renewable: true, units: 2100, kw: 23500, share: 0.823 },
+    { key: 'hydro', label: 'Wasserkraft', renewable: true, units: 2, kw: null, share: null },
+    {
+      key: 'chp-renewable',
+      label: 'Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas)',
+      renewable: true,
+      units: 1,
+      kw: 50,
+      share: 0.002,
+      fuels: [{ key: 'biomass', label: 'Klärgas', units: 1 }],
+    },
+    {
+      key: 'chp-fossil',
+      label: 'Kraft-Wärme-Kopplung (Erdgas)',
+      renewable: false,
+      units: 19,
+      kw: 5000,
+      share: 0.175,
+      fuels: [
+        { key: 'natural_gas', label: 'Erdgas', units: 18 },
+        { key: 'other_gas', label: 'andere Gase', units: 1 },
+      ],
+    },
+  ],
+  solarNowKw: 3525,
+  solarNowShareOfCapacity: 0.15,
+  hydroNowKw: 1840,
+  minGroup: 3,
+  asOf: '2026-12-17T20:56:00+01:00',
+};
+
+type PriceDayFixture = GridPrices['days'][number];
+
+/** Tag aus 96 Werten, mit denselben abgeleiteten Feldern wie die API (Mittel, Min, Max, Stundenmittel) */
+const priceDayOf = (date: string, weekday: number, slots: (number | null)[], kind: PriceDayFixture['kind'] = 'past', sunSlots: number[] = [], sunHours: number[] = []): PriceDayFixture => {
+  const mean = (values: (number | null)[]): number | null => {
+    const present = values.filter((value): value is number => value !== null);
+    return present.length === 0 ? null : Math.round((present.reduce((sum, value) => sum + value, 0) / present.length) * 10) / 10;
+  };
+  const present = slots.filter((value): value is number => value !== null);
+  return {
+    date,
+    kind,
+    weekday,
+    average: mean(slots),
+    min: present.length === 0 ? null : Math.min(...present),
+    max: present.length === 0 ? null : Math.max(...present),
+    slots,
+    hours: Array.from({ length: 24 }, (_, hour) => mean(slots.slice(hour * 4, hour * 4 + 4))),
+    sunSlots,
+    sunHours,
+  };
+};
+
+const priceDay = (date: string, weekday: number, fill: number | null, kind: PriceDayFixture['kind'] = 'past'): PriceDayFixture =>
+  priceDayOf(date, weekday, Array.from({ length: 96 }, () => fill), kind);
+
+// 17.12.: 13:15 Uhr negativ, 18:00 Uhr teuer, 02:00 Uhr ohne Wert; viel Sonne von 11:45 bis 13:30 Uhr
+const priceToday = priceDayOf(
+  '2026-12-17',
+  4,
+  Array.from({ length: 96 }, (_, index) => (index === 53 ? -4.2 : index === 72 ? 31 : index === 8 ? null : 10)),
+  'today',
+  [47, 48, 49, 50, 51, 52, 53],
+  [12],
+);
+
+/** Stand wie in den übrigen Fixtures: Donnerstag, 17.12.2026 */
+export const gridPrices: GridPrices = {
+  unit: 'ct/kWh',
+  from: '2026-12-15',
+  to: '2026-12-17',
+  min: -4.2,
+  max: 31,
+  steps: [0, 5, 10, 15, 20, 30],
+  summary: {
+    average: 11.3,
+    cheapestHour: { date: '2026-12-17', hour: 13, price: 6.5 },
+    dearestHour: { date: '2026-12-17', hour: 18, price: 15.3 },
+    negativeHours: 0.25,
+  },
+  typicalDay: {
+    slots: Array.from({ length: 96 }, (_, index) => (index === 53 ? 4.2 : index === 72 ? 21.8 : index === 8 ? 12.5 : 11.3)),
+    today: priceToday.slots,
+  },
+  sun: { threshold: 0.5 },
+  days: [priceToday, priceDay('2026-12-16', 3, 12.5), priceDay('2026-12-15', 2, null)],
+  attribution: 'Börsenstrompreise: Bundesnetzagentur | SMARD.de (CC BY 4.0) via Energy-Charts',
+};
+
+/** Wie gridPrices, dazu morgen (Freitag) und zurück bis zum Wochenende davor */
+export const gridPricesWithTomorrow: GridPrices = {
+  ...gridPrices,
+  from: '2026-12-12',
+  days: [priceDay('2026-12-18', 5, 7, 'tomorrow'), ...gridPrices.days, priceDay('2026-12-14', 1, 8), priceDay('2026-12-13', 7, 3), priceDay('2026-12-12', 6, 4)],
+};
+
+export const gridMix: GridMix = {
+  timestamp: '2026-12-17T11:15:00+01:00',
+  totalMw: 50000,
+  renewableShare: 0.6,
+  groups: [
+    { key: 'solar', label: 'Sonne', mw: 5000, share: 0.1 },
+    { key: 'hydro', label: 'Wasser', mw: 1000, share: 0.02 },
+    { key: 'wind', label: 'Wind', mw: 20000, share: 0.4 },
+    { key: 'biomass', label: 'Biomasse', mw: 4000, share: 0.08 },
+    { key: 'coal', label: 'Kohle', mw: 10000, share: 0.2 },
+    { key: 'gas', label: 'Erdgas', mw: 8000, share: 0.16 },
+    { key: 'other', label: 'Sonstige', mw: 2000, share: 0.04 },
+  ],
+  attribution: 'Energy-Charts / Fraunhofer ISE (CC BY 4.0)',
+};
+
+export const gridFrequency: GridFrequency = {
+  timestamp: '2026-12-17T12:01:07+01:00',
+  hz: 50.012,
+  deviationMhz: 12,
+  minHz: 49.981,
+  maxHz: 50.024,
+  ageSeconds: 150,
+  scale: { minHz: 49.8, maxHz: 50.2, normalMhz: 20, fullReserveMhz: 200 },
+  attribution: 'Netzfrequenz: Energy-Charts / Fraunhofer ISE (CC BY 4.0)',
 };
 
 export const API: Record<string, unknown> = {
+  '/api/grid/prices': gridPrices,
+  '/api/grid/mix': gridMix,
+  '/api/grid/frequency': gridFrequency,
   '/api/plants': plants,
+  '/api/mix': cityMix,
+  '/api/now': now,
+  '/api/openapi.json': openApi,
   '/api/heat-pump': heatPump,
+  '/api/hydro': hydro,
   '/api/review': reviewYears,
   '/api/review/2025': review,
   '/api/review/2024': { ...review, year: 2024, previousYear: null, co2: null, evShare: null },

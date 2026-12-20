@@ -51,6 +51,7 @@ der Eindruck einer offiziellen Seite nicht.
 | `hint-text`      | `#3C4A2A` | `#CBD6B4` | Text im Hinweisband |
 | `score-1` … `score-5` | `#D7E6E5` `#B0CECC` `#86B4B1` `#569895` `#007976` | `#1A3758` `#22506A` `#2A6C7E` `#348D94` `#3FB3AE` | Stundenband „Beste Zeit für Strom“: `teal` in OKLab zur Fläche gemischt (18/36/55/76/100 %), Helligkeit gleichmäßig gestuft; nie als Textfarbe |
 | `signal-green`, `signal-yellow`, `signal-red` | `#5E8A1A` `#B07D00` `#C93A32` | `#ABC950` `#F2C14E` `#F0716A` | Stromampel (Energy-Charts) in „Beste Zeit für Strom“; mindestens 3:1 gegen `surface` und `track`; Netzengpass in `signal-red`; nie ohne Text daneben |
+| `price-0` … `price-6` | `#ABC950` `#DBF2A8` `#C6D0E4` `#848DA0` `#CC8A1E` `#B8522A` `#8D0018` | `#ABC950` `#4A661C` `#283964` `#5C668D` `#CC9718` `#C9683E` `#FC7A84` | Preis-Heatmap (`/netz`), feste Stufen unter 0 / 0–5 / 5–10 / 10–15 / 15–20 / 20–30 / ab 30 ct/kWh (Grenzen in `app.grid.price_steps`). Zweiseitig: `sun` für negativ, ein Grünton für sehr günstig, Blaugrau in der Mitte, Orange bis Rot für teuer; nie als Textfarbe. „Kein Wert“ ist schraffiert in `track` |
 | `btn`            | `#273C82` | `#ABC950` | Primärbutton, aktiver Filter |
 | `btn-text`       | `#FFFFFF` | `#0B1330` | Text darauf |
 | `map-bg` / `map-road` / `map-river` | `#E6EAF2` / `#FFFFFF` / `#9FD0CE` | `#141F48` / `#22326A` / `#1C5560` | Kartenstil (Vektorkacheln bzw. Leaflet-Theme) |
@@ -63,6 +64,18 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
 - Die Wahl wird in `localStorage` gespeichert. Das ist technisch notwendig, kein Tracking, braucht keinen Consent.
 - Kein Aufblitzen beim Laden: Ein kleines Inline-Script im `<head>` der Twig-Shell setzt `data-theme`, bevor React startet.
 - Charts und die Karte lesen ihre Farben aus den CSS-Variablen, damit sie beim Umschalten mitwechseln.
+
+### Preis-Heatmap: Farbskala
+- Geprüft mit der Simulation nach Machado et al. (Protanopie und Deuteranopie, volle Ausprägung), Abstand ΔE in OKLab × 100
+  über **alle** Paare, weil in einer Heatmap jede Stufe neben jeder liegen kann. Hell: kleinster Abstand 10,2 (`price-0`
+  gegen `price-4`), benachbarte Stufen mindestens 12,5. Dunkel: kleinster Abstand 7,9 (`price-0` gegen `price-4`),
+  benachbarte Stufen mindestens 9,4. Ziel ist 8; im Dunkelmodus liegt ein Paar knapp darunter, das nie direkt
+  aufeinander folgt.
+- Der warme Arm ist dunkler bzw. anders hell als der grüne. Das trägt die Unterscheidung bei Rot-Grün-Schwäche; deshalb
+  die Werte nicht einzeln nachfärben, sondern die Skala als Ganzes neu prüfen.
+- Kontrast zur Kartenfläche: hell 1,2 (`price-1`) bis 9,8 (`price-6`), dunkel 1,4 (`price-2`) bis 8,6 (`price-0`). Die
+  Stufen nahe an der Fläche liegen unter 3:1; den Wert liefern deshalb immer auch der Tooltip, die Legende und die
+  versteckte Tabelle. Farbe ist nie das einzige Merkmal.
 
 ## Typografie
 - Überschriften und Zahlen: **Prompt** 500/600/700 (wie die Stadtseite)
@@ -83,14 +96,22 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
 ## Seitenaufbau (Startseite)
 1. **Header** (`hero`): Logo, Pill-Navigation, Ortswechsler (Gebiet/Ort/PLZ), Theme-Umschalter; bei gewähltem
    Fremdort darunter das Kontextband „Du siehst Daten für …“ mit Rückweg
-2. **Hero** (`hero`): Live-Indikator (pulsierender Punkt, respektiert `prefers-reduced-motion`), „Schwabmünchen erzeugt gerade“, große kW-Zahl, Erklärsatz, drei Kacheln (heute bisher / Prognose / gestern); rechts die Tageskurve (Fläche heute, Prognose gestrichelt, Linie gestern, Marker „jetzt“)
+2. **Hero** (`hero`): Live-Indikator (pulsierender Punkt, respektiert `prefers-reduced-motion`), „Schwabmünchen erzeugt gerade“, große kW-Zahl, Erklärsatz, drei Kacheln (heute bisher / Prognose / gestern); rechts die Tageskurve (Fläche heute, Prognose gestrichelt, Linie gestern, Marker „jetzt“; die geschätzte Wasserkraft als Linie in `mix-hydro`, hell `#00b894`, dunkel `#00a888`, Datenlücken bleiben Lücken)
 2a. **Ortseinstieg** (nur Standardort): Karte „Für deinen Ort“ mit Ort-/Bezirk-/PLZ-Suche und „Meinen Standort verwenden“
 3. **KPI-Reihe**: installierte Leistung, Anlagen, Speicher, Ladepunkte, jeweils mit dem Zubau im laufenden Jahr
 4. **Hinweisband „grün laden“** mit CTA zu den Ladesäulen (nur sichtbar, wenn die Schätzung über einem Schwellwert liegt)
 4b. **Beste Zeit für Strom**: Karte mit „Heute“ und „Morgen“, je das empfohlene Fenster als Text und ein Stundenband (Stufen `score-1` bis `score-5`, darunter ein Balken in `text` unter den Fensterstunden, vergangene Stunden abgeschwächt, Stunden ohne Daten schraffiert in `track`), Stundenwerte als Tabelle zum Aufklappen; für heute zusätzlich die Stromampel: Status-Zeile „Stromampel jetzt: …“ in der Textzeile, darunter ein Band aus Viertelstunden in `signal`-Farben und eine Spalte „Ampel“ in der Tabelle
 4c. **Sonnenstrom am Strommarkt**: Karte mit „Marktwert heute bisher“ und „Negative Preise heute“ als große Zahlen, darunter Balken pro Tag im laufenden Monat (`bar`, heute `sun`, unvollständige Tage schraffiert in `bar`), ab zwei Monaten Daten Umschalter „Monat | Jahr“; Erklärtext zu negativen Preisen zum Aufklappen, Hinweis „Schätzung, nicht die Vergütung der Betreiber“
 5. **PV-Zubau pro Jahr** (Balken `bar`, laufendes Jahr `sun`) neben **Ortsteilen** (Fortschrittsbalken `teal`)
-7. **Footer** (`hero`): Quellenangaben, Datenstand, Hinweis „privates Projekt“, Über / Impressum / Datenschutz
+7. **Footer** (`hero`): oben links Logo, Kurzbeschreibung, Hinweis „privates Projekt“; rechts drei
+   Linkgruppen „Entdecken“ (Anlagenkarte, Jahresrückblick, Daten), „Projekt“ (Über das Projekt, Methodik, Status, Meine
+   Anlage fehlt?) und „Rechtliches“ (Impressum, Datenschutz). Darunter, durch eine Linie (`hero-line`) getrennt, die
+   Quellenangaben in kleiner Schrift, ab `md` zweispaltig, jede Zeile mit fettem Label in Weiß, danach der Datenstand.
+
+## Textseiten
+- `/ueber` „Über das Projekt“: worum es geht, dann Daten (CSV, Status), Quellcode, Über mich (mit Foto)
+- `/methodik` „Methodik“: Rechenweg, Annahmen aus der Config, Grenzen, Quellen mit Datenstand. Andere Seiten verlinken
+  Abschnitte per Anker (`/methodik#rekorde`, `#rueckblick`, `#waermepumpen`, `#co2`, `#anlagenkarte`)
 
 ## Ortswechsler (Gebiet/Ort/PLZ)
 - Der Header zeigt neben dem Theme-Umschalter eine Pille mit Pin, kurzem Ortsnamen und Chevron
@@ -151,6 +172,24 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
 
 Responsiv: Alle Zeilen sind `flex-wrap` bzw. `grid auto-fit`. Unter etwa 900 px stapelt sich alles einspaltig,
 die Karte steht vor der Liste, die Navigation bricht um.
+
+## Seitenaufbau (Stromnetz, `/netz`): Preis-Heatmap
+Karte „Börsenstrompreise der letzten 30 Tage“, von oben nach unten:
+1. **Vier Kennzahlen** (Kacheln in `track`): Ø Preis, günstigste und teuerste Stunde mit Datum, Stunden mit negativem Preis
+2. **Heatmap**: eine Zeile je Tag (18 px, schmal 20 px), neuester oben, Felder mit 1 px Abstand in `price-0` bis `price-6`.
+   Links die Beschriftung (Sa/So fett in `text`, 6 px Abstand über jedem Sonntag), „Morgen“ als oberste Zeile, sobald
+   Day-Ahead-Preise vorliegen. „Heute“ hat einen Rahmen in `text`, die laufende Viertelstunde einen Ring und die Marke
+   „jetzt“. Senkrechte Hilfslinien bei 6, 12 und 18 Uhr in `surface` (3 px). Ein Punkt (3 px, `text`) markiert Felder, in
+   denen die geschätzte PV-Leistung der Stadt über 50 % ihres Tagesmaximums lag (`app.grid.price_sun_threshold`, abschaltbar).
+   Rechts je Tag ein Balken in `bar` für das Tagesmittel und ein Strich in `text` von Min bis Max; Spitzen über der
+   Skala enden in einem Pfeil.
+3. **Tooltip** am gewählten Feld (Zeiger, Antippen, Pfeiltasten; Ring in `normal`), dieselbe Aussage als Textzeile darunter
+4. **Legende** mit allen Stufen, „kein Wert“ (schraffiert), „jetzt“ und dem PV-Punkt; Erklärtext
+5. **Der typische Tag**: Mittel je Viertelstunde in `muted`, heute in `teal`, eine Achse in ct/kWh
+
+Unter 640 px fasst die Heatmap nach Stunden zusammen (24 statt 96 Spalten, Stundenmittel), rechts bleibt nur der Balken.
+Die Heatmap ist `role="img"` mit der Kernaussage im `aria-label` und per Tab erreichbar; die versteckte Tabelle nennt
+je Tag Minimum, Maximum und Mittel.
 
 ## Barrierefreiheit
 - Kontraste WCAG AA in beiden Modi, Hellgrün nie als Textfarbe auf Weiß

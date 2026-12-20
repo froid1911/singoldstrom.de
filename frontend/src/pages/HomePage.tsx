@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react';
-import type { Balcony, HeatPump, BestTimes, Buildout, Generation, Market, Meta, Municipal, Records, Segments, Summary } from '../api/types';
+import type { Balcony, HeatPump, Hydro, BestTimes, Buildout, Generation, Market, Meta, Municipal, Records, Segments, Summary } from '../api/types';
+import { CityMixCard } from '../components/dashboard/CityMixCard';
 import { BestTimesCard } from '../components/dashboard/BestTimesCard';
 import { GreenHint } from '../components/dashboard/GreenHint';
 import { HeatPumpCard } from '../components/dashboard/HeatPumpCard';
+import { HydroCard } from '../components/dashboard/HydroCard';
 import { KpiRow, summaryKpis } from '../components/dashboard/KpiRow';
 import { LiveTile } from '../components/dashboard/LiveTile';
 import { RecordHint } from '../components/dashboard/RecordHint';
@@ -38,6 +40,7 @@ export function HomePage() {
   const records = useApi<Records>('/api/records');
   const balcony = useApi<Balcony>('/api/balcony');
   const heatPump = useApi<HeatPump>('/api/heat-pump', POLL_MS);
+  const hydro = useApi<Hydro>('/api/hydro', POLL_MS);
 
   return (
     <>
@@ -63,7 +66,7 @@ export function HomePage() {
           />
           {generation.status === 'ok' ? (
             <Suspense fallback={<Placeholder state="loading" label="Tagesverlauf" dark />}>
-              <DayChart generation={generation.data} />
+              <DayChart generation={generation.data} hydro={hydro.status === 'ok' && hydro.data.calibrated ? hydro.data.day.points : undefined} />
             </Suspense>
           ) : (
             <Placeholder state={generation.status} label="Tagesverlauf" dark />
@@ -75,6 +78,11 @@ export function HomePage() {
       {summary.status === 'ok' && summary.data.live.greenCharging ? <GreenHint /> : null}
       {records.status === 'ok' ? <RecordHint records={records.data} /> : null}
       <ReviewTeaser />
+      {hydro.status === 'ok' && hydro.data.calibrated && hydro.data.units > 0 ? (
+        <div className="container-page mt-8">
+          <HydroCard data={hydro.data} />
+        </div>
+      ) : null}
 
       <div id="beste-zeit" className="container-page mt-8 scroll-mt-6">
         {bestTimes.status === 'ok' ? (
@@ -121,6 +129,7 @@ export function HomePage() {
           <MunicipalSection data={municipal.data} />
         </div>
       ) : null}
+      <CityMixCard />
       {/* Wärmepumpen-Wetter steht das ganze Jahr am Ende (Entscheidung des Betreibers) */}
       {heatPump.status === 'ok' ? (
         <div className="container-page mt-8">

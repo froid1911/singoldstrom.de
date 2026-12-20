@@ -11,7 +11,8 @@ describe('App', () => {
   });
 
   it.each([
-    ['/ueber', 'Über & Methodik'],
+    ['/ueber', 'Über das Projekt'],
+    ['/methodik', 'Methodik'],
     ['/ladesaeulen', 'Ladesäulen in Schwabmünchen'],
     ['/impressum', 'Impressum'],
     ['/datenschutz', 'Datenschutz'],

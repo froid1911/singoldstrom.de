@@ -10,6 +10,7 @@ namespace App\Api\Dto;
 final class MunicipalDto extends AbstractDto
 {
     public array $units;
+    public array $generationUnits;
     public array $totals;
     public float $specificYieldKwhPerKwp;
     public string $specificYieldSource;

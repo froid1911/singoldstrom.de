@@ -8,6 +8,9 @@ use App\Entity\Place;
 use App\Estimation\OpenMeteoClient;
 use App\Estimation\SatelliteIrradianceClient;
 use App\Grid\EnergyChartsClient;
+use App\Grid\EnergyChartsFrequencyClient;
+use App\Grid\EnergyChartsGridClient;
+use App\Hydro\HndClient;
 use App\Import\MastrImporter;
 use App\Place\PlaceResolver;
 use App\Weather\WeatherClient;
@@ -49,12 +52,53 @@ abstract class EstimationTestCase extends WebTestCase
         $importer->import($payload, $place ?? self::defaultPlace());
     }
 
+    /**
+     * @param array<string, float> $rows local time "d.m.Y H:i" => m³/s
+     */
+    protected static function hndHtml(array $rows): string
+    {
+        $html = '<table  class="tblsort"><thead><tr><th>Datum</th><th>Abfluss m³/s</th></tr></thead><tbody>';
+        foreach ($rows as $date => $flow) {
+            $html .= sprintf(
+                '<tr  class="row"><td >%s</td><td  class="center">%s</td></tr>',
+                $date,
+                str_replace('.', ',', (string) $flow),
+            );
+        }
+
+        return $html . '</tbody></table>';
+    }
+
+    /**
+     * Quarter-hour values of $flow m³/s from 17.12.2026 00:00 to 11:45 local time.
+     */
+    protected static function hndDay(float $flow = 5.0): string
+    {
+        $rows = [];
+        for (
+            $at = new DateTimeImmutable('2026-12-17 00:00');
+            $at < new DateTimeImmutable('2026-12-17 12:00');
+            $at = $at->modify('+15 minutes')
+        ) {
+            $rows[$at->format('d.m.Y H:i')] = $flow;
+        }
+
+        return self::hndHtml($rows);
+    }
+
+    protected static function mockHnd(?MockHttpClient $client = null): void
+    {
+        $client ??= new MockHttpClient(static fn(): MockResponse => new MockResponse(self::hndDay()));
+        static::getContainer()->set(HndClient::class, new HndClient($client, 'Europe/Berlin'));
+    }
+
     protected static function mockOpenMeteo(
         ?MockResponse $response = null,
         ?MockResponse $satellite = null,
         ?MockHttpClient $forecast = null,
         ?MockHttpClient $energyCharts = null,
         ?MockHttpClient $weather = null,
+        ?MockHttpClient $hnd = null,
     ): void {
         $fixture = (string) file_get_contents(__DIR__ . '/../Fixtures/open-meteo/gti.json');
         $client = $forecast ?? new MockHttpClient(static fn(): MockResponse => $response ?? new MockResponse($fixture));
@@ -63,6 +107,8 @@ abstract class EstimationTestCase extends WebTestCase
         self::mockEnergyCharts($energyCharts);
         // The irradiance cron also fetches the heat pump weather
         self::mockWeather($weather);
+        // ... and the river gauges
+        self::mockHnd($hnd);
     }
 
     /**
@@ -139,8 +185,17 @@ abstract class EstimationTestCase extends WebTestCase
         }
 
         return match (true) {
+            str_contains($url, EnergyChartsGridClient::POWER_PATH) => new JsonMockResponse([
+                EnergyChartsClient::TIME_KEY => $times,
+                EnergyChartsGridClient::POWER_KEY => [
+                    ['name' => 'Solar', 'data' => array_fill(0, count($times), 1000.0)],
+                    ['name' => 'Wind onshore', 'data' => array_fill(0, count($times), 3000.0)],
+                    ['name' => 'Load', 'data' => array_fill(0, count($times), 5000.0)],
+                ],
+            ]),
             str_contains($url, EnergyChartsClient::PRICE_PATH) => new JsonMockResponse([
                 EnergyChartsClient::LICENSE_KEY => 'CC BY 4.0 from Bundesnetzagentur | SMARD.de',
+                EnergyChartsClient::UNIT_KEY => EnergyChartsClient::PRICE_UNIT,
                 EnergyChartsClient::TIME_KEY => $times,
                 EnergyChartsClient::PRICE_KEY => $prices,
             ]),
@@ -164,10 +219,10 @@ abstract class EstimationTestCase extends WebTestCase
 
     protected static function mockEnergyCharts(?MockHttpClient $client = null): void
     {
-        static::getContainer()->set(
-            EnergyChartsClient::class,
-            new EnergyChartsClient($client ?? self::energyChartsResponses()),
-        );
+        $client ??= self::energyChartsResponses();
+        static::getContainer()->set(EnergyChartsClient::class, new EnergyChartsClient($client));
+        static::getContainer()->set(EnergyChartsGridClient::class, new EnergyChartsGridClient($client));
+        static::getContainer()->set(EnergyChartsFrequencyClient::class, new EnergyChartsFrequencyClient($client));
     }
 
     /** Satellite fixture: half the modelled irradiance (fog) until 10:30 UTC, the 10:45 scan is missing. */

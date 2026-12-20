@@ -13,6 +13,7 @@ describe('LiveTile', () => {
     expect(screen.getByText('21,0 MWh')).toBeInTheDocument();
     expect(screen.getByText('+200 % zu gestern')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Jetzt grün laden' })).toHaveAttribute('href', '/ladesaeulen');
+    expect(screen.getByRole('link', { name: 'So rechnen wir' })).toHaveAttribute('href', '/methodik');
   });
 
   it('handles missing data', () => {
@@ -32,7 +33,7 @@ describe('LiveTile', () => {
     render(<LiveTile live={summary.live} consumption={summary.consumption} />);
 
     expect(screen.getByTestId('self-sufficiency')).toHaveTextContent('Das deckt gerade rund 82 % des Strombedarfs vor Ort (geschätzt)');
-    expect(screen.getByRole('link', { name: /Was wäre mit mehr Sonne und Speicher/ })).toHaveAttribute('href', '/szenario');
+    expect(screen.queryByRole('link', { name: /Gedankenspiel/ })).toBeNull();
     expect(screen.getByText('Eigenversorgung heute')).toBeInTheDocument();
     expect(screen.getByText('41 %')).toBeInTheDocument();
     expect(screen.getByText(/Verbrauch: Lokale Angabe/)).toBeInTheDocument();

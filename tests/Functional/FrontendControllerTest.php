@@ -15,7 +15,8 @@ final class FrontendControllerTest extends WebTestCase
     public static function pages(): iterable
     {
         yield 'home' => ['/', 'Singoldstrom – Sonnenstrom vor Ort'];
-        yield 'about' => ['/ueber', 'Über & Methodik – Singoldstrom'];
+        yield 'about' => ['/ueber', 'Über das Projekt – Singoldstrom'];
+        yield 'methodology' => ['/methodik', 'Methodik – Singoldstrom'];
         yield 'charging' => ['/ladesaeulen', 'Ladesäulen – Singoldstrom'];
         yield 'plants' => ['/karte', 'Anlagenkarte – Singoldstrom'];
         yield 'imprint' => ['/impressum', 'Impressum – Singoldstrom'];
@@ -27,6 +28,9 @@ final class FrontendControllerTest extends WebTestCase
         yield 'records' => ['/rekorde', 'Rekorde – Singoldstrom'];
         yield 'review' => ['/rueckblick', 'Jahresrückblick – Singoldstrom'];
         yield 'review-year' => ['/rueckblick/2025', 'Jahresrückblick – Singoldstrom'];
+        yield 'grid' => ['/netz', 'Stromnetz – Singoldstrom'];
+        yield 'developer' => ['/entwickler', 'API und Home Assistant – Singoldstrom'];
+        yield 'embed' => ['/einbetten', 'Einbetten und Kiosk – Singoldstrom'];
     }
 
     #[DataProvider('pages')]
@@ -44,6 +48,45 @@ final class FrontendControllerTest extends WebTestCase
         static::assertStringContainsString('public', (string) $client->getResponse()->headers->get('Cache-Control'));
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function barePages(): iterable
+    {
+        yield 'widget' => ['/widget', 'Sonnenstrom in Schwabmünchen – Singoldstrom'];
+        yield 'kiosk' => ['/kiosk', 'Kiosk – Singoldstrom'];
+    }
+
+    #[DataProvider('barePages')]
+    public function testBarePagesAreNotIndexedNotInstallableAndDoNotReadTheStorage(string $path, string $title): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', $path . '?theme=dunkel');
+        $html = (string) $client->getResponse()->getContent();
+
+        self::assertResponseIsSuccessful();
+        static::assertSame($title, $crawler->filter('title')->text());
+        static::assertCount(1, $crawler->filter('#app'));
+        static::assertSame('noindex', $crawler->filter('meta[name="robots"]')->attr('content'));
+        static::assertCount(0, $crawler->filter('link[rel="manifest"]'));
+        static::assertCount(0, $crawler->filter('meta[name="mobile-web-app-capable"]'));
+        // Inside a foreign page the storage may be blocked: the theme comes from the address only
+        static::assertStringNotContainsString('localStorage', $html);
+        static::assertStringContainsString("get('theme')", $html);
+        static::assertStringContainsString('dunkel', $html);
+        // The canonical address carries no parameters
+        static::assertSame('http://localhost' . $path, $crawler->filter('link[rel="canonical"]')->attr('href'));
+    }
+
+    public function testNormalPagesStayIndexableAndInstallable(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/einbetten');
+
+        static::assertCount(0, $crawler->filter('meta[name="robots"]'));
+        static::assertCount(1, $crawler->filter('link[rel="manifest"]'));
+    }
+
     public function testHasSocialMetaTagsAndIcons(): void
     {
         $client = static::createClient();
@@ -55,7 +98,7 @@ final class FrontendControllerTest extends WebTestCase
         );
         static::assertSame('http://localhost/ueber', $crawler->filter('meta[property="og:url"]')->attr('content'));
         static::assertSame(
-            'Über & Methodik – Singoldstrom',
+            'Über das Projekt – Singoldstrom',
             $crawler->filter('meta[property="og:title"]')->attr('content'),
         );
         static::assertSame('summary_large_image', $crawler->filter('meta[name="twitter:card"]')->attr('content'));

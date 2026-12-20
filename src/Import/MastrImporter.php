@@ -25,8 +25,9 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Upserts the filtered MaStR data by MaStR number. Units missing from the payload are removed; hydropower units only
- * when the payload has the "hydroUnits" key at all (older extracts lack it).
+ * Upserts the filtered MaStR data by MaStR number. Units missing from the payload are removed; hydropower and other
+ * generation units only when the payload has the "hydroUnits" or "generationUnits" key at all (older extracts lack
+ * them).
  * Aborts when the operating capacity deviates too much from the last import.
  */
 final readonly class MastrImporter
@@ -36,6 +37,7 @@ final readonly class MastrImporter
         private PvUnitRepository $pvUnits,
         private StorageUnitRepository $storageUnits,
         private HydroUnitRepository $hydroUnits,
+        private GenerationUnitImporter $generationUnits,
         private ImportRunRepository $importRuns,
         private EventDispatcherInterface $dispatcher,
         private EntitySynchronizer $synchronizer,
@@ -57,6 +59,7 @@ final readonly class MastrImporter
             PayloadPlace::assert($payload, $place);
             [$pvRecords, $storageRecords] = $this->parse($payload);
             $hydroRecords = $this->parseHydro($payload);
+            $generationRecords = $this->generationUnits->parse($payload);
             $newKwp = array_sum(array_map(static fn(PvUnitRecord $record): float => $record->status->counts()
                 ? $record->grossKwp
                 : 0.0, $pvRecords));
@@ -68,16 +71,21 @@ final readonly class MastrImporter
 
             $changes = $this->store($pvRecords, $storageRecords, $previous, $place);
             $this->storeHydro($hydroRecords, $place);
+            $this->generationUnits->store($generationRecords, $place);
 
             $run->succeed(
-                count($pvRecords) + count($storageRecords) + count($hydroRecords ?? []),
+                count($pvRecords)
+                + count($storageRecords)
+                + count($hydroRecords ?? [])
+                + count($generationRecords ?? []),
                 $this->clock->now(),
                 sprintf(
-                    '%d PV units (%.1f kWp operating), %d storage units, %s hydropower units',
+                    '%d PV units (%.1f kWp operating), %d storage units, %s hydropower units, %s other generation units',
                     count($pvRecords),
                     $newKwp,
                     count($storageRecords),
                     null === $hydroRecords ? 'no' : (string) count($hydroRecords),
+                    null === $generationRecords ? 'no' : (string) count($generationRecords),
                 ),
                 $changes,
             );

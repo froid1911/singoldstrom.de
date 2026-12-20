@@ -41,6 +41,24 @@ class GridSignalRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<GridSignal> only signals with a price, ordered by time, from inclusive, to exclusive
+     */
+    public function findPricedBetween(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        /** @var list<GridSignal> */
+        return $this
+            ->createQueryBuilder('s')
+            ->where('s.place = :place')
+            ->andWhere('s.timestamp >= :from AND s.timestamp < :to AND s.priceEurMwh IS NOT NULL')
+            ->setParameter('place', $place)
+            ->setParameter('from', self::utc($from), Types::DATETIME_IMMUTABLE)
+            ->setParameter('to', self::utc($to), Types::DATETIME_IMMUTABLE)
+            ->orderBy('s.timestamp', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * @return array<int, GridSignal> indexed by unix timestamp
      */
     public function findIndexedBetween(Place $place, DateTimeImmutable $from, DateTimeImmutable $to): array

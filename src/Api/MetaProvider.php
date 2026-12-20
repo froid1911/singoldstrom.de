@@ -9,6 +9,7 @@ use App\Consumption\ConsumptionResolver;
 use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Estimation\OrientationMapper;
+use App\Hydro\HydroConfig;
 use App\Repository\ImportRunRepository;
 use App\Repository\PvUnitRepository;
 use App\Source\SourceRegistry;
@@ -32,6 +33,7 @@ final readonly class MetaProvider
         private EquivalentsMeta $equivalents,
         private ScenarioAssumptions $scenarioAssumptions,
         private Co2Factor $co2,
+        private HydroConfig $hydro,
     ) {}
 
     public function meta(Place $place): MetaDto
@@ -79,6 +81,7 @@ final readonly class MetaProvider
                 'fallbackShare' => $fallbackShare,
                 'location' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
                 'consumption' => null === $consumption ? null : $this->consumption->assumptions($consumption),
+                'hydro' => $this->hydro->assumptions(),
                 'bestTimes' => $this->assumptions->bestTimes(),
                 'market' => $this->assumptions->market(),
                 'scenario' => $this->scenarioAssumptions->assumptions(),

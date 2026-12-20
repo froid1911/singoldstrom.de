@@ -79,8 +79,16 @@ final class BuildoutSchemas
                 'commissionedYear' => Schema::nullable(Schema::integer()),
                 'estimatedAnnualKwh' => Schema::number(),
             ], ['name', 'kwp', 'commissionedYear', 'estimatedAnnualKwh']),
+            'MunicipalGenerationUnit' => Schema::object([
+                'name' => Schema::nullable(Schema::string()),
+                'kw' => Schema::number(),
+                'commissionedYear' => Schema::nullable(Schema::integer()),
+                'fuel' => Schema::string(),
+                'renewable' => Schema::boolean(),
+            ], ['name', 'kw', 'commissionedYear', 'fuel', 'renewable']),
             'Municipal' => Schema::object([
                 'units' => Schema::array(Schema::ref('MunicipalUnit')),
+                'generationUnits' => Schema::array(Schema::ref('MunicipalGenerationUnit')),
                 'totals' => Schema::object([
                     'count' => Schema::integer(),
                     'kwp' => Schema::number(),
@@ -88,7 +96,7 @@ final class BuildoutSchemas
                 ], ['count', 'kwp', 'estimatedAnnualKwh']),
                 'specificYieldKwhPerKwp' => Schema::number(),
                 'specificYieldSource' => Schema::string(),
-            ], ['units', 'totals', 'specificYieldKwhPerKwp', 'specificYieldSource']),
+            ], ['units', 'generationUnits', 'totals', 'specificYieldKwhPerKwp', 'specificYieldSource']),
             'EvSharePoint' => Schema::object([
                 'period' => Schema::string(),
                 'share' => Schema::number(),

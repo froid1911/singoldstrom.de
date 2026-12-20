@@ -32,8 +32,12 @@ final class FrontendController extends AbstractController
             'description' => 'Alle öffentlichen Ladesäulen im gewählten Ort oder Umkreis: Karte, Liste, Ladeleistung und Steckertypen laut Ladesäulenregister der Bundesnetzagentur.',
         ],
         'about' => [
-            'title' => 'Über & Methodik – Singoldstrom',
-            'description' => 'Wie Singoldstrom die PV-Erzeugung vor Ort schätzt: Datenquellen, Annahmen und Grenzen.',
+            'title' => 'Über das Projekt – Singoldstrom',
+            'description' => 'Wer hinter Singoldstrom steckt und warum es das Projekt gibt; dazu Quellcode und offene Daten.',
+        ],
+        'methodology' => [
+            'title' => 'Methodik – Singoldstrom',
+            'description' => 'Wie Singoldstrom die PV-Erzeugung im gewählten Ort schätzt: Datenquellen, Annahmen und Grenzen.',
         ],
         'imprint' => [
             'title' => 'Impressum – Singoldstrom',
@@ -53,7 +57,7 @@ final class FrontendController extends AbstractController
         ],
         'plants' => [
             'title' => 'Anlagenkarte – Singoldstrom',
-            'description' => 'Große Solaranlagen, Wasserkraft, Batteriespeicher und Ladesäulen auf einer Karte.',
+            'description' => 'Große Solaranlagen, Wasserkraft, Biogas, Blockheizkraftwerke, Batteriespeicher und Ladesäulen im gewählten Ort auf einer Karte.',
         ],
         'review' => [
             'title' => 'Jahresrückblick – Singoldstrom',
@@ -67,6 +71,26 @@ final class FrontendController extends AbstractController
             'title' => 'Daten – Singoldstrom',
             'description' => 'Zusammengefasste Daten von Singoldstrom als CSV, mit Quellen und Lizenzen.',
         ],
+        'grid' => [
+            'title' => 'Stromnetz – Singoldstrom',
+            'description' => 'Netzfrequenz, Strommix in Deutschland und Börsenstrompreise der letzten 30 Tage.',
+        ],
+        'developer' => [
+            'title' => 'API und Home Assistant – Singoldstrom',
+            'description' => 'Offene API von Singoldstrom mit OpenAPI-Beschreibung und einer Vorlage für Home Assistant.',
+        ],
+        'embed' => [
+            'title' => 'Einbetten und Kiosk – Singoldstrom',
+            'description' => 'Das Singoldstrom-Widget in die eigene Website einbetten oder den Kiosk-Modus für einen Bildschirm nutzen.',
+        ],
+        'widget' => [
+            'title' => 'Sonnenstrom in Schwabmünchen – Singoldstrom',
+            'description' => 'Widget: Wie viel Sonnenstrom erzeugt Schwabmünchen gerade?',
+        ],
+        'kiosk' => [
+            'title' => 'Kiosk – Singoldstrom',
+            'description' => 'Vollbildansicht von Singoldstrom für einen Bildschirm.',
+        ],
         'privacy' => [
             'title' => 'Datenschutz – Singoldstrom',
             'description' => 'Datenschutzerklärung von Singoldstrom: keine Cookies, kein Tracking.',
@@ -77,10 +101,14 @@ final class FrontendController extends AbstractController
         ],
     ];
 
+    /** Views without header, footer, manifest and service worker; not indexed, theme from the address only */
+    private const array BARE = ['widget', 'kiosk'];
+
     #[Route('/', name: 'home', methods: ['GET'])]
     #[Route('/ladesaeulen', name: 'charging', methods: ['GET'])]
     #[Route('/karte', name: 'plants', methods: ['GET'])]
     #[Route('/ueber', name: 'about', methods: ['GET'])]
+    #[Route('/methodik', name: 'methodology', methods: ['GET'])]
     #[Route('/impressum', name: 'imprint', methods: ['GET'])]
     #[Route('/datenschutz', name: 'privacy', methods: ['GET'])]
     #[Route('/meine-anlage', name: 'my-unit', methods: ['GET'])]
@@ -88,6 +116,11 @@ final class FrontendController extends AbstractController
     #[Route('/daten', name: 'data', methods: ['GET'])]
     #[Route('/status', name: 'status', methods: ['GET'])]
     #[Route('/rekorde', name: 'records', methods: ['GET'])]
+    #[Route('/netz', name: 'grid', methods: ['GET'])]
+    #[Route('/entwickler', name: 'developer', methods: ['GET'])]
+    #[Route('/einbetten', name: 'embed', methods: ['GET'])]
+    #[Route('/widget', name: 'widget', methods: ['GET'])]
+    #[Route('/kiosk', name: 'kiosk', methods: ['GET'])]
     #[Route('/rueckblick', name: 'review', methods: ['GET'])]
     #[Route('/rueckblick/{year}', name: 'review-year', requirements: ['year' => '\d{4}'], methods: ['GET'])]
     #[Route(
@@ -111,6 +144,7 @@ final class FrontendController extends AbstractController
             'canonical' => $request->getSchemeAndHttpHost() . $request->getPathInfo(),
             'defaultPlaceName' => $this->defaultPlaceName,
             'quickPicks' => $this->quickPicks->all(),
+            'bare' => in_array($name, self::BARE, true),
         ]);
         if ($notFound) {
             $response->setStatusCode(Response::HTTP_NOT_FOUND);

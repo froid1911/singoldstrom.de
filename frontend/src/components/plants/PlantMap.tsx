@@ -11,7 +11,7 @@ import { ClusterMarker } from '../map/ClusterMarker';
 import { useMapZoom } from '../map/useMapZoom';
 import { zoomToCluster } from '../map/zoomToCluster';
 import { PlantDetails } from './PlantDetails';
-import { layerColor, plantRadius } from './plantLayers';
+import { layerColor, plantBounds, plantRadius } from './plantLayers';
 
 interface PlantPoint extends GeoPoint {
   kind: 'plant';
@@ -27,7 +27,8 @@ type MapPoint = PlantPoint | StationPoint;
 
 /**
  * Leaflet-Karte der Anlagen. Kacheln über den eigenen Proxy (/tiles), wie bei den Ladesäulen.
- * Wird per React.lazy nachgeladen.
+ * Der Ausschnitt passt sich beim Laden an alle Punkte an (Wasserkraft und Speicher liegen am Stadtrand) und bleibt
+ * im Ortskontext beweglich. Wird per React.lazy nachgeladen.
  */
 export default function PlantMap({
   plants,
@@ -42,17 +43,21 @@ export default function PlantMap({
   const area = place?.kind === 'area';
   const district = area && place?.level === 'district';
   const view = mapView(center, !area ? 0.09 : district ? 0.18 : 0.6);
+  const bounds = plantBounds(plants, stations);
+  const fit = bounds
+    ? { bounds, boundsOptions: { padding: [24, 24] as [number, number], maxZoom: 15 } }
+    : {};
 
   return (
     <MapContainer
       key={`${view.center[0]},${view.center[1]}`}
       center={view.center}
       zoom={!area ? 13 : district ? 12 : 10}
+      {...fit}
       minZoom={!area ? 11 : district ? 10 : 7}
       maxZoom={18}
       maxBounds={view.maxBounds}
       preferCanvas
-      scrollWheelZoom={false}
       className="sg-map h-full min-h-80 w-full rounded-tile"
       attributionControl
     >

@@ -35,6 +35,15 @@ describe('Footer', () => {
     expect(screen.queryByTestId('data-status')).not.toBeInTheDocument();
   });
 
+  it('credits the gauge data of the Bavarian flood information service', async () => {
+    render(<Footer />);
+    await screen.findByText(/Marktstammdatenregister/);
+    expect(screen.getByRole('link', { name: 'Bayerisches Landesamt für Umwelt' })).toHaveAttribute(
+      'href',
+      'https://www.hnd.bayern.de',
+    );
+  });
+
   it('credits the KBA for the electric car share', async () => {
     render(<Footer />);
     const kba = (await screen.findByText(/Pkw mit Elektroantrieb \(Gemeinden\)/)).closest('li');
@@ -45,6 +54,10 @@ describe('Footer', () => {
   it('names the sources of prices and renewable share', async () => {
     render(<Footer />);
     expect(await screen.findByText(/Börsenstrompreise und Erneuerbaren-Anteil/)).toBeInTheDocument();
+    const prices = (await screen.findByText(/Börsenstrompreise und Erneuerbaren-Anteil/)).closest('li');
+    expect(prices?.querySelector('a')).toHaveAttribute('href', 'https://www.energy-charts.info');
+    expect(prices).toHaveTextContent('SMARD.de');
+    expect(prices).toHaveTextContent('Energy-Charts');
     expect(screen.getAllByText(/Energy-Charts/).length).toBeGreaterThan(0);
   });
 
@@ -89,8 +102,43 @@ describe('Footer', () => {
     expect((await screen.findAllByText(/Open-Meteo/)).length).toBeGreaterThan(0);
   });
 
+  it('links the about and the methodology page separately', () => {
+    render(<Footer />);
+    expect(screen.getByRole('link', { name: 'Über das Projekt' })).toHaveAttribute('href', '/ueber');
+    expect(screen.getByRole('link', { name: 'Methodik' })).toHaveAttribute('href', '/methodik');
+  });
+
+  it('groups the links and keeps the legal pages', () => {
+    render(<Footer />);
+    for (const group of ['Entdecken', 'Projekt', 'Rechtliches', 'Quellen']) {
+      expect(screen.getByRole('heading', { name: group })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('link', { name: 'Impressum' })).toHaveAttribute('href', '/impressum');
+    expect(screen.getByRole('link', { name: 'Datenschutz' })).toHaveAttribute('href', '/datenschutz');
+  });
+
   it('links the plant map', async () => {
     render(<Footer />);
     expect(await screen.findByRole('link', { name: 'Anlagenkarte' })).toHaveAttribute('href', '/karte');
+    expect(screen.getByRole('link', { name: 'Stromnetz' })).toHaveAttribute('href', '/netz');
+  });
+
+  it('links the developer page in the project group', () => {
+    render(<Footer />);
+    expect(screen.getByRole('link', { name: 'API und Home Assistant' })).toHaveAttribute('href', '/entwickler');
+  });
+
+  it('names the source of grid frequency and power mix', async () => {
+    render(<Footer />);
+    await screen.findByText(/Marktstammdatenregister/);
+    expect(screen.getByText('Netzfrequenz und Strommix Deutschland:')).toBeInTheDocument();
+    const grid = screen.getByText('Netzfrequenz und Strommix Deutschland:').closest('li');
+    expect(grid).toHaveTextContent('Fraunhofer ISE, über Energy-Charts, CC BY 4.0');
+    expect(grid?.querySelector('a')).toHaveAttribute('href', 'https://www.energy-charts.info');
+  });
+
+  it('leaves the source code link to the about page', () => {
+    render(<Footer />);
+    expect(screen.queryByRole('link', { name: 'Quellcode auf GitHub' })).not.toBeInTheDocument();
   });
 });

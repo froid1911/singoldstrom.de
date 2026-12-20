@@ -163,7 +163,7 @@ export function PlaceSwitcher() {
         <span className="max-w-24 truncate sm:max-w-40">{currentName}</span>
         <ChevronIcon />
       </button>
-      <span role="status" aria-live="polite" className="sr-only">
+      <span aria-live="polite" className="sr-only">
         {announcement}
       </span>
       {open ? (

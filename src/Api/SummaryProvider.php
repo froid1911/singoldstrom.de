@@ -91,7 +91,7 @@ final readonly class SummaryProvider
      *
      * @return array{nowKw: ?float, shareNow: ?float, shareToday: ?float, source: ?string, quality: ?string, qualityLabel: ?string, sourceName: ?string, dataYear: ?int}
      */
-    private function consumption(Place $place): array
+    public function consumption(Place $place): array
     {
         try {
             return $this->consumption->block($place);
@@ -103,7 +103,7 @@ final readonly class SummaryProvider
     /**
      * @return array{currentKw: float, timestamp: ?string, todayKwhSoFar: float, todayKwhForecast: float, yesterdayKwh: float, peakKwToday: float, greenCharging: bool}
      */
-    private function live(Place $place): array
+    public function live(Place $place): array
     {
         $now = $this->time->now();
         $latest = $this->estimates->findLatestUntil($place, $now);

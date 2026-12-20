@@ -720,6 +720,308 @@
                 ]
             }
         },
+        "/api/mix": {
+            "get": {
+                "operationId": "getCityMix",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CityMix"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/grid/prices": {
+            "get": {
+                "operationId": "getGridPrices",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GridPrices"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/grid/mix": {
+            "get": {
+                "operationId": "getGridMix",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GridMix"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/grid/frequency": {
+            "get": {
+                "operationId": "getGridFrequency",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GridFrequency"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/hydro": {
+            "get": {
+                "operationId": "getHydro",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Hydro"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/now": {
+            "get": {
+                "operationId": "getNow",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Now"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
+        "/api/openapi.json": {
+            "get": {
+                "operationId": "getOpenApiDocument",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OpenApiDocument"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/heat-pump": {
             "get": {
                 "operationId": "getHeatPump",
@@ -3028,6 +3330,36 @@
                     "estimatedAnnualKwh"
                 ]
             },
+            "MunicipalGenerationUnit": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "kw": {
+                        "type": "number"
+                    },
+                    "commissionedYear": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "fuel": {
+                        "type": "string"
+                    },
+                    "renewable": {
+                        "type": "boolean"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "kw",
+                    "commissionedYear",
+                    "fuel",
+                    "renewable"
+                ]
+            },
             "Municipal": {
                 "type": "object",
                 "properties": {
@@ -3035,6 +3367,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/MunicipalUnit"
+                        }
+                    },
+                    "generationUnits": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MunicipalGenerationUnit"
                         }
                     },
                     "totals": {
@@ -3067,6 +3405,7 @@
                 "additionalProperties": false,
                 "required": [
                     "units",
+                    "generationUnits",
                     "totals",
                     "specificYieldKwhPerKwp",
                     "specificYieldSource"
@@ -3221,6 +3560,81 @@
                                 ],
                                 "nullable": true
                             },
+                            "energyCarriers": {
+                                "type": "object",
+                                "properties": {
+                                    "renewable": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "fossil": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "renewable",
+                                    "fossil"
+                                ]
+                            },
+                            "hydro": {
+                                "type": "object",
+                                "properties": {
+                                    "fullLoadHours": {
+                                        "type": "integer"
+                                    },
+                                    "source": {
+                                        "type": "string"
+                                    },
+                                    "calibrationYears": {
+                                        "type": "integer"
+                                    },
+                                    "maxAgeMinutes": {
+                                        "type": "integer"
+                                    },
+                                    "gauges": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "key": {
+                                                    "type": "string"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "river": {
+                                                    "type": "string"
+                                                },
+                                                "designFlowM3s": {
+                                                    "type": "number",
+                                                    "nullable": true
+                                                }
+                                            },
+                                            "additionalProperties": false,
+                                            "required": [
+                                                "key",
+                                                "name",
+                                                "river",
+                                                "designFlowM3s"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "fullLoadHours",
+                                    "source",
+                                    "calibrationYears",
+                                    "maxAgeMinutes",
+                                    "gauges"
+                                ]
+                            },
                             "bestTimes": {
                                 "type": "object",
                                 "properties": {
@@ -3265,12 +3679,68 @@
                                     },
                                     "fallbackSpecificYield": {
                                         "type": "number"
+                                    },
+                                    "wind": {
+                                        "type": "object",
+                                        "properties": {
+                                            "turbineKw": {
+                                                "type": "number"
+                                            },
+                                            "hubHeightM": {
+                                                "type": "number"
+                                            },
+                                            "maxTurbines": {
+                                                "type": "integer"
+                                            },
+                                            "shearExponent": {
+                                                "type": "number"
+                                            },
+                                            "cutInMs": {
+                                                "type": "number"
+                                            },
+                                            "ratedMs": {
+                                                "type": "number"
+                                            },
+                                            "cutOutMs": {
+                                                "type": "number"
+                                            },
+                                            "lossFactor": {
+                                                "type": "number"
+                                            },
+                                            "fullLoadHours": {
+                                                "type": "number",
+                                                "nullable": true
+                                            },
+                                            "referenceYear": {
+                                                "type": "integer",
+                                                "nullable": true
+                                            },
+                                            "note": {
+                                                "type": "string",
+                                                "nullable": true
+                                            }
+                                        },
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "turbineKw",
+                                            "hubHeightM",
+                                            "maxTurbines",
+                                            "shearExponent",
+                                            "cutInMs",
+                                            "ratedMs",
+                                            "cutOutMs",
+                                            "lossFactor",
+                                            "fullLoadHours",
+                                            "referenceYear",
+                                            "note"
+                                        ]
                                     }
                                 },
                                 "additionalProperties": false,
                                 "required": [
                                     "roundTripEfficiency",
-                                    "fallbackSpecificYield"
+                                    "fallbackSpecificYield",
+                                    "wind"
                                 ]
                             }
                         },
@@ -3285,6 +3755,8 @@
                             "fallbackShare",
                             "location",
                             "consumption",
+                            "energyCarriers",
+                            "hydro",
                             "bestTimes",
                             "market",
                             "scenario"
@@ -3363,6 +3835,13 @@
                             "type": "number"
                         }
                     },
+                    "windPerKw": {
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        },
+                        "nullable": true
+                    },
                     "consumptionKw": {
                         "type": "array",
                         "items": {
@@ -3418,13 +3897,39 @@
                             },
                             "gridCharging": {
                                 "type": "boolean"
+                            },
+                            "wind": {
+                                "type": "object",
+                                "properties": {
+                                    "turbineKw": {
+                                        "type": "number"
+                                    },
+                                    "hubHeightM": {
+                                        "type": "number"
+                                    },
+                                    "maxTurbines": {
+                                        "type": "integer"
+                                    },
+                                    "lossFactor": {
+                                        "type": "number"
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "turbineKw",
+                                    "hubHeightM",
+                                    "maxTurbines",
+                                    "lossFactor"
+                                ],
+                                "nullable": true
                             }
                         },
                         "additionalProperties": false,
                         "required": [
                             "roundTripEfficiency",
                             "strategy",
-                            "gridCharging"
+                            "gridCharging",
+                            "wind"
                         ]
                     }
                 },
@@ -3432,6 +3937,7 @@
                 "required": [
                     "year",
                     "pvPerKwp",
+                    "windPerKw",
                     "consumptionKw",
                     "consumptionMwh",
                     "consumptionSource",
@@ -3439,6 +3945,689 @@
                     "current",
                     "assumptions"
                 ]
+            },
+            "CityMixFuel": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "units": {
+                        "type": "integer"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "label",
+                    "units"
+                ]
+            },
+            "CityMixGroup": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "renewable": {
+                        "type": "boolean"
+                    },
+                    "units": {
+                        "type": "integer"
+                    },
+                    "kw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "share": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "fuels": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CityMixFuel"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "label",
+                    "renewable",
+                    "units",
+                    "kw",
+                    "share"
+                ]
+            },
+            "CityMix": {
+                "type": "object",
+                "properties": {
+                    "totalKw": {
+                        "type": "number"
+                    },
+                    "renewableKw": {
+                        "type": "number"
+                    },
+                    "renewableShare": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CityMixGroup"
+                        }
+                    },
+                    "solarNowKw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "hydroNowKw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "solarNowShareOfCapacity": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "minGroup": {
+                        "type": "integer"
+                    },
+                    "asOf": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "totalKw",
+                    "renewableKw",
+                    "renewableShare",
+                    "groups",
+                    "solarNowKw",
+                    "hydroNowKw",
+                    "solarNowShareOfCapacity",
+                    "minGroup",
+                    "asOf"
+                ]
+            },
+            "GridPriceDay": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "tomorrow",
+                            "today",
+                            "past"
+                        ]
+                    },
+                    "weekday": {
+                        "type": "integer"
+                    },
+                    "average": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "min": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "max": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "slots": {
+                        "type": "array",
+                        "items": {
+                            "type": "number",
+                            "nullable": true
+                        }
+                    },
+                    "hours": {
+                        "type": "array",
+                        "items": {
+                            "type": "number",
+                            "nullable": true
+                        }
+                    },
+                    "sunSlots": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "sunHours": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "date",
+                    "kind",
+                    "weekday",
+                    "average",
+                    "min",
+                    "max",
+                    "slots",
+                    "hours",
+                    "sunSlots",
+                    "sunHours"
+                ]
+            },
+            "GridPrices": {
+                "type": "object",
+                "properties": {
+                    "unit": {
+                        "type": "string"
+                    },
+                    "from": {
+                        "type": "string"
+                    },
+                    "to": {
+                        "type": "string"
+                    },
+                    "min": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "max": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "steps": {
+                        "type": "array",
+                        "items": {
+                            "type": "number"
+                        }
+                    },
+                    "summary": {
+                        "type": "object",
+                        "properties": {
+                            "average": {
+                                "type": "number",
+                                "nullable": true
+                            },
+                            "cheapestHour": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/GridPricePoint"
+                                    }
+                                ],
+                                "nullable": true
+                            },
+                            "dearestHour": {
+                                "allOf": [
+                                    {
+                                        "$ref": "#/components/schemas/GridPricePoint"
+                                    }
+                                ],
+                                "nullable": true
+                            },
+                            "negativeHours": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "average",
+                            "cheapestHour",
+                            "dearestHour",
+                            "negativeHours"
+                        ]
+                    },
+                    "typicalDay": {
+                        "type": "object",
+                        "properties": {
+                            "slots": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "nullable": true
+                                }
+                            },
+                            "today": {
+                                "type": "array",
+                                "items": {
+                                    "type": "number",
+                                    "nullable": true
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "slots",
+                            "today"
+                        ]
+                    },
+                    "sun": {
+                        "type": "object",
+                        "properties": {
+                            "threshold": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "threshold"
+                        ]
+                    },
+                    "days": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GridPriceDay"
+                        }
+                    },
+                    "attribution": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "unit",
+                    "from",
+                    "to",
+                    "min",
+                    "max",
+                    "steps",
+                    "summary",
+                    "typicalDay",
+                    "sun",
+                    "days",
+                    "attribution"
+                ]
+            },
+            "GridPricePoint": {
+                "type": "object",
+                "properties": {
+                    "date": {
+                        "type": "string"
+                    },
+                    "hour": {
+                        "type": "integer"
+                    },
+                    "price": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "date",
+                    "hour",
+                    "price"
+                ]
+            },
+            "GridMixGroup": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "mw": {
+                        "type": "number"
+                    },
+                    "share": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "label",
+                    "mw",
+                    "share"
+                ]
+            },
+            "GridMix": {
+                "type": "object",
+                "properties": {
+                    "timestamp": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "totalMw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "renewableShare": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "groups": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GridMixGroup"
+                        }
+                    },
+                    "attribution": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "timestamp",
+                    "totalMw",
+                    "renewableShare",
+                    "groups",
+                    "attribution"
+                ]
+            },
+            "GridFrequency": {
+                "type": "object",
+                "properties": {
+                    "timestamp": {
+                        "type": "string"
+                    },
+                    "hz": {
+                        "type": "number"
+                    },
+                    "deviationMhz": {
+                        "type": "integer"
+                    },
+                    "minHz": {
+                        "type": "number"
+                    },
+                    "maxHz": {
+                        "type": "number"
+                    },
+                    "ageSeconds": {
+                        "type": "integer"
+                    },
+                    "scale": {
+                        "type": "object",
+                        "properties": {
+                            "minHz": {
+                                "type": "number"
+                            },
+                            "maxHz": {
+                                "type": "number"
+                            },
+                            "normalMhz": {
+                                "type": "integer"
+                            },
+                            "fullReserveMhz": {
+                                "type": "integer"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "minHz",
+                            "maxHz",
+                            "normalMhz",
+                            "fullReserveMhz"
+                        ]
+                    },
+                    "attribution": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "timestamp",
+                    "hz",
+                    "deviationMhz",
+                    "minHz",
+                    "maxHz",
+                    "ageSeconds",
+                    "scale",
+                    "attribution"
+                ]
+            },
+            "HydroGauge": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "river": {
+                        "type": "string"
+                    },
+                    "flowM3s": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "asOf": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "name",
+                    "river",
+                    "flowM3s",
+                    "asOf"
+                ]
+            },
+            "HydroGaugeAssumption": {
+                "type": "object",
+                "properties": {
+                    "key": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "river": {
+                        "type": "string"
+                    },
+                    "designFlowM3s": {
+                        "type": "number",
+                        "nullable": true
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "name",
+                    "river",
+                    "designFlowM3s"
+                ]
+            },
+            "HydroPoint": {
+                "type": "object",
+                "properties": {
+                    "time": {
+                        "type": "string"
+                    },
+                    "kw": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "time",
+                    "kw"
+                ]
+            },
+            "Hydro": {
+                "type": "object",
+                "properties": {
+                    "calibrated": {
+                        "type": "boolean"
+                    },
+                    "nowKw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "shareOfCapacity": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "consumptionShare": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "asOf": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "capacityKw": {
+                        "type": "number"
+                    },
+                    "units": {
+                        "type": "integer"
+                    },
+                    "gauges": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HydroGauge"
+                        }
+                    },
+                    "day": {
+                        "type": "object",
+                        "properties": {
+                            "date": {
+                                "type": "string"
+                            },
+                            "points": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/HydroPoint"
+                                }
+                            },
+                            "kwhSoFar": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "date",
+                            "points",
+                            "kwhSoFar"
+                        ]
+                    },
+                    "assumptions": {
+                        "type": "object",
+                        "properties": {
+                            "fullLoadHours": {
+                                "type": "integer"
+                            },
+                            "source": {
+                                "type": "string"
+                            },
+                            "calibrationYears": {
+                                "type": "integer"
+                            },
+                            "maxAgeMinutes": {
+                                "type": "integer"
+                            },
+                            "gauges": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/HydroGaugeAssumption"
+                                }
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "fullLoadHours",
+                            "source",
+                            "calibrationYears",
+                            "maxAgeMinutes",
+                            "gauges"
+                        ]
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "calibrated",
+                    "nowKw",
+                    "shareOfCapacity",
+                    "consumptionShare",
+                    "asOf",
+                    "capacityKw",
+                    "units",
+                    "gauges",
+                    "day",
+                    "assumptions"
+                ]
+            },
+            "Now": {
+                "type": "object",
+                "properties": {
+                    "timestamp": {
+                        "type": "string"
+                    },
+                    "pvKw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "todayKwh": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "todayForecastKwh": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "installedKwp": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "selfSufficiencyNow": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "selfSufficiencyToday": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "priceCtKwh": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "trafficLight": {
+                        "type": "string",
+                        "enum": [
+                            "congestion",
+                            "red",
+                            "yellow",
+                            "green"
+                        ],
+                        "nullable": true
+                    },
+                    "attribution": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "timestamp",
+                    "pvKw",
+                    "todayKwh",
+                    "todayForecastKwh",
+                    "installedKwp",
+                    "selfSufficiencyNow",
+                    "selfSufficiencyToday",
+                    "priceCtKwh",
+                    "trafficLight",
+                    "attribution"
+                ]
+            },
+            "OpenApiDocument": {
+                "type": "object",
+                "additionalProperties": true
             },
             "AreaLevel": {
                 "type": "string",
@@ -4093,7 +5282,10 @@
                     "pv-roof",
                     "pv-ground",
                     "hydro",
-                    "storage"
+                    "storage",
+                    "biomass",
+                    "thermal",
+                    "wind"
                 ]
             },
             "PlantFeature": {
@@ -4157,8 +5349,13 @@
                             "municipal": {
                                 "type": "boolean"
                             },
-                            "unitUrl": {
-                                "type": "string"
+                            "fuel": {
+                                "type": "string",
+                                "nullable": true
+                            },
+                            "renewable": {
+                                "type": "boolean",
+                                "nullable": true
                             }
                         },
                         "additionalProperties": false,
@@ -4169,7 +5366,8 @@
                             "commissioned",
                             "name",
                             "municipal",
-                            "unitUrl"
+                            "fuel",
+                            "renewable"
                         ]
                     }
                 },
@@ -4253,13 +5451,31 @@
                                     "units",
                                     "kw"
                                 ]
+                            },
+                            "generation": {
+                                "type": "object",
+                                "properties": {
+                                    "units": {
+                                        "type": "integer"
+                                    },
+                                    "kw": {
+                                        "type": "number",
+                                        "nullable": true
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "required": [
+                                    "units",
+                                    "kw"
+                                ]
                             }
                         },
                         "additionalProperties": false,
                         "required": [
                             "pv",
                             "storage",
-                            "hydro"
+                            "hydro",
+                            "generation"
                         ]
                     }
                 },
@@ -4762,6 +5978,10 @@
                         "nullable": true
                     },
                     "dataUntil": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "note": {
                         "type": "string",
                         "nullable": true
                     }

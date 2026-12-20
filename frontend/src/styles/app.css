@@ -52,6 +52,29 @@
   --sg-map-road: #ffffff;
   --sg-map-river: #9fd0ce;
   --sg-card-shadow: 0 1px 2px rgba(18, 26, 51, 0.06), 0 8px 24px rgba(18, 26, 51, 0.07);
+  /* Strommix (/netz, Startseite): Farbe je Energieträger. In der Reihenfolge Sonne, Wasser, Wind, Biomasse, Kohle,
+     Erdgas, Sonstige auf Unterscheidbarkeit bei Farbfehlsichtigkeit geprüft; die Reihenfolge nicht ändern. */
+  --sg-mix-solar: #f2a600;
+  --sg-mix-hydro: #00b894;
+  --sg-mix-wind: #257de0;
+  --sg-mix-biomass: #008a17;
+  --sg-mix-coal: #ee7fac;
+  --sg-mix-gas: #6a4ce2;
+  --sg-mix-other: #f47230;
+  /* Anlagenkarte: Kraft-Wärme-Kopplung erneuerbar und fossil, Wind (von den übrigen Ebenen möglichst weit entfernt) */
+  --sg-map-biomass: #d6337f;
+  --sg-map-thermal: #f47230;
+  --sg-map-wind: #6a4ce2;
+  /* Preis-Heatmap: zweiseitige Skala in sieben festen Stufen (unter 0 | 0–5 | 5–10 | 10–15 | 15–20 | 20–30 | ab 30 ct/kWh).
+     Grün (sun) für negativ und sehr günstig, Blaugrau in der Mitte, Orange bis Rot für teuer. Der warme Arm ist dunkler
+     als der grüne, damit beide bei Rot-Grün-Schwäche unterscheidbar bleiben; Werte nicht einzeln ändern (docs/DESIGN.md) */
+  --sg-price-0: #abc950;
+  --sg-price-1: #dbf2a8;
+  --sg-price-2: #c6d0e4;
+  --sg-price-3: #848da0;
+  --sg-price-4: #cc8a1e;
+  --sg-price-5: #b8522a;
+  --sg-price-6: #8d0018;
 }
 
 /* Dunkel */
@@ -93,6 +116,23 @@
   --sg-map-road: #22326a;
   --sg-map-river: #1c5560;
   --sg-card-shadow: none;
+  --sg-mix-solar: #d28e05;
+  --sg-mix-hydro: #00a888;
+  --sg-mix-wind: #338ced;
+  --sg-mix-biomass: #0aac23;
+  --sg-mix-coal: #e24d8b;
+  --sg-mix-gas: #9887ef;
+  --sg-mix-other: #e76624;
+  --sg-map-biomass: #e24d8b;
+  --sg-map-thermal: #e76624;
+  --sg-map-wind: #9887ef;
+  --sg-price-0: #abc950;
+  --sg-price-1: #4a661c;
+  --sg-price-2: #283964;
+  --sg-price-3: #5c668d;
+  --sg-price-4: #cc9718;
+  --sg-price-5: #c9683e;
+  --sg-price-6: #fc7a84;
 }
 
 @theme inline {
@@ -292,7 +332,375 @@
   display: none;
 }
 
+/* Preis-Heatmap (/netz): eine Zeile je Tag, links die Beschriftung, daneben die Felder mit 1 px Abstand */
+.price-grid,
+.price-head,
+.price-axis {
+  /* Schmal (unter 640 px): 24 Stunden statt 96 Viertelstunden, rechts nur der Balken ohne Zahl */
+  --price-label: 3.75rem;
+  --price-bar: 3.5rem;
+  --price-row: 20px;
+}
+
+@media (min-width: 640px) {
+  .price-grid,
+  .price-head,
+  .price-axis {
+    --price-label: 4.25rem;
+    /* Spalte rechts: Tagesbalken und Zahl, mit Abstand zum Raster */
+    --price-bar: 10rem;
+    --price-row: 18px;
+  }
+}
+
+.price-grid:focus-visible {
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.price-grid {
+  position: relative;
+  display: grid;
+  row-gap: 1px;
+}
+
+.price-row {
+  display: grid;
+  grid-template-columns: var(--price-label) minmax(0, 1fr) var(--price-bar);
+  align-items: center;
+}
+
+/* Kleiner Abstand zwischen den Wochen (über jedem Sonntag) */
+.price-row[data-week-gap] {
+  margin-top: 6px;
+}
+
+/* Platz für die Marke „jetzt“ über der heutigen Zeile; trennt zugleich „Morgen“ vom Rest */
+.price-row[data-now] {
+  margin-top: 18px;
+}
+
+.price-row[data-kind='tomorrow'] + .price-row:not([data-now]) {
+  margin-top: 6px;
+}
+
+.price-label {
+  padding-right: 8px;
+  text-align: right;
+  font-size: 11px;
+  line-height: var(--price-row);
+  white-space: nowrap;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-label[data-weekend],
+.price-row[data-kind='today'] .price-label,
+.price-row[data-kind='tomorrow'] .price-label {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.price-cells {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--price-columns), minmax(0, 1fr));
+  column-gap: 1px;
+  height: var(--price-row);
+}
+
+/* Heutige Zeile: Rahmen in Textfarbe um die ganze Zeile, über den Hilfslinien, mit Luft zur nächsten Zeile */
+.price-row[data-kind='today'] {
+  margin-bottom: 4px;
+}
+
+.price-row[data-kind='today'] .price-cells::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: 2;
+  border: 1.5px solid var(--color-text);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+/* Laufende Viertelstunde: Rahmen in Textfarbe, mit einem Ring in Flächenfarbe gegen jede Feldfarbe abgesetzt */
+.price-now {
+  position: relative;
+  z-index: 3;
+  box-shadow:
+    0 0 0 1px var(--color-surface),
+    0 0 0 3px var(--color-text);
+  border-radius: 1px;
+}
+
+.price-now-label {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+/* Gewähltes Feld (Zeiger, Finger oder Pfeiltasten) */
+.price-active {
+  position: relative;
+  z-index: 4;
+  box-shadow:
+    0 0 0 1px var(--color-surface),
+    0 0 0 3px var(--color-normal);
+  border-radius: 1px;
+}
+
+/* Tooltip am gewählten Feld, über der Zeile (in den obersten Zeilen darunter) */
+.price-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  z-index: 6;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--color-hero-line);
+  border-radius: var(--radius-tile);
+  background: var(--color-hero);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.price-tip[data-below] {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+
+.price-tip-note {
+  color: var(--color-hero-muted);
+}
+
+/* PV-Markierung: dezenter Punkt in der Feldmitte, in Textfarbe mit hellem Hof, damit er auf jeder Stufe sichtbar bleibt */
+.price-sun {
+  position: relative;
+}
+
+.price-sun::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  border-radius: 50%;
+  background: var(--color-text);
+  opacity: 0.8;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-surface) 70%, transparent);
+  pointer-events: none;
+}
+
+/* Überschrift der Spalte mit den Tagesbalken */
+.price-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+  font-size: 10px;
+  line-height: 12px;
+  color: var(--color-muted);
+}
+
+.price-head > span {
+  width: calc(var(--price-bar) - 12px);
+  white-space: nowrap;
+}
+
+/* Tagesbalken: Mittel als Balken ab null, Min bis Max als Strich darüber */
+.price-daybar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.25rem;
+  align-items: center;
+  gap: 6px;
+  height: var(--price-row);
+  padding-left: 12px;
+}
+
+@media (max-width: 639px) {
+  .price-daybar {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 8px;
+  }
+
+  .price-daybar-value {
+    display: none;
+  }
+
+  .price-label {
+    padding-right: 6px;
+    font-size: 10px;
+  }
+}
+
+.price-daybar-track {
+  position: relative;
+  height: 100%;
+}
+
+.price-daybar-mean {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  min-width: 1px;
+  border-radius: 2px;
+  background: var(--color-bar);
+}
+
+.price-daybar-range {
+  position: absolute;
+  top: 50%;
+  box-sizing: border-box;
+  min-width: 4px;
+  height: 8px;
+  margin-top: -4px;
+  /* Strich in der Mitte, Endstriche bei Min und Max */
+  border-inline: 2px solid var(--color-text);
+  background: linear-gradient(var(--color-text), var(--color-text)) center / 100% 2px no-repeat;
+}
+
+/* Abgeschnittene Spitze: Pfeil statt Endstrich */
+.price-daybar-range[data-clipped] {
+  border-right: 0;
+}
+
+.price-daybar-range[data-clipped]::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  top: 50%;
+  margin-top: -4px;
+  border-block: 4px solid transparent;
+  border-left: 5px solid var(--color-text);
+}
+
+.price-daybar-value {
+  font-size: 11px;
+  line-height: 18px;
+  text-align: right;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Senkrechte Hilfslinien bei 6, 12 und 18 Uhr: in Flächenfarbe, damit sie auf jeder Feldfarbe gleich fein wirken */
+.price-guides {
+  position: absolute;
+  inset: 0 var(--price-bar) 0 var(--price-label);
+  pointer-events: none;
+}
+
+.price-guides > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -2px;
+  background: var(--color-surface);
+}
+
+.price-axis {
+  position: relative;
+  height: 16px;
+  margin-top: 8px;
+  margin-left: var(--price-label);
+  margin-right: var(--price-bar);
+  font-size: 10px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-axis > span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.price-axis > span:first-child {
+  transform: none;
+}
+
+.price-axis > span:last-child {
+  transform: translateX(-100%);
+}
+
 /* Stunden ohne Daten im Stundenband „Beste Zeit für Strom“ */
 .score-none {
   background: repeating-linear-gradient(45deg, var(--color-track) 0 3px, transparent 3px 6px);
+}
+
+/* Kiosk: Schrift für die Lesbarkeit aus einigen Metern, wächst mit dem Bildschirm */
+.kiosk-display {
+  font-size: clamp(3rem, 18vmin, 16rem);
+  line-height: 1;
+}
+
+.kiosk-title {
+  font-size: clamp(1.5rem, 5vmin, 4.5rem);
+  line-height: 1.1;
+}
+
+.kiosk-value {
+  font-size: clamp(1.5rem, 6vmin, 5.5rem);
+  line-height: 1.1;
+}
+
+.kiosk-text {
+  font-size: clamp(1rem, 2.6vmin, 2.5rem);
+}
+
+/* Bestehende Diagramme (Balken, Tacho, Tageskurve) sind für Karten gebaut: auf großen Bildschirmen vergrößern */
+@media (min-width: 1280px) and (min-height: 700px) {
+  .kiosk-zoom {
+    zoom: 1.5;
+  }
+}
+
+@media (min-width: 1920px) and (min-height: 1000px) {
+  .kiosk-zoom {
+    zoom: 2;
+  }
+}
+
+@media (min-width: 3000px) and (min-height: 1600px) {
+  .kiosk-zoom {
+    zoom: 3;
+  }
+}
+
+/* Tageskurve: die Höhe der Karte durch die Höhe des Bildschirms ersetzen */
+.kiosk-chart [role='img'] {
+  height: 58vh;
+}
+
+.kiosk-fade {
+  animation: kiosk-fade 600ms ease-out;
+}
+
+@keyframes kiosk-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosk-fade {
+    animation: none;
+  }
 }

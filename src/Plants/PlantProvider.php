@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Plants;
 
-use App\Api\Aggregate;
 use App\Api\Dto\PlantsDto;
 use App\Api\PlaceFleet;
+use App\Energy\CarrierClassifier;
+use App\Entity\GenerationUnit;
 use App\Entity\HydroUnit;
 use App\Entity\Place;
 use App\Entity\PvUnit;
 use App\Entity\StorageUnit;
+use App\Enum\EnergyCarrier;
 use App\Enum\PvLocation;
 use App\Enum\UnitStatus;
+use App\Repository\GenerationUnitRepository;
 use App\Repository\HydroUnitRepository;
 use App\Repository\PvUnitRepository;
 use App\Repository\StorageUnitRepository;
@@ -21,7 +24,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Plants for the map as GeoJSON. PlantVisibility decides per unit; only the fields allowed for a point leave the
- * backend, everything else in operation only adds to the city-wide aggregate.
+ * backend, everything else in operation only adds to the city-wide aggregate. Combined heat and power (renewable:
+ * „biomass“, everything else: „thermal“, decided by the energy carrier) and wind are points only for organisations; the
+ * rest of them is one aggregate, without capacity below the minimum group size.
  *
  * @phpstan-type Plant array{
  *     id: string,
@@ -32,9 +37,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *     kwh: ?float,
  *     commissioned: ?string,
  *     name: ?string,
- *     municipal: bool
+ *     municipal: bool,
+ *     fuel: ?string,
+ *     renewable: ?bool
  * }
- * @phpstan-type Aggregate array{pv: array{units: int, kw: float}, storage: array{units: int, kw: float, kwh: float}, hydro: array{units: int, kw: float}}
+ * @phpstan-type Aggregate array{pv: array{units: int, kw: float}, storage: array{units: int, kw: float, kwh: float}, hydro: array{units: int, kw: float}, generation: array{units: int, kw: ?float}}
  */
 final readonly class PlantProvider
 {
@@ -44,10 +51,15 @@ final readonly class PlantProvider
         private HydroUnitRepository $hydroUnits,
         private PlaceFleet $fleet,
         private PlantVisibility $visibility,
-        #[Autowire('%app.plants.mastr_unit_url%')]
-        private string $unitUrl,
+        private GenerationUnitRepository $generationUnits,
+        private CarrierClassifier $classifier,
+        #[Autowire('%app.mastr.ticker_min_group%')]
+        private int $minGroup,
     ) {}
 
+    /**
+     * @return PlantsDto GeoJSON FeatureCollection with the allowed points and the area aggregate
+     */
     public function featureCollection(Place $place): PlantsDto
     {
         [$points, $aggregate] = $this->collect($place);
@@ -66,7 +78,8 @@ final readonly class PlantProvider
                     'commissioned' => $plant['commissioned'],
                     'name' => $plant['name'],
                     'municipal' => $plant['municipal'],
-                    'unitUrl' => str_replace('{number}', rawurlencode($plant['id']), $this->unitUrl),
+                    'fuel' => $plant['fuel'],
+                    'renewable' => $plant['renewable'],
                 ],
             ], $points),
             'aggregate' => $aggregate,
@@ -90,10 +103,15 @@ final readonly class PlantProvider
     {
         $aggregate = $this->fleet->aggregate($place);
         if (null !== $aggregate) {
-            return self::collectAggregate($aggregate);
+            return PlantAggregate::collect($aggregate, $this->minGroup);
         }
         $points = [];
-        $totals = ['pv' => [0, 0.0, 0.0], 'storage' => [0, 0.0, 0.0], 'hydro' => [0, 0.0, 0.0]];
+        $totals = [
+            'pv' => [0, 0.0, 0.0],
+            'storage' => [0, 0.0, 0.0],
+            'hydro' => [0, 0.0, 0.0],
+            'generation' => [0, 0.0, 0.0],
+        ];
         foreach ($this->units($place) as [$unit, $kind, $kw, $kwh, $municipal]) {
             $decision = $this->decide($unit, $kind);
             if ($decision->point) {
@@ -101,119 +119,53 @@ final readonly class PlantProvider
                 $points[] = $this->plant($unit, $kind, $kw, $kwh, $municipal, $name);
                 continue;
             }
-            if (!$decision->aggregated) {
-                continue;
+            if ($decision->aggregated) {
+                $this->addToTotals($totals, $kind, $kw, $kwh);
             }
-            $group = match ($kind) {
-                PlantKind::PvRoof, PlantKind::PvGround => 'pv',
-                PlantKind::Storage => 'storage',
-                PlantKind::Hydro => 'hydro',
-            };
-            $totals[$group] = [$totals[$group][0] + 1, $totals[$group][1] + $kw, $totals[$group][2] + ($kwh ?? 0.0)];
         }
         usort($points, static fn(array $a, array $b): int => [$b['kw'], $a['id']] <=> [$a['kw'], $b['id']]);
 
-        return [
-            $points,
-            [
-                'pv' => ['units' => $totals['pv'][0], 'kw' => round($totals['pv'][1], 1)],
-                'storage' => [
-                    'units' => $totals['storage'][0],
-                    'kw' => round($totals['storage'][1], 1),
-                    'kwh' => round($totals['storage'][2], 1),
-                ],
-                'hydro' => ['units' => $totals['hydro'][0], 'kw' => round($totals['hydro'][1], 1)],
-            ],
-        ];
+        return [$points, $this->totalsToAggregate($totals)];
     }
 
     /**
-     * @param array<string, mixed> $data
-     *
-     * @return array{list<Plant>, Aggregate}
+     * @param array<string, array{int, float, float}> $totals
      */
-    private static function collectAggregate(array $data): array
+    private function addToTotals(array &$totals, PlantKind $kind, float $kw, ?float $kwh): void
     {
-        [$points, $pointKw, $pointCount, $pointKwh] = self::aggregatePoints($data['points'] ?? null);
-
-        return [$points, self::remainingAggregate($data, $pointKw, $pointCount, $pointKwh)];
+        $group = match ($kind) {
+            PlantKind::PvRoof, PlantKind::PvGround => 'pv',
+            PlantKind::Storage => 'storage',
+            PlantKind::Hydro => 'hydro',
+            PlantKind::Biomass, PlantKind::Thermal, PlantKind::Wind => 'generation',
+        };
+        $totals[$group] = [$totals[$group][0] + 1, $totals[$group][1] + $kw, $totals[$group][2] + ($kwh ?? 0.0)];
     }
 
     /**
-     * @return array{list<Plant>, array{pv: float, storage: float, hydro: float}, array{pv: int, storage: int, hydro: int}, float}
-     */
-    private static function aggregatePoints(mixed $rawPoints): array
-    {
-        $points = [];
-        $pointKw = ['pv' => 0.0, 'storage' => 0.0, 'hydro' => 0.0];
-        $pointCount = ['pv' => 0, 'storage' => 0, 'hydro' => 0];
-        $pointKwh = 0.0;
-        foreach (Aggregate::list($rawPoints) as $raw) {
-            $kind = PlantKind::tryFrom(Aggregate::text($raw, 'kind') ?? '');
-            if (null === $kind) {
-                continue;
-            }
-            $kw = Aggregate::float($raw, 'kw');
-            $kwhRaw = $raw['kwh'] ?? null;
-            $kwh = is_numeric($kwhRaw) ? (float) $kwhRaw : null;
-            $points[] = [
-                'id' => Aggregate::text($raw, 'id') ?? '',
-                'kind' => $kind,
-                'latitude' => Aggregate::float($raw, 'latitude'),
-                'longitude' => Aggregate::float($raw, 'longitude'),
-                'kw' => $kw,
-                'kwh' => $kwh,
-                'commissioned' => Aggregate::text($raw, 'commissioned'),
-                'name' => Aggregate::text($raw, 'name'),
-                'municipal' => true === ($raw['municipal'] ?? null),
-            ];
-            $group = match ($kind) {
-                PlantKind::PvRoof, PlantKind::PvGround => 'pv',
-                PlantKind::Storage => 'storage',
-                PlantKind::Hydro => 'hydro',
-            };
-            $pointKw[$group] += $kw;
-            ++$pointCount[$group];
-            if (null !== $kwh) {
-                $pointKwh += $kwh;
-            }
-        }
-
-        return [$points, $pointKw, $pointCount, $pointKwh];
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     * @param array{pv: float, storage: float, hydro: float} $pointKw
-     * @param array{pv: int, storage: int, hydro: int} $pointCount
+     * @param array<string, array{int, float, float}> $totals
      *
      * @return Aggregate
      */
-    private static function remainingAggregate(array $data, array $pointKw, array $pointCount, float $pointKwh): array
+    private function totalsToAggregate(array $totals): array
     {
-        $pv = Aggregate::section(Aggregate::section($data, 'pv'), 'operating');
-        $storage = Aggregate::section(Aggregate::section($data, 'storage'), 'operating');
-        $hydro = Aggregate::section(Aggregate::section($data, 'hydro'), 'operating');
-
         return [
-            'pv' => [
-                'units' => max(0, Aggregate::int($pv, 'units') - $pointCount['pv']),
-                'kw' => round(max(0.0, Aggregate::float($pv, 'kwp') - $pointKw['pv']), 1),
-            ],
+            'pv' => ['units' => $totals['pv'][0], 'kw' => round($totals['pv'][1], 1)],
             'storage' => [
-                'units' => max(0, Aggregate::int($storage, 'units') - $pointCount['storage']),
-                'kw' => round(max(0.0, Aggregate::float($storage, 'kw') - $pointKw['storage']), 1),
-                'kwh' => round(max(0.0, Aggregate::float($storage, 'kwh') - $pointKwh), 1),
+                'units' => $totals['storage'][0],
+                'kw' => round($totals['storage'][1], 1),
+                'kwh' => round($totals['storage'][2], 1),
             ],
-            'hydro' => [
-                'units' => max(0, Aggregate::int($hydro, 'units') - $pointCount['hydro']),
-                'kw' => round(max(0.0, Aggregate::float($hydro, 'kw') - $pointKw['hydro']), 1),
+            'hydro' => ['units' => $totals['hydro'][0], 'kw' => round($totals['hydro'][1], 1)],
+            'generation' => [
+                'units' => $totals['generation'][0],
+                'kw' => $totals['generation'][0] < $this->minGroup ? null : round($totals['generation'][1], 1),
             ],
         ];
     }
 
     /**
-     * @return list<array{PvUnit|StorageUnit|HydroUnit, PlantKind, float, ?float, bool}>
+     * @return list<array{PvUnit|StorageUnit|HydroUnit|GenerationUnit, PlantKind, float, ?float, bool}>
      */
     private function units(Place $place): array
     {
@@ -239,6 +191,13 @@ final readonly class PlantProvider
                 null,
                 false,
             ], $this->hydroUnits->findAllForPlace($place)),
+            ...array_map(fn(GenerationUnit $unit): array => [
+                $unit,
+                PlantKind::ofCarrier($unit->carrier, $this->classifier->renewable($unit->carrier)),
+                $unit->grossKw,
+                null,
+                $unit->municipal,
+            ], $this->generationUnits->findAllForPlace($place)),
         ];
     }
 
@@ -246,7 +205,7 @@ final readonly class PlantProvider
      * @return Plant
      */
     private function plant(
-        PvUnit|StorageUnit|HydroUnit $unit,
+        PvUnit|StorageUnit|HydroUnit|GenerationUnit $unit,
         PlantKind $kind,
         float $kw,
         ?float $kwh,
@@ -263,10 +222,18 @@ final readonly class PlantProvider
             'commissioned' => self::month($unit->commissionedAt),
             'name' => $name,
             'municipal' => $municipal,
+            // Energy carrier of a combined heat and power unit; storage is neither renewable nor fossil
+            'fuel' => $unit instanceof GenerationUnit ? $unit->fuelLabel() : null,
+            'renewable' => match (true) {
+                $unit instanceof GenerationUnit => $this->classifier->renewable($unit->carrier),
+                $unit instanceof StorageUnit => null,
+                $unit instanceof HydroUnit => $this->classifier->renewable(EnergyCarrier::Hydro),
+                $unit instanceof PvUnit => $this->classifier->renewable(EnergyCarrier::Solar),
+            },
         ];
     }
 
-    private function decide(PvUnit|StorageUnit|HydroUnit $unit, PlantKind $kind): PlantDecision
+    private function decide(PvUnit|StorageUnit|HydroUnit|GenerationUnit $unit, PlantKind $kind): PlantDecision
     {
         return $this->visibility->decide(
             $kind,

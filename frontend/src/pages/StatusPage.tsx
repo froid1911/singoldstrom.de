@@ -26,11 +26,8 @@ export function StatusPage() {
                 <p className="font-semibold">
                   {source.label}: <span>{LEVEL[source.level].text}</span>
                 </p>
-                <p className="text-sm">
-                  {source.lastSuccessAt ? `Zuletzt erfolgreich: ${formatDateTime(source.lastSuccessAt)} Uhr` : 'Noch nie erfolgreich'}
-                  {source.lastRunOk === false ? ', letzter Lauf fehlgeschlagen' : ''}
-                  {source.dataUntil ? `. Daten bis ${formatDateTime(source.dataUntil)} Uhr` : ''}
-                </p>
+                <p className="text-sm">{statusLine(source)}</p>
+                {source.note ? <p className="text-sm">{source.note}</p> : null}
               </div>
             </li>
           ))}
@@ -65,4 +62,16 @@ export function StatusPage() {
       ) : null}
     </ProsePage>
   );
+}
+
+/** „Zuletzt erfolgreich …, letzter Lauf fehlgeschlagen. Daten bis …“; ohne Lauf, aber mit Daten nur der Datenstand */
+function statusLine(source: StatusResponse['sources'][number]): string {
+  const run = source.lastSuccessAt
+    ? `Zuletzt erfolgreich: ${formatDateTime(source.lastSuccessAt)} Uhr`
+    : source.dataUntil
+      ? ''
+      : 'Noch nie erfolgreich';
+  const failed = source.lastRunOk === false ? `${run ? ', l' : 'L'}etzter Lauf fehlgeschlagen` : '';
+  const data = source.dataUntil ? `${run || failed ? '. ' : ''}Daten bis ${formatDateTime(source.dataUntil)} Uhr` : '';
+  return `${run}${failed}${data}`;
 }

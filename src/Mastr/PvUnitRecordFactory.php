@@ -56,7 +56,7 @@ final readonly class PvUnitRecordFactory
      * @param array<string, string> $fields
      * @param array<string, true> $municipalOperators
      */
-    private static function municipal(array $fields, array $municipalOperators): ?MunicipalUnit
+    public static function municipal(array $fields, array $municipalOperators): ?MunicipalUnit
     {
         if (!array_key_exists($fields['AnlagenbetreiberMastrNummer'] ?? '', $municipalOperators)) {
             return null;

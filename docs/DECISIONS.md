@@ -132,9 +132,10 @@ Geprüft am 19.12.2026 am Gesamtdatenexport vom 17.12.2026 (Gemeindeschlüssel `
   Freifläche erscheint erst nach ihrer Inbetriebnahme.
 - **Wasserkraft:** Im MaStR stehen 6 Einheiten. Der Energienutzungsplan nennt 8 (Stand 2022). 2 der 6 gehören
   natürlichen Personen und haben keine Koordinaten.
-- **Link zur Einheit:** Der Export enthält keine interne Einheiten-ID für die Detailseite. Der Link geht deshalb
-  auf die öffentliche Einheitenübersicht, gefiltert nach der MaStR-Nummer. Die URL-Vorlage steht in der Config
-  und muss einmal im Browser geprüft werden, denn die Sandbox erreicht marktstammdatenregister.de nicht.
+- **Kein Link zur Einheit:** Die Detailseite im MaStR (`/MaStR/Einheit/Detail/IndexOeffentlich/{id}`) braucht eine
+  interne ID, die der Export nicht enthält. Ein Filter der öffentlichen Einheitenübersicht nach der MaStR-Nummer
+  liefert eine leere Liste, auch von Hand im Browser (geprüft am 20.12.2026). Das Popup zeigt deshalb nur die
+  MaStR-Nummer als Text, ohne Link (Entscheidung des Betreibers).
 
 ## Eigene Orte, Gebiete und Postleitzahlen (bundesweit)
 
@@ -319,4 +320,229 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
    `?area=` bzw. `GET /api/areas/{key}` angesprochen; `/api/places/search` liefert Gebiete mit Art-Badge
    vor den PLZ-Treffern (`Berlin` → Stadt + zwölf Bezirke, `Deutschland` → Land). PLZ-Plätze bleiben in
    `/api/places` und im internen Workflow unverändert.
-- **Bundesweite Aggregate statt Import je Ort:** Das MaStR gibt es nur als mehrere GB großen Gesamtexport.
+
+## Stromnetz, Strommix der Stadt, offene API, Widget und Kiosk (Phase 12)
+
+- **Entscheidungen des Betreibers (20.12.2026):** Die Netzfrequenz ruft der Server ab und hält sie im Cache; der
+  Browser spricht nur mit singoldstrom.de. Für Home Assistant gibt es eine YAML-Vorlage, keine eigene Integration.
+  Frequenz, Strommix Deutschland und Preis-Heatmap stehen auf der neuen Seite `/netz`, der Strommix der Stadt auf
+  der Startseite.
+- **Widget als iframe:** `/widget` ist eine eigene, schlanke Seite ohne Navigation, Service Worker und Manifest. Ein
+  iframe braucht auf der einbettenden Seite kein Skript von uns und setzt keine Cookies. Der Kiosk (`/kiosk`) ist
+  genauso gebaut.
+- **Energy-Charts, gemessen am 20.12.2026:** `/frequency` liefert einen Wert je Sekunde und liegt rund 155 Sekunden
+  hinter der Echtzeit. `start` und `end` (Unix-Sekunden) funktionieren, geprüft mit einer echten Antwort (301 Werte
+  für fünf Minuten). `/public_power` liegt rund 100 Minuten zurück; gezeigt wird die jüngste Viertelstunde, in der
+  alle Energieträger einen Wert haben. Negative Erzeugung zählt als 0.
+- **Frequenz ohne HTTP-Cache:** Der Server fragt höchstens alle 30 Sekunden nach und nur, wenn jemand die Seite offen
+  hat. Nach einem Fehler oder `429` wartet er die Cache-Dauer bzw. `Retry-After` ab.
+- **Datenlage im MaStR (Export vom 17.12.2026, Gemeindeschlüssel 09772200):** 23 Verbrennungseinheiten, davon 19 in
+  Betrieb, überwiegend Erdgas; 1 Biomasse-Einheit (50 kW, Klärgas, Organisation, mit Koordinaten); keine
+  Windkraftanlage, keine Geothermie. Der Import liest `EinheitenBiomasse`, `EinheitenVerbrennung`, `EinheitenWind`
+  und `EinheitenGeothermieGrubengasDruckentspannung`.
+- **Schutzregel im Strommix der Stadt:** Gruppen sind Sonne, Wasserkraft, Wind und Blockheizkraftwerke. Hat eine
+  Gruppe weniger Anlagen als `app.mastr.ticker_min_group` (3), nennt `/api/mix` nur die Anzahl, Leistung und Anteil
+  sind `null`. Brennstoffe werden nur gezählt. Gezeigt wird installierte Leistung, nicht Erzeugung; nur für die
+  Sonne steht die aktuelle Schätzung daneben.
+- **Anlagenkarte:** Die neuen Arten Biogas/Biomasse, Blockheizkraftwerke und Windkraft erscheinen nur als Punkt, wenn
+  der Betreiber eine Organisation ohne Personenbezug ist und Koordinaten veröffentlicht sind (über 30 kW). Alles
+  andere steht im Aggregat `generation` von `/api/plants`, die Leistung dort erst ab der Mindestgruppe.
+- **Zwei Migrationen:** `Version20261220100000` (Strommix Deutschland) und `Version20261220200000`
+  (`generation_unit`). Beide sind in der Sandbox nur gegen SQLite gelaufen, nicht gegen MariaDB.
+- **Offene API:** `/api/now` fasst die wichtigsten Werte zusammen, `/api/openapi.json` beschreibt alle öffentlichen
+  Endpoints. Öffentliche `GET`-Antworten unter `/api` tragen `Access-Control-Allow-Origin: *`, die internen nicht.
+  Die Beispiele im OpenAPI-Dokument stammen aus den Testdaten, nicht aus dem Livebetrieb.
+- **Nach dem Abschluss-Review (20.12.2026):**
+  - Die Token-Prüfung für `/api/internal/*` verglich den rohen Pfad, der Router aber den dekodierten. Mit
+    `/api/%69nternal/…` ließen sich Cron, Import und Migration ohne Token aufrufen (bestand schon vor Phase 12).
+    Token-Prüfung und CORS sehen jetzt den dekodierten Pfad.
+  - `/api/mix` nennt die Leistung einer Gruppe auch dann nicht, wenn die Anlagen, die nicht als Punkt auf der
+    Anlagenkarte stehen, nur eine oder zwei sind: Summe minus Punkte ergäbe sonst die Leistung einer privaten Anlage.
+  - Vor dem Frequenz-Abruf wird der nächste Abruf reserviert; wer währenddessen kommt, bekommt den letzten Wert.
+    Zeitlimit 5 Sekunden (höchstens 10 je Abruf). `Retry-After` unter der Cache-Dauer zählt als Cache-Dauer.
+  - `/public_power` wird mit `start`/`end` für die letzten sechs Stunden abgefragt. Ohne Fenster liefert die API nur
+    den laufenden Tag, und der hat nach Mitternacht rund 100 Minuten lang keinen vollständigen Wert. Live bestätigt
+    am 20.12.2026: `/status` meldet „Aktuell“, Daten rund 100 Minuten alt.
+  - Der Kiosk lädt um 04:00 Uhr nur neu, wenn der Server antwortet, sonst versucht er es alle fünf Minuten wieder.
+- **Kartenfarben:** Mit acht Ebenen lassen sich nicht mehr alle Farbpaare für alle Farbsehschwächen sauber trennen.
+  Die Ebenen sind deshalb zusätzlich einzeln schaltbar und im Popup benannt.
+
+## Gedankenspiel mit Windkraft (20.12.2026)
+
+- **Entscheidungen des Betreibers:** Regler in Windrädern (0 bis 5), feste Annahme einer Schwachwindanlage mit
+  5,5 MW und 160 m Nabenhöhe, Hinweis am Regler, dass in Schwabmünchen kein Windrad steht und das Gedankenspiel nichts
+  über Standorte oder Genehmigungen sagt.
+- **Annahmen des Modells, keine Herstellerdaten:** Windgeschwindigkeit in 100 m Höhe aus dem Open-Meteo-Archiv
+  (`wind_speed_100m`, mit einer echten Antwort geprüft), Umrechnung auf Nabenhöhe mit dem Potenzgesetz (Exponent 0,2),
+  Kennlinie mit 3 / 11 / 25 m/s und kubischem Anstieg, pauschaler Abschlag 15 %. Alles in der Config
+  (`app.scenario.wind.*`) und auf `/methodik`.
+- **Keine stille Kalibrierung:** Der Befehl `app:scenario:build-reference` gibt die Volllaststunden aus. Für die
+  Region wären grob 1.800 bis 2.600 zu erwarten (Größenordnung, keine geprüfte Quelle). Liegt der Wert daneben,
+  entscheidet der Betreiber über Exponent oder Abschlag.
+- **Ergebnis für 2025 und Einordnung (20.12.2026):** Das Modell ergibt 1.292 Volllaststunden, je Windrad rund
+  7,1 GWh im Jahr. **Entscheidung des Betreibers:** Parameter bleiben, kein Nachkalibrieren; `/methodik` nennt die Zahl
+  und ordnet sie ein (`app.scenario.wind.note`). Einordnung aus einer Websuche, die Seiten selbst waren aus der
+  Sandbox nicht abrufbar, vom Betreiber noch gegenzulesen:
+  - Energie-Atlas Bayern: rund 2.000 Volllaststunden als Planungswert für moderne Anlagen in Bayern (dort auf den
+    Bundesverband Windenergie gestützt), Bestand im Schnitt rund 1.500
+    (<https://www.energieatlas.bayern.de/thema_wind/windenergie_wissen/betrieb-technik-bau>).
+  - Landtags-Drucksache 18/25679: Regierungsbezirk Schwaben 2020 im Schnitt 1.680 Volllaststunden, alte und kleine
+    Anlagen eingeschlossen.
+  - 2025 war ein schwaches Windjahr: anemos-Ertragsindex 88,1 % für Deutschland (<https://www.anemos.de/Windreport.pdf>);
+    der DWD nennt das windärmste Frühjahr seit 1950.
+  - Folgerung: Auch für ein schwaches Jahr wären eher 1.700 bis 1.800 Stunden zu erwarten. Das Modell liegt rund ein
+    Viertel darunter, rechnet also vorsichtig. Die zuerst genannte Spanne von 1.800 bis 2.600 war am oberen Ende zu hoch.
+- **Wind bleibt optional:** Eine Referenzdatei ohne `windPerKw` ist gültig, dann fehlt der Regler. Schlägt der
+  Wind-Abruf beim Bau fehl, entsteht die Datei ohne Wind; der Jahresrückblick hängt nicht am Wind.
+- **Nur im Gedankenspiel:** kein Wind in Live-Kachel, Tageskurve, Strommix der Stadt oder Jahresrückblick.
+
+## Wasserkraft live (20.12.2026)
+
+Vier Entscheidungen des Betreibers vom 20.12.2026:
+
+- **Kalibrierung über 4.132 Volllaststunden statt über die volle Jahressumme.** Der Energienutzungsplan nennt
+  21.361 MWh/a bei 5.170 kW, das sind 4.132 Volllaststunden. Diese gelten für die 2.760 kW netto, die das MaStR
+  kennt. Die volle Jahressumme würde auf weniger Leistung verteilt und den Ertrag der verbliebenen Anlagen
+  überschätzen, denn das MaStR kennt zwei Anlagen und rund 2.400 kW weniger als der Plan.
+- **Zuordnung der Anlagen zu Pegeln von Hand.** `app.hydro.units` nennt je Einheit den Pegel. Eine neue Einheit
+  im MaStR zählt erst, wenn sie zugeordnet ist; `/status` weist darauf hin. Automatisch zu raten wäre bei nur zwei
+  Pegeln fehleranfälliger als eine Zeile Config.
+- **HND-Tabelle, stündlich.** Der Abruf läuft im bestehenden Cron der Einstrahlung. Die GKD-Tageswerte taugen nur für
+  die einmalige Kalibrierung, nicht für einen Cron.
+- **Wasserkraft als eigene Größe neben der Sonne.** Eigenversorgungsquote, Rekorde, Rückblick, Gedankenspiel und
+  die übrigen PV-Zahlen ändern sich in dieser Runde nicht.
+
+Dazu:
+
+- **Kein eigener Abschlag für Restwasser.** Die Kalibrierung auf die Volllaststunden deckt ihn mit ab. Das steht so
+  auf `/methodik`.
+- **Fehlt ein Pegel, gibt es keine Zahl.** Die Summe wäre sonst zu klein und sähe wie ein echter Messwert aus. Gleiches
+  gilt, solange `design_flow` fehlt (API: `calibrated: false`) oder die Werte älter als 180 Minuten sind.
+- **`DataHealth` ignoriert Ausfälle des HND.** Die Datenlage der Seite hängt an Einstrahlung und Netzdaten. Ein
+  Pegelausfall würde sonst die PV-Anzeige als gestört markieren; er zeigt sich auf `/status` („Abfluss (HND Bayern)“,
+  gelb nach 180, rot nach 720 Minuten) und an der Kachel.
+
+## BHKW und KWK: Bestandsaufnahme (20.12.2026)
+
+Stand vor der Regel „Energieträger entscheidet“. Quelle: MaStR-Gesamtdatenexport vom 17.12.2026, AGS `09772200`,
+Dateien `EinheitenVerbrennung`, `EinheitenBiomasse`, `EinheitenWind`, `EinheitenGeothermieGrubengasDruckentspannung`,
+`EinheitenKernkraft`, dazu `AnlagenKwk`, `Katalogwerte` und `Marktakteure`. Noch keine Codeänderung.
+
+**Bestand:** 24 Einheiten, davon 20 in Betrieb (5.007,2 kW netto) und 4 endgültig stillgelegt. Kein Wind, keine
+Geothermie. Alle 24 haben eine KWK-Anlage in `AnlagenKwk`, keine ist ein Notstromaggregat. Technologie ist überall
+Verbrennungsmotor, außer bei einer stillgelegten Brennstoffzelle.
+
+| Energieträger (MaStR) | Hauptbrennstoff | Einheiten in Betrieb | kW netto |
+|---|---|---:|---:|
+| Erdgas | Erdgas, Erdölgas | 18 | 4.951,9 |
+| Biomasse | Klärgas | 1 | 50,0 |
+| andere Gase | Andere Gase | 1 | 5,3 |
+
+Einheiten von Organisationen mit öffentlichen Koordinaten (ab 30 kW), alle in Betrieb, alle KWK, Verbrennungsmotor:
+
+| MaStR-Nr. | Energieträger | kW netto | kW thermisch (KWK-Anlage) | Inbetriebnahme | Betreiber |
+|---|---|---:|---:|---|---|
+| SEE920736998726 | Erdgas | 1.999,0 | 2.213 | 01.01.2012 | OSRAM GmbH |
+| SEE904435853302 | Erdgas | 1.060,0 | 3.672 (gemeinsam mit der nächsten) | 23.12.2015 | Ritter GmbH |
+| SEE904449947691 | Erdgas | 939,0 | siehe oben | 23.12.2015 | Ritter GmbH |
+| SEE957629462132 | Erdgas | 600,0 | 658 | 06.10.2016 | OSRAM GmbH |
+| SEE912602230689 | Erdgas | 140,0 | 212 | 19.08.2020 | Wertachkliniken Bobingen und Schwabmünchen gKU |
+| SEE957375200446 | Erdgas | 100,0 | 167 | 16.05.2019 | Stadt Schwabmünchen (Freibad) |
+| SEE969827791273 | Biomasse (Klärgas), EEG | 50,0 | 100,2 | 18.06.2020 | Stadt Schwabmünchen (Kläranlage) |
+| SEE937213160859 | Erdgas | 49,2 | 83 | 14.01.2026 | Stadt Schwabmünchen (Hallenbad) |
+
+Die übrigen 12 Einheiten in Betrieb liegen unter 30 kW und haben keine öffentlichen Koordinaten:
+
+| Energieträger | kW netto | Inbetriebnahme | Betreiber |
+|---|---:|---|---|
+| Erdgas | 20,0 | 2014 | natürliche Person oder Personenbezug |
+| Erdgas | 7,5 | 2012 | natürliche Person oder Personenbezug |
+| Erdgas | 7,0 | 2023 | Erbengemeinschaft (im Register Organisation, Name enthält einen Familiennamen) |
+| andere Gase | 5,3 | 2000 | natürliche Person oder Personenbezug |
+| Erdgas | 4 × 4,7 | 2010, 2012, 2015, 2017 | vier Wohnungseigentümergemeinschaften (im Register Organisation) |
+| Erdgas | 2 × 4,7 | 2009, 2017 | natürliche Person oder Personenbezug |
+| Erdgas | 2 × 1,0 | 2012, 2017 | natürliche Person oder Personenbezug |
+
+Endgültig stillgelegt: andere Gase 40 kW (2009 bis 2020, Vorgänger des Klärgas-BHKW der Kläranlage), Erdgas 5,5 kW
+(2012 bis 2023), Erdgas 3 kW (2012 bis 2025), Erdgas-Brennstoffzelle 0,75 kW (2017 bis 2026).
+
+**Wo die Einheiten heute eingehen:**
+
+| Stelle | Heute | Anmerkung |
+|---|---|---|
+| Live-Schätzung (`/api/summary`, `/api/now`, Tageskurve) | nein | nur PV; Wasserkraft als eigene Größe |
+| Eigenversorgungsquote | nein | `ConsumptionProvider` rechnet nur mit der PV-Schätzung |
+| Vermiedenes CO₂ | nein | PV-Tageswerte × `app.co2.factor_g_per_kwh` |
+| Rekorde, Jahresrückblick | nein | `daily_generation` enthält nur PV |
+| Downloads (`DataExport`) | nein | Tageswerte, Ausbau, Segmente, E-Auto-Anteil |
+| „Was macht die Stadt selbst?“ | nein | `MunicipalProvider` kennt nur PV; Freibad, Hallenbad und Kläranlage fehlen |
+| Strommix der Stadt (`/api/mix`, Startseite, Kiosk) | **ja** | eine Gruppe `thermal` „Blockheizkraftwerke“, 20 Einheiten, 5.007,2 kW, zählt in `totalKw` und in die Anteile. Das Klärgas-BHKW steckt in derselben Gruppe wie Erdgas; Brennstoffe nur als Anzahl (18 Erdgas, 1 Biomasse, 1 andere Gase) |
+| Anlagenkarte (`/api/plants`) | **ja** | 7 Punkte in der Ebene „Blockheizkraftwerke“, 1 Punkt in „Biogas und Biomasse“ (Kläranlage); die 12 übrigen im Aggregat `generation` (70,2 kW brutto) |
+
+Der Strommix heute: Sonne 25.137,5 kW (76,4 %), Wasserkraft 2.760 kW (8,4 %), Blockheizkraftwerke 5.007,2 kW (15,2 %).
+Fossile KWK geht also in keine Erzeugungs-, Quoten- oder CO₂-Zahl ein, drückt aber den Anteil von Sonne und Wasser am
+Strommix und ist dort nicht als fossil erkennbar.
+
+**Lücken für die Regel:**
+
+- `EnergyCarrier` kennt nur Biomasse, Erdgas, andere Gase, Wind und Sonstige; ob ein Träger erneuerbar ist, steht
+  nirgends, auch nicht in der Config. `thermal()` fasst alles außer Wind zusammen.
+- Der Hauptbrennstoff (Klärgas) wird nicht importiert. Für „erneuerbar“ reicht der Energieträger „Biomasse“, für die
+  Anzeige „Klärgas“ nicht.
+- „andere Gase“ steht weder auf der Liste der erneuerbaren noch der fossilen Träger. Betroffen ist eine private
+  Einheit mit 5,3 kW.
+- Ein unbekannter Energieträger wird beim Import nicht geloggt; `EinheitenVerbrennung` fällt still auf „Sonstige“.
+- Für WEG und Erbengemeinschaft speichert der Import den Betreibernamen (`operator_name`), weil das Register sie als
+  Organisation führt. Angezeigt wird er nirgends, da die Einheiten unter 30 kW liegen.
+
+## BHKW und KWK: Der Energieträger entscheidet (20.12.2026)
+
+Regel des Betreibers vom 20.12.2026, umgesetzt nach der Bestandsaufnahme oben:
+
+- **Energieträger statt Anlagentyp.** Ob eine Einheit erneuerbar ist, entscheidet ihr Energieträger im MaStR. Die
+  Zuordnung steht in `app.energy.renewable_carriers` (Sonne, Wasser, Wind, Biomasse) und `app.energy.fossil_carriers`
+  (Erdgas, Mineralölprodukte, Steinkohle, Braunkohle, nicht biogener Abfall); `App\Energy\CarrierClassifier` liest sie,
+  `/api/meta` und `/methodik#erneuerbar` zeigen sie. Biogas, Klärgas und Deponiegas sind im MaStR Hauptbrennstoffe des
+  Energieträgers „Biomasse“ und damit erneuerbar.
+- **Unbekannt ist nie erneuerbar.** Ein Träger in keiner Liste, ein fehlender oder ein nicht erkannter Träger gilt als
+  unbekannt. Die Einheit wird gespeichert, zählt nicht als erneuerbar und wird geloggt: `app:mastr:extract` nennt sie
+  (`generationCarrierUnclassified`), der Import schreibt eine Warnung. „andere Gase“ steht bewusst in keiner Liste;
+  betroffen ist eine private Einheit mit 5,3 kW. Sie zählt in der Gruppe „Kraft-Wärme-Kopplung (Erdgas)“ mit.
+- **Nur erneuerbare Erzeugung in den Kennzahlen.** Live-Werte, Eigenversorgungsquote, vermiedenes CO₂ und Rekorde
+  rechnen weiter nur mit der PV-Schätzung. `RenewableRuleApiTest` hält fest, dass ein Erdgas-BHKW `/api/summary`,
+  `/api/now`, `/api/records` und `/api/generation` nicht verändert.
+- **Strommix und Anlagenkarte.** `/api/mix` teilt die bisherige Gruppe `thermal` in `chp-renewable`
+  („Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas)“) und `chp-fossil` („Kraft-Wärme-Kopplung (Erdgas)“), jeweils mit
+  `renewable`, dazu `renewableKw` und `renewableShare`. Beide Gruppen tragen nur die installierte Leistung. Für
+  erneuerbare KWK gibt es keine belastbare Quelle für die laufende Erzeugung, also auch keinen Live-Wert. Auf der Karte
+  bleibt `kind` bei `biomass` und `thermal`, richtet sich aber nach der Einordnung; `fuel` und `renewable` kommen dazu.
+  Die Anzeigeregel für Einzelpunkte (Phase 11) ist unverändert.
+- **Hauptbrennstoff nur zur Anzeige.** Der Import nimmt `Hauptbrennstoff` als Text mit (`generation_unit.fuel`). Er
+  entscheidet nichts; gezeigt wird er nur bei Biomasse („Klärgas“), sonst der Energieträger („Erdgas“ statt „Erdgas,
+  Erdölgas“).
+- **Leistung kleiner Gruppen.** Eine Gruppe mit weniger als drei Anlagen zeigt ihre Leistung, wenn alle ihre Anlagen
+  ohnehin einzeln mit Leistung auf der Anlagenkarte stehen. Sonst bliebe die erneuerbare KWK (eine Einheit, 50 kW,
+  Stadt) ohne Zahl, obwohl die Karte sie nennt.
+- **Anlagen der Stadt.** `/api/municipal` listet die KWK-Einheiten der Stadt unter `generationUnits` mit Energieträger
+  und Leistung, ohne Ertragsschätzung. Die Stadt ist im Register unter zwei Betreibernummern geführt; die zweite
+  (`ABR931153426761`, nur das Klärgas-BHKW der Kläranlage) steht seitdem in `app.mastr.municipal_operators`.
+- **Energienutzungsplan.** Dessen Erzeugungs- und Quotenwerte (44 % bilanziell) zählen ebenfalls nur regenerative
+  Erzeugung; das steht auf `/methodik` und `/ueber`.
+
+**Vorher und nachher** (MaStR-Export vom 17.12.2026, alter und neuer Code auf demselben Datenbestand):
+
+| Größe | Vorher | Nachher |
+|---|---|---|
+| Live-Wert, Eigenversorgungsquote (jetzt, heute), vermiedenes CO₂, Rekorde | nur PV | unverändert, Antworten identisch |
+| Strommix gesamt | 32.904,7 kW | 32.904,7 kW |
+| Sonne | 25.137,5 kW (76,4 %) | unverändert |
+| Wasserkraft | 2.760 kW (8,4 %) | unverändert |
+| Blockheizkraftwerke | 20 Anlagen, 5.007,2 kW (15,2 %) | entfällt |
+| Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas) | in „Blockheizkraftwerke“ | 1 Anlage, 50 kW (0,2 %), erneuerbar |
+| Kraft-Wärme-Kopplung (Erdgas) | in „Blockheizkraftwerke“ | 19 Anlagen, 4.957,2 kW (15,1 %), nicht erneuerbar |
+| Erneuerbarer Anteil der installierten Leistung | nicht ausgewiesen | 27.947,5 kW (84,9 %) |
+| Anlagenkarte | 7 Punkte „Blockheizkraftwerke“, 1 „Biogas und Biomasse“ | dieselben 8 Punkte, mit Energieträger |
+| „Was macht die Stadt selbst?“ | 4 Solaranlagen | dazu 3 BHKW: Freibad und Hallenbad (Erdgas), Kläranlage (Klärgas) |
+
+Der Vergleich lief ohne Docker auf SQLite mit synthetischer Einstrahlung; die Quote selbst ist deshalb kein echter
+Wert, wohl aber der Befund, dass sie sich nicht ändert.

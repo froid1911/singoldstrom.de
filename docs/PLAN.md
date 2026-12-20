@@ -234,19 +234,30 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bl
 | `GET /api/districts`            | Aggregation je Ortsteil (aus Ortsangaben im MaStR abgeleitet, nicht fest kodiert) |
 | `GET /api/charging-stations`    | GeoJSON FeatureCollection                                      |
 | `GET /api/meta`                 | Quellen, Lizenzen, Zeitpunkt der letzten Importe, Annahmen (PR, Fallbacks) |
+| `GET /api/plants`               | GeoJSON der einzeln gezeigten Anlagen (PV, Wasserkraft, Speicher, Kraft-Wärme-Kopplung erneuerbar und fossil, Wind) und Aggregat für den Rest |
+| `GET /api/mix`                  | Strommix der Stadt: installierte Leistung je Gruppe (Kraft-Wärme-Kopplung nach Energieträger: erneuerbar oder Erdgas), Energieträger als Anzahl, Sonne mit aktueller Schätzung |
+| `GET /api/grid/frequency`       | Netzfrequenz (Energy-Charts, Freiburg), über den Server mit Cache |
+| `GET /api/grid/mix`             | Strommix Deutschland, jüngste vollständige Viertelstunde       |
+| `GET /api/grid/prices`          | Day-Ahead-Preise je Viertelstunde, letzte 30 Tage              |
+| `GET /api/now`                  | kompakte Zusammenfassung für Home Assistant und eigene Anwendungen |
+| `GET /api/openapi.json`         | OpenAPI-Beschreibung aller öffentlichen Endpoints              |
 
 - Alle Endpunkte akzeptieren optional `?plz=NNNNN` (ohne Parameter: Standardort Schwabmünchen).
 - HTTP-Cache: `Cache-Control: public, max-age=300` für `summary` und `generation`, eine Stunde für den Rest
 - Antworten als typisierte DTOs. Die TypeScript-Typen im Frontend werden händisch gepflegt
   (oder später per OpenAPI generiert).
 - Interne Endpoints unter `/api/internal/*` mit eigener Firewall und Token, außerdem `noindex`.
+- Öffentliche `GET`-Antworten tragen `Access-Control-Allow-Origin: *` (seit Phase 12), die internen nicht.
 
 ---
 
 ## 7. Frontend
 
-- **Seiten:** eine Startseite mit dem Dashboard, dazu `/ueber` (Methodik, Annahmen, Quellen),
-  `/impressum` und `/datenschutz`
+- **Seiten:** eine Startseite mit dem Dashboard, dazu `/ueber` (Projekt und Autor), `/methodik` (Rechenweg, Annahmen,
+  Quellen), `/impressum` und `/datenschutz`
+- **Seit Phase 12:** `/netz` (Netzfrequenz, Strommix Deutschland, Preis-Heatmap), `/entwickler` (offene API,
+  Home-Assistant-Vorlage), `/einbetten` (Widget- und Kiosk-Baukasten) sowie `/widget` und `/kiosk` ohne Navigation,
+  Service Worker und Manifest
 - **Komponenten:**
   - `LiveTile`: aktuelle kW, Tagesertrag, Vergleich mit gestern, „grün laden“-Badge
   - `DayChart`: Tageskurve heute bzw. gestern, Prognoseteil gestrichelt
@@ -301,7 +312,7 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bl
 ### Phase 3 – Dashboard
 - [x] API-Endpoints `summary`, `generation`, `buildout` und `segments` (statt `districts`, siehe `docs/DECISIONS.md`), mit Funktionstests
 - [x] `LiveTile`, `DayChart`, `BuildoutChart` und `SegmentTable` (Nutzungsbereiche statt Ortsteile)
-- [x] Seite `/ueber` mit der Methodik
+- [x] Seite `/ueber` mit der Methodik (seit 20.12.2026 getrennt: `/ueber` für Projekt und Autor, `/methodik` für die Methodik)
 
 ### Phase 4 – Ladesäulen
 - [x] Entity `ChargingStation`, `app:charging:extract`, Import-Endpoint und Workflow
@@ -315,7 +326,7 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bl
 - [x] Lighthouse ≥ 95 in allen Kategorien (lokal gemessen, siehe `docs/DECISIONS.md`; nach dem Deploy gegen die Domain wiederholen)
 - [x] Fehler-Monitoring: Ein fehlgeschlagener Import oder ein Cron, der länger als eine Stunde nicht gelaufen ist, wird im Dashboard als „Daten veraltet“ angezeigt; zusätzlich Mail an den Admin
 - [x] Mobil ohne Querscrollen (ab 320 px Breite geprüft) und installierbare PWA: `public/manifest.webmanifest`, Icons 192/512 und maskierbar (Vorlage `frontend/og/icon-maskable.html`), Service Worker `public/sw.js` (Seiten und API erst Netz, offline der letzte Stand; `/build/` erst Cache)
-- [ ] Launch: Lokalpresse, Stadt, Vereine, LinkedIn (Betreiber)
+- [x] Launch: Lokalpresse, Stadt, Vereine, LinkedIn (Betreiber) (erledigt am 20.12.2026 über LinkedIn und eine lokale Facebook-Gruppe)
 
 ---
 
@@ -346,6 +357,9 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bl
 - [x] **„Neu diese Woche“-Ticker:** aus dem Vergleich der wöchentlichen MaStR-Importe, nur aggregiert („12 neue Anlagen mit zusammen 84 kWp, davon 5 Balkonkraftwerke“). Dafür beim Import neue und stillgelegte Einheiten je Lauf festhalten (z. B. `ImportRun` um Zugänge/Abgänge erweitern). Keine Einzelanlagen nennen (umgesetzt am 19.12.2026)
 - [x] **„Meine Anlage fehlt?“:** Erklärseite, wie man eine PV-Anlage oder ein Balkonkraftwerk im Marktstammdatenregister registriert, mit Link zum MaStR; Hinweis, dass die Seite wöchentlich aktualisiert wird (umgesetzt am 19.12.2026)
 - [x] **Szenario-Regler:** „Was wäre, wenn jedes zweite Dach PV hätte?“ bzw. „… wenn jede Anlage einen Speicher hätte?“ Regler für zusätzliche kWp und Speicherkapazität, die Eigenversorgungsquote rechnet live mit. Berechnung im Frontend auf Basis der Tages- bzw. Jahreskurven aus der API; Annahmen (Speicherwirkungsgrad, Lade-/Entladestrategie) offen dokumentieren. Klar als Gedankenspiel kennzeichnen (umgesetzt am 19.12.2026)
+  - [x] **Windräder im Gedankenspiel:** dritter Regler mit 0 bis 5 gedachten Windrädern (5,5 MW, 160 m Nabenhöhe), Wind als Stundenreihe im Referenzjahr (Open-Meteo-Archiv, `wind_speed_100m`), Hinweis „In Schwabmünchen steht kein Windrad“ (umgesetzt am 20.12.2026)
+  - [x] Referenzjahr 2025 mit Wind neu gebaut (20.12.2026): 1.292 Volllaststunden. Entscheidung des Betreibers: Parameter bleiben, `/methodik` nennt die Zahl und ordnet sie ein (siehe `docs/DECISIONS.md`)
+  - [ ] Schritt des Betreibers: die Angabe „rund 2.000 Volllaststunden“ im Energie-Atlas Bayern gegenlesen (Text in `app.scenario.wind.note`); bei Gelegenheit den Standortwert im Bayerischen Windatlas (160 m) nachschlagen
 - [x] **Umrechnungen mit trockenem Humor:** rotierender Satz unter der Live-Zahl („Das reicht gerade für 1.240 Haushalte, 86 E-Auto-Ladungen oder 2,3 Millionen Tassen Kaffee“). Umrechnungsfaktoren mit Quelle in der Config, Texte als Templates mit Tests; `prefers-reduced-motion` beachten (dann kein automatisches Wechseln) (umgesetzt am 19.12.2026)
 - [x] **Was macht die Stadt selbst?:** Anlagen, die im MaStR die Stadt Schwabmünchen (bzw. ihre Eigenbetriebe) als Betreiber haben, etwa auf Schulen, Kläranlage oder Bauhof. Nur Betreiber, die keine natürlichen Personen sind. Leistung, Baujahr, geschätzter Ertrag; rein sachlich, ohne Wertung oder Vergleich mit anderen Kommunen (umgesetzt am 19.12.2026)
 - [x] **E-Auto-Anteil im Zeitverlauf:** „8,2 % der Pkw in Schwabmünchen fahren elektrisch, Anfang 2023 waren es 3,7 %.“ Kurve neben der Ausbaukurve der Ladesäulen, dazu Vergleich mit Nachbarkommunen (z. B. Bobingen, Königsbrunn, Stadt Augsburg) (umgesetzt am 19.12.2026)
@@ -374,12 +388,19 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bl
   - Desktop-Navigation mit fünf Einträgen und den Seitenkopf mit „Leichte Sprache“ bei 320 px prüfen (erledigt am 19.12.2026)
 
 ### Phase 9 – Winter: Wasserkraft und Wärmepumpen
-- [ ] **Wasserkraft live:** geschätzte aktuelle Leistung der Wasserkraftanlagen im Stadtgebiet, analog zur PV-Schätzung
-  - Anlagen: aus dem MaStR (Energieträger Wasser, AGS `09772200`) mit Leistung, Inbetriebnahme, Standort und, falls angegeben, Gewässer. Laut Energienutzungsplan (Tabelle 29, Stand 2022): 8 Anlagen, 5.170 kW, 21.361 MWh/a. Abweichungen beim Import prüfen
-  - Abfluss: Daten des Gewässerkundlichen Dienstes Bayern (gkd.bayern.de). Je Anlage den passenden Abflusspegel am selben Gewässer zuordnen (Zuordnung in der Config, nicht automatisch raten). Lizenz CC BY 4.0, Quellenvermerk „Gewässerkundlicher Dienst Bayern“. Vor dem Bau klären: maschineller Zugriff (Download-Formate, Aktualisierungsintervall, Abrufregeln), welche Pegel für die betroffenen Gewässer existieren
-  - Modell (bewusst einfach, auf `/ueber` erklärt): Leistung je Anlage = Nennleistung × min(1, Q / Q_Ausbau). Q_Ausbau unbekannt, daher pro Anlage einen Kalibrierfaktor ansetzen, sodass die Jahressumme über alle Anlagen zur Erzeugung aus dem Energienutzungsplan passt (21.361 MWh/a). Mindestabfluss bzw. Restwasser vereinfacht als Abschlag. Klar als Schätzung kennzeichnen
-  - Darstellung: eigene Kachel und Linie in der Tageskurve, Anteil an der Eigenversorgungsquote, im Strommix. Keine Betreibernamen natürlicher Personen
-  - Cron: Abfluss stündlich (bzw. im Takt der Pegeldaten), Cache in der DB
+- [x] **Wasserkraft live:** geschätzte aktuelle Leistung der Wasserkraftanlagen im Stadtgebiet, analog zur PV-Schätzung (umgesetzt am 20.12.2026; als eigene Größe neben der Sonne, noch nicht in der Eigenversorgungsquote)
+  - Anlagen: aus dem MaStR (Energieträger Wasser, AGS `09772200`), gerechnet wird mit der Nettoleistung: 6 Einheiten in Betrieb, zusammen 2.760 kW. Der Energienutzungsplan (Tabelle 29, Stand 2022) nennt 8 Anlagen, 5.170 kW, 21.361 MWh/a; die Abweichung steht auf `/methodik`
+  - Abfluss: Messwerte des HND Bayern (hnd.bayern.de), stündlich abgerufen im Cron der Einstrahlung und in der Tabelle `river_flow` zwischengespeichert. Die Zuordnung der Einheiten zu den Pegeln Türkheim (Wertach) und Langerringen (Singold) steht von Hand in `app.hydro.units`
+  - Modell (auf `/methodik` erklärt): Leistung je Einheit = Nennleistung netto × min(1, Q / Q_Ausbau). Q_Ausbau (`design_flow`) je Pegel kommt aus `app:hydro:calibrate`, das auf 4.132 Volllaststunden je Jahr (21.361 MWh/a ÷ 5.170 kW) kalibriert. Ein eigener Abschlag für Restwasser entfällt, die Kalibrierung deckt ihn mit ab. Fehlt ein Pegel oder `design_flow`, gibt es keine Zahl
+  - Darstellung: eigene Kachel, eigene Linie in der Tageskurve und Anteil im Strommix der Stadt, jeweils klar als Schätzung gekennzeichnet; `GET /api/hydro`, Eintrag auf `/status`. Keine Betreibernamen natürlicher Personen
+  - Der Parser für den GKD-Tageswerte-Download (`src/Hydro/GkdDailyParser.php`) entstand ohne echte Datei; sein Test gegen die echte Datei ist übersprungen. Er ist ungeprüft, bis die Dateien des Betreibers in `var/hydro/` liegen
+- [ ] Schritte des Betreibers zu „Wasserkraft live“:
+  - GKD-Tageswerte beider Pegel (Gesamtzeitraum, Tageswerte) nach `var/hydro/` laden, `app:hydro:calibrate tuerkheim <datei>` und `app:hydro:calibrate langerringen <datei>` ausführen, `design_flow` in `config/packages/singoldstrom.yaml` eintragen und committen. Vorher zeigt die Seite keine Wasserkraft
+  - Nutzungsbedingungen des HND gegenlesen (Lizenz der Messwerte, Regeln für automatische Abrufe); bei Abweichung `app.hydro.license` und den Footer anpassen
+  - Nach dem Deploy auf `/status` prüfen, dass „Abfluss (HND Bayern)“ grün ist
+  - Nach der Zeitumstellung Ende März die Zeitstempel der HND-Tabelle gegen die Uhr prüfen (MESZ oder MEZ)
+  - Nach jedem neuen MaStR-Export: Meldet `/status` eine nicht zugeordnete Wasserkraftanlage, sie in `app.hydro.units` einem Pegel zuordnen
+- [ ] Wasserkraft in Eigenversorgungsquote, Rekorde, Rückblick, Gedankenspiel, CO₂, „Beste Zeit“, Widget, Kiosk und `/api/now` aufnehmen (eigene Runde, sobald die Schätzung ein paar Wochen gelaufen ist)
 - [x] **Wärmepumpen-Wetter:** „Heute arbeiten Wärmepumpen mit rund 3,4 kWh Wärme pro kWh Strom“ (umgesetzt am 19.12.2026)
   - Außentemperatur aus Open-Meteo (bereits angebunden), stündlich und Prognose für morgen
   - Modell: COP-Schätzung für Luft-Wasser-Wärmepumpen über den Carnot-Ansatz (COP ≈ η × T_Vorlauf / (T_Vorlauf − T_Außen), Temperaturen in Kelvin, Gütegrad η ≈ 0,45) oder über eine typische Herstellerkurve, getrennt für Fußbodenheizung (Vorlauf 35 °C) und Heizkörper (Vorlauf 55 °C). Parameter in der Config, Methodik auf `/ueber`, klar als Richtwert kennzeichnen
@@ -387,9 +408,9 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bl
   - ~~Saisonale Startseite~~: entfällt (Entscheidung des Betreibers am 19.12.2026), das Wärmepumpen-Wetter steht das ganze Jahr am Ende der Startseite
 - [x] **Jahresrückblick:** `/rueckblick` mit Jahressumme, Monaten, Zubau, CO₂ und E-Auto-Anteil, aus den Referenzjahr-Dateien (umgesetzt am 19.12.2026, gleicher Entwurf; der Wochenrückblick aus den Ideen entfällt vorerst)
 - [x] **Balkonkraftwerke:** eigene Karte auf der Startseite mit Anzahl, Leistung und Zubau je Jahr (umgesetzt am 19.12.2026, gleicher Entwurf)
-- [ ] Schritte des Betreibers:
+- [x] Schritte des Betreibers:
   - Nichts mehr von Hand im Januar: Ab dem 8. Januar baut der Server die Referenzdatei des Vorjahres selbst (`var/review/`, im Cron der Einstrahlung, sichtbar auf `/status`). Wer möchte, kann weiterhin eine Datei mit `app:scenario:build-reference` einchecken; die hat Vorrang
-  - Nach dem Deploy auf `/status` prüfen, dass „Temperatur (Open-Meteo)“ grün ist (der erste Lauf holt das Archiv ab 1.1.2025)
+  - Nach dem Deploy auf `/status` prüfen, dass „Temperatur (Open-Meteo)“ grün ist (der erste Lauf holt das Archiv ab 1.1.2025) (erledigt am 20.12.2026)
 
 ### Phase 10 – Ladesäulen live (AFIR / Mobilithek)
 Grundlage: Art. 20 AFIR (VO (EU) 2023/1804). Betreiber öffentlich zugänglicher Ladepunkte müssen seit 14.04.2025 statische und dynamische Daten kostenfrei und diskriminierungsfrei über den nationalen Zugangspunkt bereitstellen, in Deutschland die Mobilithek; seit 14.04.2026 im Format DATEX II (deutsches AFIR-Recharging-Profil). Dynamische Daten (Status frei/belegt/außer Betrieb, Ad-hoc-Preis) sind innerhalb einer Minute zu aktualisieren, statische innerhalb von 24 Stunden.
@@ -409,16 +430,48 @@ Grundlage: Art. 20 AFIR (VO (EU) 2023/1804). Betreiber öffentlich zugänglicher
     - Anlagen von Betreibern, die keine natürlichen Personen sind (Unternehmen, Stadt und Eigenbetriebe, Genossenschaften, Vereine),
     - alle PV-Freiflächenanlagen, Wasserkraftanlagen und Batteriespeicher mit öffentlichen Koordinaten.
     - Private Anlagen über 30 kW werden trotz öffentlicher Koordinaten **nicht** einzeln gezeigt, sondern nur aggregiert je Ortsteil. Die Regel steht in der Config und wird mit Tests abgesichert (u. a. Testfall: private 35-kW-Anlage erscheint nicht als Punkt)
-  - Ebenen zum Ein- und Ausschalten: PV-Dach (Gewerbe/Kommune), PV-Freifläche, Wasserkraft, Batteriespeicher, Ladesäulen; Farben nach `docs/DESIGN.md`, Kreisgröße nach Leistung (kW) bzw. Kapazität (kWh)
-  - Popup: Typ, Leistung, Inbetriebnahme, bei Speichern nutzbare Kapazität und Leistung, Betreibername nur bei nicht natürlichen Personen, Link zur Einheit im MaStR
+  - Ebenen zum Ein- und Ausschalten: PV-Dach (Gewerbe/Kommune), PV-Freifläche, Wasserkraft, Batteriespeicher, Ladesäulen, seit Phase 12 auch Biogas und Biomasse, Blockheizkraftwerke und Windkraft (nur Organisationen); Farben nach `docs/DESIGN.md`, Kreisgröße nach Leistung (kW) bzw. Kapazität (kWh)
+  - Popup: Typ, Leistung, Inbetriebnahme, bei Speichern nutzbare Kapazität und Leistung, Betreibername nur bei nicht natürlichen Personen, MaStR-Nummer (ohne Link, siehe `docs/DECISIONS.md`)
   - Hinweis unter der Karte: „Kleinere und private Anlagen werden aus Datenschutzgründen nur zusammengefasst je Ortsteil gezeigt.“
   - Verknüpfung: „Was macht die Stadt selbst?“ (Phase 7) und Wasserkraft (Phase 9) nutzen dieselbe Ebene bzw. denselben Datenbestand
   - Kartenkacheln wie bei den Ladesäulen datenschutzkonform einbinden; Quellenvermerk MaStR im Footer der Karte
 - [ ] Schritte des Betreibers zu Phase 11:
-  - Nach dem Deploy einmal den MaStR-Import laufen lassen (GitHub Action), damit Betreibertyp, Koordinaten der Speicher und die Wasserkraft-Einheiten in der Datenbank stehen
-  - Den Link „Im Marktstammdatenregister ansehen“ einmal im Browser prüfen (`app.plants.mastr_unit_url`; die Sandbox erreicht das MaStR nicht)
+  - Nach dem Deploy einmal den MaStR-Import laufen lassen (GitHub Action), damit Betreibertyp, Koordinaten der Speicher und die Wasserkraft-Einheiten in der Datenbank stehen (erledigt am 20.12.2026)
+  - ~~Den Link „Im Marktstammdatenregister ansehen“ im Browser prüfen~~: entfällt, der Link führte nicht zur Einheit und wurde entfernt (20.12.2026)
   - Nach jedem neuen MaStR-Export lokal `app:plants:list` gegen die importierten Daten ansehen und neue Firmennamen mit Personennamen in `app.plants.excluded_operator_names` eintragen
   - Die vier städtischen Einheiten haben keine Koordinaten (≤ 30 kW) und erscheinen deshalb nicht auf der Karte
+
+### Phase 12 – Stromnetz, offene API, Widget und Kiosk
+Umgesetzt am 20.12.2026. Entscheidungen und Datenlage in `docs/DECISIONS.md`.
+- [x] **Preis-Heatmap:** Viertelstundenpreise der letzten 30 Tage als Kalender auf `/netz` (`GET /api/grid/prices`)
+  - [x] Überarbeitung: feste Farbstufen auf zweiseitiger Skala (`app.grid.price_steps`), Hilfslinien, Wochenenden, „Heute“ mit „jetzt“, „Morgen“ als oberste Zeile, Kennzahlen, Tagesbalken, typischer Tag, PV-Markierung (`app.grid.price_sun_threshold`), schmal nach Stunden, Tooltip per Antippen und Tastatur
+- [x] **Strommix Deutschland jetzt:** gestapelter Balken auf `/netz` (`GET /api/grid/mix`), jüngste vollständige Viertelstunde, Abruf über den Cronjob
+- [x] **Netzfrequenz live:** Tacho um 50,00 Hz auf `/netz` (`GET /api/grid/frequency`), Abruf über den Server mit Cache
+- [x] **Strommix der Stadt:** Biomasse-, Verbrennungs-, Wind- und Geothermie-Einheiten aus dem MaStR (`generation_unit`), Karte auf der Startseite (`GET /api/mix`), Sonne mit Live-Schätzung; Leistung je Gruppe erst ab drei Anlagen
+- [x] **Anlagenkarte erweitert:** Ebenen „Biogas und Biomasse“, „Blockheizkraftwerke“, „Windkraft“, einzeln nur für Organisationen
+- [x] **Offene API:** `GET /api/now`, `GET /api/openapi.json`, CORS für öffentliche `GET`-Antworten, Seite `/entwickler`
+- [x] **Home-Assistant-Sensor:** YAML-Vorlage auf `/entwickler` und in `docs/home-assistant.md`
+- [x] **Widget zum Einbetten:** `/widget` als iframe, Baukasten auf `/einbetten`, hell und dunkel per Parameter
+- [x] **Kiosk-Modus:** `/kiosk` mit automatischem Wechsel der Ansichten (Jetzt, Tageskurve, Ausbau, Strommix, beste Zeit, Stromnetz), Dauer und Auswahl per Parameter
+- [x] Link „Gedankenspiel: Was wäre mit mehr Sonne und Speicher?“ vom Dashboard entfernt
+- [x] Quellen im Footer und in `/api/meta` ergänzt, `/methodik` um „Stromnetz“ und „Strommix der Stadt“ erweitert
+- [ ] Schritte des Betreibers zu Phase 12:
+  - Nach dem Deploy den MaStR-Import einmal laufen lassen (GitHub Action), damit `generation_unit` gefüllt ist; vorher zeigt die Startseite keinen Strommix der Stadt
+  - `/netz` öffnen und prüfen, wie alt der Frequenzwert ist („Stand“ gegen die Uhr) (erledigt am 20.12.2026: Stand 11:40:53 Uhr, höchstens rund 90 Sekunden alt)
+  - `/status` prüfen: „Strommix Deutschland (Energy-Charts)“ ist grün (erledigt am 20.12.2026, damit ist auch das Zeitfenster `start`/`end` bestätigt). Der Abruf nutzt `start`/`end` (letzte sechs Stunden); das ließ sich in der Sandbox nicht gegen die echte API prüfen. Wird der Eintrag rot: `curl -s 'https://api.energy-charts.info/public_power?country=de&start=2026-12-20T02:00Z&end=2026-12-20T08:00Z'` ansehen
+  - Lizenzangaben von Energy-Charts für `/public_power` und `/frequency` prüfen (erwartet: CC BY 4.0)
+  - Widget auf einer fremden Testseite einbetten und den Kiosk auf dem Zielbildschirm ansehen
+  - `app:plants:list` nach dem Import ansehen: neue Firmennamen mit Personennamen in `app.plants.excluded_operator_names` eintragen
+  - Zur Einordnung: Im MaStR steht für Schwabmünchen keine Windkraftanlage; „Biogas“ ist eine Klärgas-Einheit (50 kW)
+- [x] **BHKW und KWK: Energieträger entscheidet** (umgesetzt am 20.12.2026, Bestandsaufnahme und Regel in `docs/DECISIONS.md`)
+  - Erneuerbar oder fossil richtet sich nach dem Energieträger aus dem MaStR, nicht nach dem Anlagentyp; Zuordnung in `app.energy.renewable_carriers` und `app.energy.fossil_carriers`, unbekannte Träger zählen nie als erneuerbar und werden bei Extraktion und Import geloggt
+  - Live-Werte, Eigenversorgungsquote, vermiedenes CO₂ und Rekorde zählen nur erneuerbare Erzeugung (derzeit PV); fossile KWK geht dort nicht ein
+  - Strommix und Anlagenkarte: eigene Kategorie „Kraft-Wärme-Kopplung (Erdgas)“ mit installierter Leistung und Hinweis, daneben „Kraft-Wärme-Kopplung (Biomasse, Biogas, Klärgas)“ als erneuerbar; beide ohne Live-Wert
+  - „Was macht die Stadt selbst?“ zeigt die BHKW der Stadt (Freibad, Hallenbad, Kläranlage) mit Energieträger; Regel auf `/methodik#erneuerbar` und `/ueber`
+- [ ] Schritte des Betreibers zu BHKW und KWK:
+  - Nach dem Deploy (Migration `Version20261220400000`: `fuel`, `municipal`, `municipal_name` in `generation_unit`) den MaStR-Import einmal laufen lassen (GitHub Action); vorher fehlen Hauptbrennstoff („Klärgas“ erscheint als „Biomasse“) und die BHKW der Stadt im Abschnitt „Was macht die Stadt selbst?“
+  - Log des Imports ansehen: Einheiten mit unbekanntem Energieträger stehen dort als Warnung (derzeit zwei Einheiten „andere Gase“, eine davon stillgelegt)
+  - Prüfen, ob die private Einheit „andere Gase“ (5,3 kW, Inbetriebnahme 2000) fossil ist; sie steht bis dahin als unbekannt in der Gruppe „Kraft-Wärme-Kopplung (Erdgas)“
 
 ## 9. Ideen für später
 
@@ -428,19 +481,13 @@ Grundlage: Art. 20 AFIR (VO (EU) 2023/1804). Betreiber öffentlich zugänglicher
   - Wert, Quelle und Datenstand in die Config und auf `/ueber`
 - Nachbargemeinden (Lechfeld-Region) mit Vergleich, dann mehrere Gemeinden über die Config
 - Eigene Messwerte: Freiwillige stellen ihre PV-Leistung anonym bereit (z. B. per Home-Assistant-Integration) und kalibrieren damit die Schätzung
-- Embeddable Widget für die Stadt-Website bzw. Vereinsseiten
-- **Strommix der Stadt:** alle Erzeugungsanlagen aus dem MaStR (Biogas, BHKW, Wasserkraft, Wind) als Übersicht, PV als Live-Anteil
 - **Großanlagen-Porträts:** Freiflächen- und Bürgerenergie-Anlagen mit öffentlichen Koordinaten auf der Karte (Leistung, Baujahr, Ertragsschätzung)
 - **Dach-Rechner:** Ausrichtung, Neigung und Fläche eingeben und eine Ertragsschätzung über die PVGIS-API (EU JRC) bekommen, dazu ein Link zum Solarkataster im Energie-Atlas Bayern. Keine Adressen speichern
-- **Offene API und Home-Assistant-Sensor:** öffentliche, dokumentierte API (OpenAPI) und eine kleine HA-Integration „PV Schwabmünchen jetzt“
 - **Vergleich und Ziele:** kWp pro Einwohner gegenüber Bobingen, Königsbrunn und dem Landkreis Augsburg; Fortschrittsbalken zu einem offiziellen Ausbauziel, falls es eines gibt
-- **Kiosk-Modus:** Vollbildansicht ohne Navigation mit automatischem Wechsel zwischen den Ansichten (Rathaus, Stadthalle, Schulen)
 - **Solaranteil lokal und bundesweit:** „Schwabmünchen deckt gerade 38 %, Deutschland 24 %“ (Energy-Charts `/v2/solar_share`)
-- **Strommix Deutschland jetzt:** kleines Diagramm (Solar, Wind, Kohle, Gas, Import) neben dem lokalen Wert
-- **Preis-Heatmap:** Viertelstundenpreise der letzten 30 Tage als Kalender-Heatmap
-- **Netzfrequenz live:** Tacho um 50,00 Hz mit Erklärung
 - **Last- und Erzeugungsprognose Deutschland** (`/v2/public_power_forecast`) als Hintergrund der Tageskurve
 - Stromimporte/-exporte und Ländervergleich: eher Randthemen, nur bei Bedarf
+- Umgesetzt in Phase 12 (20.12.2026) und hier gestrichen: Widget zum Einbetten, Strommix der Stadt, offene API und Home-Assistant-Sensor, Kiosk-Modus, Strommix Deutschland jetzt, Preis-Heatmap, Netzfrequenz live
 
 ---
 

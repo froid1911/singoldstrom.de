@@ -49,6 +49,7 @@ final class ApiContract
         return [
             ...CommonSchemas::definitions(),
             ...EnergySchemas::definitions(),
+            ...RealtimeSchemas::definitions(),
             ...MapSchemas::definitions(),
             ...HistorySchemas::definitions(),
             ...InternalSchemas::definitions(),
@@ -159,6 +160,27 @@ final class ApiContract
             ],
             '/api/ev-share' => [
                 'get' => self::operation('getEvShare', 'EvShare', parameters: $place),
+            ],
+            '/api/mix' => [
+                'get' => self::operation('getCityMix', 'CityMix', parameters: $place),
+            ],
+            '/api/grid/prices' => [
+                'get' => self::operation('getGridPrices', 'GridPrices', parameters: $place),
+            ],
+            '/api/grid/mix' => [
+                'get' => self::operation('getGridMix', 'GridMix', errors: []),
+            ],
+            '/api/grid/frequency' => [
+                'get' => self::operation('getGridFrequency', 'GridFrequency', errors: [503]),
+            ],
+            '/api/hydro' => [
+                'get' => self::operation('getHydro', 'Hydro', parameters: $place),
+            ],
+            '/api/now' => [
+                'get' => self::operation('getNow', 'Now', parameters: $place),
+            ],
+            '/api/openapi.json' => [
+                'get' => self::operation('getOpenApiDocument', 'OpenApiDocument', errors: []),
             ],
             '/api/heat-pump' => [
                 'get' => self::operation('getHeatPump', 'HeatPump', parameters: $place),

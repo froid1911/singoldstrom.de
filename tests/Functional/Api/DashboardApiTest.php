@@ -247,15 +247,31 @@ final class DashboardApiTest extends ApiTestCase
         static::assertSame(0.8, $data['assumptions']['performanceRatio']);
         static::assertSame(30, $data['assumptions']['fallbackTilt']);
         static::assertSame(0.0, $data['assumptions']['fallbackShare']);
+        static::assertSame(
+            [
+                'renewable' => ['Sonne', 'Wasser', 'Wind', 'Biomasse'],
+                'fossil' => [
+                    'Erdgas',
+                    'Heizöl und andere Mineralölprodukte',
+                    'Steinkohle',
+                    'Braunkohle',
+                    'nicht biogener Abfall',
+                ],
+            ],
+            $data['assumptions']['energyCarriers'],
+        );
         static::assertSame('success', $data['imports']['mastr']['lastStatus']);
         static::assertSame('success', $data['imports']['irradiance']['lastStatus']);
         static::assertNull($data['imports']['charging']['lastRunAt']);
-        static::assertCount(10, $data['sources']);
+        static::assertCount(12, $data['sources']);
+        static::assertContains('hnd', array_column($data['sources'], 'key'));
         static::assertContains('kba', array_column($data['sources'], 'key'));
         static::assertContains('geonames', array_column($data['sources'], 'key'));
         static::assertContains('berlin-open-data', array_column($data['sources'], 'key'));
         static::assertNull($data['imports']['evShare']['lastRunAt']);
         static::assertContains('energy-charts', array_column($data['sources'], 'key'));
+        static::assertContains('energy-charts-grid', array_column($data['sources'], 'key'));
+        static::assertContains('Netzfrequenz und Strommix Deutschland', array_column($data['sources'], 'name'));
         static::assertSame(
             ['weightRenewable' => 0.5, 'weightPrice' => 0.3, 'weightPv' => 0.2, 'windowHours' => 3],
             $data['assumptions']['bestTimes'],

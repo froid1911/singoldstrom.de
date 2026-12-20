@@ -20,6 +20,7 @@ describe('HomePage', () => {
     expect(await screen.findByRole('heading', { name: 'Wer erzeugt den Strom?' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Was macht die Kommune selbst?' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Balkonkraftwerke' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Wasserkraft jetzt' })).toBeInTheDocument();
     // Charging stations live on their own page; the dashboard only links there
     expect(screen.queryByRole('heading', { name: 'Ladesäulen' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Jetzt grün laden' })).toBeInTheDocument();
@@ -33,6 +34,21 @@ describe('HomePage', () => {
 
     expect(await screen.findByTestId('live-kw')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Jetzt grün laden' })).not.toBeInTheDocument();
+  });
+
+  it('leaves out the hydropower card without a successful answer or calibration', async () => {
+    const { hydro } = await import('../test/fixtures');
+    mockApi({ '/api/hydro': { ...hydro, calibrated: false, nowKw: null } });
+    const { unmount } = render(<HomePage />);
+    expect(await screen.findByTestId('live-kw')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Balkonkraftwerke' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Wasserkraft jetzt' })).not.toBeInTheDocument();
+    unmount();
+
+    mockApi({}, ['/api/hydro']);
+    render(<HomePage />);
+    expect(await screen.findByRole('heading', { name: 'Balkonkraftwerke' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Wasserkraft jetzt' })).not.toBeInTheDocument();
   });
 
   it('hides the stale data banner on the dashboard', async () => {
@@ -81,5 +97,22 @@ describe('HomePage', () => {
       expect(municipal.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       unmount();
     }
+  });
+
+  it('shows the city mix directly before the heat pump weather', async () => {
+    mockApi();
+    render(<HomePage />);
+
+    const mix = await screen.findByRole('heading', { name: 'Strommix der Stadt' });
+    const heatPump = await screen.findByRole('heading', { name: 'Wärmepumpen-Wetter' });
+    expect(mix.compareDocumentPosition(heatPump) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('leaves the city mix out when it cannot be loaded', async () => {
+    mockApi({}, ['/api/mix']);
+    render(<HomePage />);
+
+    await screen.findByRole('heading', { name: 'Wärmepumpen-Wetter' });
+    expect(screen.queryByRole('heading', { name: 'Strommix der Stadt' })).toBeNull();
   });
 });

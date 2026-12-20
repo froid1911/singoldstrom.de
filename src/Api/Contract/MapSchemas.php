@@ -216,7 +216,7 @@ final class MapSchemas
                 'clustered' => Schema::boolean(),
                 'features' => Schema::array(Schema::ref('ChargingStationFeature')),
             ], ['type', 'center', 'radiusKm', 'features']),
-            'PlantKind' => Schema::enum(['pv-roof', 'pv-ground', 'hydro', 'storage']),
+            'PlantKind' => Schema::enum(['pv-roof', 'pv-ground', 'hydro', 'storage', 'biomass', 'thermal', 'wind']),
             'PlantFeature' => Schema::object([
                 'type' => Schema::const('Feature'),
                 'id' => Schema::string(),
@@ -231,8 +231,18 @@ final class MapSchemas
                     'commissioned' => Schema::nullable(Schema::string()),
                     'name' => Schema::nullable(Schema::string()),
                     'municipal' => Schema::boolean(),
-                    'unitUrl' => Schema::string(),
-                ], ['kind', 'kw', 'kwh', 'commissioned', 'name', 'municipal', 'unitUrl']),
+                    'fuel' => Schema::nullable(Schema::string()),
+                    'renewable' => Schema::nullable(Schema::boolean()),
+                ], [
+                    'kind',
+                    'kw',
+                    'kwh',
+                    'commissioned',
+                    'name',
+                    'municipal',
+                    'fuel',
+                    'renewable',
+                ]),
             ], ['type', 'id', 'geometry', 'properties']),
             'Plants' => Schema::object([
                 'type' => Schema::const('FeatureCollection'),
@@ -252,7 +262,11 @@ final class MapSchemas
                         'units' => Schema::integer(),
                         'kw' => Schema::number(),
                     ], ['units', 'kw']),
-                ], ['pv', 'storage', 'hydro']),
+                    'generation' => Schema::object([
+                        'units' => Schema::integer(),
+                        'kw' => Schema::nullable(Schema::number()),
+                    ], ['units', 'kw']),
+                ], ['pv', 'storage', 'hydro', 'generation']),
             ], ['type', 'center', 'features', 'aggregate']),
         ];
     }

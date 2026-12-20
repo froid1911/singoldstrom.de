@@ -171,8 +171,17 @@ export interface MunicipalUnit {
   estimatedAnnualKwh: number;
 }
 
+export interface MunicipalGenerationUnit {
+  name: string | null;
+  kw: number;
+  commissionedYear: number | null;
+  fuel: string;
+  renewable: boolean;
+}
+
 export interface Municipal {
   units: Array<MunicipalUnit>;
+  generationUnits: Array<MunicipalGenerationUnit>;
   totals: { count: number; kwp: number; estimatedAnnualKwh: number };
   specificYieldKwhPerKwp: number;
   specificYieldSource: string;
@@ -201,7 +210,7 @@ export interface Meta {
   sources: Array<SourceEntry>;
   equivalents: Array<Equivalent>;
   imports: { mastr: ImportStatus; charging: ImportStatus; irradiance: ImportStatus; evShare: ImportStatus };
-  assumptions: { performanceRatio: number; fallbackAzimuth: number; fallbackTilt: number; trackedTilt: number; trackedFactor: number; greenThreshold: number; fallbackShare: number; location: MapCenter; consumption: ConsumptionAssumptions | null; bestTimes: { weightRenewable: number; weightPrice: number; weightPv: number; windowHours: number }; market: { minPricedShare: number }; scenario: { roundTripEfficiency: number; fallbackSpecificYield: number } };
+  assumptions: { performanceRatio: number; fallbackAzimuth: number; fallbackTilt: number; trackedTilt: number; trackedFactor: number; greenThreshold: number; fallbackShare: number; location: MapCenter; consumption: ConsumptionAssumptions | null; energyCarriers: { renewable: Array<string>; fossil: Array<string> }; hydro: { fullLoadHours: number; source: string; calibrationYears: number; maxAgeMinutes: number; gauges: Array<{ key: string; name: string; river: string; designFlowM3s: number | null }> }; bestTimes: { weightRenewable: number; weightPrice: number; weightPv: number; windowHours: number }; market: { minPricedShare: number }; scenario: { roundTripEfficiency: number; fallbackSpecificYield: number; wind: { turbineKw: number; hubHeightM: number; maxTurbines: number; shearExponent: number; cutInMs: number; ratedMs: number; cutOutMs: number; lossFactor: number; fullLoadHours: number | null; referenceYear: number | null; note: string | null } } };
 }
 
 export type ScenarioConsumptionSource = "local" | "configured" | "official" | "reported" | "modelled" | "estimated" | "missing";
@@ -219,13 +228,149 @@ export interface ScenarioConsumptionInfo {
 export interface Scenario {
   year: number;
   pvPerKwp: Array<number>;
+  windPerKw: Array<number> | null;
   consumptionKw: Array<number>;
   consumptionMwh: number;
   consumptionSource: ScenarioConsumptionSource;
   consumptionInfo: ScenarioConsumptionInfo | null;
   current: { pvKwp: number; pvUnits: number; storageKwh: number; storageUnits: number };
-  assumptions: { roundTripEfficiency: number; strategy: string; gridCharging: boolean };
+  assumptions: { roundTripEfficiency: number; strategy: string; gridCharging: boolean; wind: { turbineKw: number; hubHeightM: number; maxTurbines: number; lossFactor: number } | null };
 }
+
+export interface CityMixFuel {
+  key: string;
+  label: string;
+  units: number;
+}
+
+export interface CityMixGroup {
+  key: string;
+  label: string;
+  renewable: boolean;
+  units: number;
+  kw: number | null;
+  share: number | null;
+  fuels?: Array<CityMixFuel>;
+}
+
+export interface CityMix {
+  totalKw: number;
+  renewableKw: number;
+  renewableShare: number | null;
+  groups: Array<CityMixGroup>;
+  solarNowKw: number | null;
+  hydroNowKw: number | null;
+  solarNowShareOfCapacity: number | null;
+  minGroup: number;
+  asOf: string | null;
+}
+
+export interface GridPriceDay {
+  date: string;
+  kind: "tomorrow" | "today" | "past";
+  weekday: number;
+  average: number | null;
+  min: number | null;
+  max: number | null;
+  slots: Array<number | null>;
+  hours: Array<number | null>;
+  sunSlots: Array<number>;
+  sunHours: Array<number>;
+}
+
+export interface GridPrices {
+  unit: string;
+  from: string;
+  to: string;
+  min: number | null;
+  max: number | null;
+  steps: Array<number>;
+  summary: { average: number | null; cheapestHour: GridPricePoint | null; dearestHour: GridPricePoint | null; negativeHours: number };
+  typicalDay: { slots: Array<number | null>; today: Array<number | null> };
+  sun: { threshold: number };
+  days: Array<GridPriceDay>;
+  attribution: string;
+}
+
+export interface GridPricePoint {
+  date: string;
+  hour: number;
+  price: number;
+}
+
+export interface GridMixGroup {
+  key: string;
+  label: string;
+  mw: number;
+  share: number;
+}
+
+export interface GridMix {
+  timestamp: string | null;
+  totalMw: number | null;
+  renewableShare: number | null;
+  groups: Array<GridMixGroup>;
+  attribution: string;
+}
+
+export interface GridFrequency {
+  timestamp: string;
+  hz: number;
+  deviationMhz: number;
+  minHz: number;
+  maxHz: number;
+  ageSeconds: number;
+  scale: { minHz: number; maxHz: number; normalMhz: number; fullReserveMhz: number };
+  attribution: string;
+}
+
+export interface HydroGauge {
+  key: string;
+  name: string;
+  river: string;
+  flowM3s: number | null;
+  asOf: string | null;
+}
+
+export interface HydroGaugeAssumption {
+  key: string;
+  name: string;
+  river: string;
+  designFlowM3s: number | null;
+}
+
+export interface HydroPoint {
+  time: string;
+  kw: number;
+}
+
+export interface Hydro {
+  calibrated: boolean;
+  nowKw: number | null;
+  shareOfCapacity: number | null;
+  consumptionShare: number | null;
+  asOf: string | null;
+  capacityKw: number;
+  units: number;
+  gauges: Array<HydroGauge>;
+  day: { date: string; points: Array<HydroPoint>; kwhSoFar: number };
+  assumptions: { fullLoadHours: number; source: string; calibrationYears: number; maxAgeMinutes: number; gauges: Array<HydroGaugeAssumption> };
+}
+
+export interface Now {
+  timestamp: string;
+  pvKw: number | null;
+  todayKwh: number | null;
+  todayForecastKwh: number | null;
+  installedKwp: number | null;
+  selfSufficiencyNow: number | null;
+  selfSufficiencyToday: number | null;
+  priceCtKwh: number | null;
+  trafficLight: "congestion" | "red" | "yellow" | "green" | null;
+  attribution: string;
+}
+
+export type OpenApiDocument = Record<string, unknown>;
 
 export type AreaLevel = "country" | "state" | "kreis" | "city" | "district";
 
@@ -368,20 +513,20 @@ export interface ChargingStations {
   features: Array<ChargingStationFeature>;
 }
 
-export type PlantKind = "pv-roof" | "pv-ground" | "hydro" | "storage";
+export type PlantKind = "pv-roof" | "pv-ground" | "hydro" | "storage" | "biomass" | "thermal" | "wind";
 
 export interface PlantFeature {
   type: "Feature";
   id: string;
   geometry: { type: "Point"; coordinates: [number, number] };
-  properties: { kind: PlantKind; kw: number; kwh: number | null; commissioned: string | null; name: string | null; municipal: boolean; unitUrl: string };
+  properties: { kind: PlantKind; kw: number; kwh: number | null; commissioned: string | null; name: string | null; municipal: boolean; fuel: string | null; renewable: boolean | null };
 }
 
 export interface Plants {
   type: "FeatureCollection";
   center: MapCenter;
   features: Array<PlantFeature>;
-  aggregate: { pv: { units: number; kw: number }; storage: { units: number; kw: number; kwh: number }; hydro: { units: number; kw: number } };
+  aggregate: { pv: { units: number; kw: number }; storage: { units: number; kw: number; kwh: number }; hydro: { units: number; kw: number }; generation: { units: number; kw: number | null } };
 }
 
 export type TrafficLightValue = "green" | "yellow" | "red" | "congestion";
@@ -469,6 +614,7 @@ export interface SourceState {
   lastRunAt: string | null;
   lastRunOk: boolean | null;
   dataUntil: string | null;
+  note?: string | null;
 }
 
 export interface StatusResponse {

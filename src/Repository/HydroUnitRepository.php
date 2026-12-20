@@ -45,8 +45,12 @@ class HydroUnitRepository extends ServiceEntityRepository
     /**
      * @return list<HydroUnit>
      */
-    public function findOperating(Place $place): array
+    public function findOperating(?Place $place = null): array
     {
-        return $this->findBy(['place' => $place, 'status' => UnitStatus::Operating]);
+        return (
+            null === $place
+                ? $this->findBy(['status' => UnitStatus::Operating])
+                : $this->findBy(['place' => $place, 'status' => UnitStatus::Operating])
+        );
     }
 }

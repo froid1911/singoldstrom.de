@@ -35,10 +35,21 @@ export function AboutPage() {
       : `${label} ${formatNumber(consumption?.[`${key}Mwh`] ?? 0)} MWh`;
 
   return (
-    <ProsePage title="Über & Methodik">
+    <ProsePage title="Über das Projekt">
       <p>
-        Singoldstrom schätzt, wie viel Sonnenstrom die Photovoltaikanlagen in {placeName} gerade erzeugen. Gemessen wird dabei
-        nichts: Die Werte sind eine Hochrechnung aus öffentlichen Daten.
+        Singoldstrom zeigt, wie viel Sonnenstrom die Photovoltaikanlagen in {placeName} gerade erzeugen, wie schnell Solaranlagen
+        und Speicher dazukommen und wo E-Autos laden können. Gemessen wird dabei nichts: Alle Werte sind Schätzungen aus
+        öffentlichen Daten. Wie wir rechnen und welche Annahmen dahinterstecken, steht unter <a href="/methodik">Methodik</a>.
+      </p>
+
+      <h2>Was als erneuerbar zählt</h2>
+      <p>
+        Entscheidend ist der Energieträger aus dem Marktstammdatenregister, nicht der Anlagentyp. Erneuerbar sind Sonne, Wasser, Wind
+        und Biomasse einschließlich Biogas, Klärgas und Deponiegas; fossil sind Erdgas, Heizöl und andere fossile Träger. Live-Werte,
+        Eigenversorgungsquote, vermiedenes CO₂ und Rekorde zählen nur erneuerbare Erzeugung. Blockheizkraftwerke mit Erdgas
+        (Kraft-Wärme-Kopplung) erscheinen deshalb nur im Strommix der Stadt und auf der Anlagenkarte, als eigene Kategorie mit ihrer
+        installierten Leistung. Auch die Verbrauchs- und Quotenwerte aus dem Energienutzungsplan zählen nur regenerative Erzeugung.
+        Mehr dazu: <a href="/methodik#erneuerbar">Was zählt als erneuerbar?</a>
       </p>
 
       <h2>So rechnen wir</h2>
@@ -319,9 +330,22 @@ export function AboutPage() {
           })}
         </ul>
       ) : null}
+      <h2>Daten</h2>
       <p>
         Die zusammengefassten Daten gibt es als CSV unter <a href="/daten">Daten</a>; eigene Schätzungen stehen unter CC BY 4.0.
-        Wie aktuell die Quellen sind, zeigt der <a href="/status">Status</a>.
+        Wie aktuell die Quellen sind, zeigt der <a href="/status">Status</a>. Fehlt Ihre Anlage? Unter{' '}
+        <a href="/meine-anlage">Meine Anlage fehlt?</a> steht, wie sie ins Marktstammdatenregister kommt.
+      </p>
+
+      <h2>Quellcode</h2>
+      <p>
+        Singoldstrom ist Open Source unter der MIT-Lizenz. Der komplette Quellcode, also Datenimport, Schätzung und Oberfläche, liegt auf
+        GitHub: <a href="https://github.com/thorsten/singoldstrom.de">github.com/thorsten/singoldstrom.de</a>. Fehler und Ideen gern als
+        Issue oder Pull Request.
+      </p>
+      <p>
+        Den Code habe ich mit Claude Code gebaut, einem KI-Assistenten von Anthropic fürs Programmieren. Was gebaut wird, welche
+        Daten und Annahmen einfließen und was veröffentlicht wird, entscheide ich selbst.
       </p>
 
       <h2>Über mich</h2>

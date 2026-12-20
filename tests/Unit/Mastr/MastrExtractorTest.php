@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Mastr;
 
+use App\Energy\CarrierClassifier;
 use App\Enum\Orientation;
 use App\Enum\PvLocation;
 use App\Enum\PvUsage;
@@ -12,6 +13,7 @@ use App\Enum\UnitStatus;
 use App\Mastr\CatalogMapper;
 use App\Mastr\DistrictResolver;
 use App\Mastr\ExtractionScope;
+use App\Mastr\GenerationUnitExtractor;
 use App\Mastr\HydroExtractor;
 use App\Mastr\MastrExtractor;
 use App\Mastr\MunicipalityFilter;
@@ -42,6 +44,10 @@ final class MastrExtractorTest extends TestCase
             new OperatorDirectory(),
             new HydroExtractor(30.0),
             new OperatorAssigner(new OperatorDirectory()),
+            new GenerationUnitExtractor(30.0, new CarrierClassifier(['solar', 'hydro', 'wind', 'biomass'], [
+                'natural_gas',
+                'mineral_oil',
+            ])),
             $municipalOperators,
         );
     }
@@ -174,7 +180,8 @@ final class MastrExtractorTest extends TestCase
         static::assertCount(1, $municipal);
         static::assertSame('SEE900000000003', $municipal[0]->mastrNumber);
         static::assertSame('PV Grundschule', $municipal[0]->municipal?->name);
-        static::assertSame(1, $result->stats['municipalUnits']);
+        // One solar unit and three combined heat and power units
+        static::assertSame(4, $result->stats['municipalUnits']);
         static::assertSame(1, $result->stats['municipalOperatorIsPerson']);
         static::assertSame(1, $result->stats['municipalOperatorUnknown']);
         foreach ($result->pvUnits as $record) {
@@ -209,6 +216,8 @@ final class MastrExtractorTest extends TestCase
             'EinheitenStromSpeicher_1',
             'AnlagenStromSpeicher_1',
             'EinheitenWasser',
+            'EinheitenBiomasse',
+            'EinheitenVerbrennung',
             'Marktakteure_1',
         ] as $name) {
             $zip->addFile(self::FIXTURES . '/' . $name . '.xml', 'Gesamtdatenexport/' . $name . '.xml');
