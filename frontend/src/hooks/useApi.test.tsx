@@ -30,6 +30,18 @@ describe('useApi', () => {
     await waitFor(() => expect(result.current).toEqual({ status: 'ok', data: { a: 1 } }));
   });
 
+  it('reuses a fresh non-polling response', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(ok({ cached: true })));
+    vi.stubGlobal('fetch', fetchMock);
+    const first = renderHook(() => useApi<{ cached: boolean }>('/api/cache-test'));
+    await waitFor(() => expect(first.result.current).toEqual({ status: 'ok', data: { cached: true } }));
+    first.unmount();
+
+    const second = renderHook(() => useApi<{ cached: boolean }>('/api/cache-test'));
+    await waitFor(() => expect(second.result.current).toEqual({ status: 'ok', data: { cached: true } }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('reports HTTP and network errors', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 503 }))));
     const { result } = renderHook(() => useApi('/api/x'));

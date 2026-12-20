@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { clearApiCache } from '../hooks/useApi';
 import { balcony, heatPump, meta, mockApi } from '../test/fixtures';
 import { AboutPage } from './AboutPage';
 
@@ -131,6 +132,7 @@ describe('AboutPage', () => {
     const { unmount } = render(<AboutPage />);
     expect(await screen.findByTestId('assumptions')).toHaveTextContent('45° (0° = Süd)');
     unmount();
+    clearApiCache();
 
     mockApi({}, ['/api/meta']);
     render(<AboutPage />);
