@@ -1,0 +1,104 @@
+export interface GeoPoint {
+  id: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface MapCluster<T extends GeoPoint> {
+  key: string;
+  latitude: number;
+  longitude: number;
+  points: T[];
+}
+
+/** Screen-space grid used for grouping markers at the current zoom level. */
+export const CLUSTER_CELL_PX = 60;
+
+/** At the maximum map zoom all markers are rendered individually, even at identical coordinates. */
+export const SINGLE_MARKER_ZOOM = 18;
+
+const WORLD_SIZE = 256;
+
+function project(point: GeoPoint, zoom: number): { x: number; y: number } {
+  const scale = WORLD_SIZE * 2 ** zoom;
+  const sin = Math.sin((point.latitude * Math.PI) / 180);
+  return {
+    x: ((point.longitude + 180) / 360) * scale,
+    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * scale,
+  };
+}
+
+function unproject(x: number, y: number, zoom: number): { latitude: number; longitude: number } {
+  const scale = WORLD_SIZE * 2 ** zoom;
+  const longitude = (x / scale) * 360 - 180;
+  const n = Math.PI - (2 * Math.PI * y) / scale;
+  const latitude = (180 / Math.PI) * Math.atan(Math.sinh(n));
+  return { latitude, longitude };
+}
+
+function single<T extends GeoPoint>(point: T): MapCluster<T> {
+  return { key: `p:${point.id}`, latitude: point.latitude, longitude: point.longitude, points: [point] };
+}
+
+/**
+ * Groups nearby points into clusters using a Web-Mercator pixel grid at the given zoom.
+ * At SINGLE_MARKER_ZOOM every point is returned individually so clusters dissolve on maximum zoom.
+ */
+export function clusterPoints<T extends GeoPoint>(
+  points: readonly T[],
+  zoom: number,
+  cellPx = CLUSTER_CELL_PX,
+): MapCluster<T>[] {
+  if (points.length === 0) {
+    return [];
+  }
+  if (zoom >= SINGLE_MARKER_ZOOM) {
+    return points.map(single);
+  }
+
+  const cells = new Map<string, { cellX: number; cellY: number; points: T[] }>();
+  for (const point of points) {
+    const { x, y } = project(point, zoom);
+    const cellX = Math.floor(x / cellPx);
+    const cellY = Math.floor(y / cellPx);
+    const key = `${cellX}:${cellY}`;
+    let cell = cells.get(key);
+    if (cell === undefined) {
+      cell = { cellX, cellY, points: [] };
+      cells.set(key, cell);
+    }
+    cell.points.push(point);
+  }
+
+  const result: MapCluster<T>[] = [];
+  for (const cell of cells.values()) {
+    const first = cell.points[0];
+    if (first === undefined) {
+      continue;
+    }
+    if (cell.points.length === 1) {
+      result.push(single(first));
+      continue;
+    }
+    let sumX = 0;
+    let sumY = 0;
+    for (const point of cell.points) {
+      const { x, y } = project(point, zoom);
+      sumX += x;
+      sumY += y;
+    }
+    const center = unproject(sumX / cell.points.length, sumY / cell.points.length, zoom);
+    result.push({
+      key: `c:${zoom}:${cell.cellX}:${cell.cellY}`,
+      latitude: center.latitude,
+      longitude: center.longitude,
+      points: cell.points,
+    });
+  }
+  return result;
+}
+
+/** Circle radius grows with the number of markers and is capped for readability. */
+export function clusterRadius(count: number): number {
+  return Math.min(28, Math.round(13 + Math.sqrt(Math.max(0, count))));
+}

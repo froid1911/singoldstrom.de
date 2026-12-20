@@ -1,24 +1,61 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { mockApi, plants } from '../test/fixtures';
 
+const mapMock = vi.hoisted(() => ({
+  zoom: 18,
+  fitBounds: vi.fn(),
+  setView: vi.fn(),
+  on: vi.fn(),
+  off: vi.fn(),
+  getZoom(): number {
+    return this.zoom;
+  },
+  getMaxZoom(): number {
+    return 18;
+  },
+}));
+
 vi.mock('react-leaflet', () => ({
-  MapContainer: ({ children }: { children: ReactNode }) => <div data-testid="map">{children}</div>,
-  TileLayer: ({ url }: { url: string }) => <div data-testid="tiles" data-url={url} />,
-  CircleMarker: ({ children, radius, pathOptions }: { children: ReactNode; radius: number; pathOptions: { fillColor: string } }) => (
-    <div data-testid="marker" data-radius={radius} data-color={pathOptions.fillColor}>
+  MapContainer: ({ children, center }: { children: ReactNode; center: [number, number] }) => (
+    <div data-testid="map" data-center={center.join(',')}>
       {children}
     </div>
   ),
+  TileLayer: ({ url }: { url: string }) => <div data-testid="tiles" data-url={url} />,
+  CircleMarker: ({
+    children,
+    radius,
+    pathOptions,
+    eventHandlers,
+  }: {
+    children: ReactNode;
+    radius: number;
+    pathOptions: { fillColor: string };
+    eventHandlers?: { click: () => void };
+  }) => (
+    <button type="button" data-testid="marker" data-radius={radius} data-color={pathOptions.fillColor} onClick={eventHandlers?.click}>
+      {children}
+    </button>
+  ),
   Popup: ({ children }: { children: ReactNode }) => <div data-testid="popup">{children}</div>,
+  Tooltip: ({ children }: { children: ReactNode }) => <span data-testid="cluster-tooltip">{children}</span>,
+  useMap: () => mapMock,
 }));
 
 const list = (): HTMLElement => screen.getByRole('list', { name: 'Einzeln gezeigte Anlagen' });
 
 describe('PlantMapPage', () => {
+  beforeEach(() => {
+    mapMock.zoom = 18;
+    mapMock.fitBounds.mockClear();
+    mapMock.setView.mockClear();
+    mapMock.on.mockClear();
+    mapMock.off.mockClear();
+  });
   it('shows all layers, the plants and the charging stations on the own tiles', async () => {
     mockApi();
     render(<App path="/karte" />);
@@ -26,6 +63,7 @@ describe('PlantMapPage', () => {
     expect(document.title).toBe('Anlagenkarte – Singoldstrom');
     expect(screen.getByRole('heading', { level: 1, name: 'Anlagenkarte' })).toBeInTheDocument();
     expect(await screen.findByTestId('tiles')).toHaveAttribute('data-url', '/tiles/{z}/{x}/{y}.png');
+    expect(screen.getByTestId('map')).toHaveAttribute('data-center', '48.1789,10.7578');
     // 4 plants + 3 charging stations
     expect(screen.getAllByTestId('marker')).toHaveLength(7);
     const layers = screen.getByRole('group', { name: 'Ebenen' });
@@ -82,11 +120,27 @@ describe('PlantMapPage', () => {
     mockApi();
     render(<App path="/karte" />);
 
-    expect(await screen.findByText(/Zusammengefasst für das ganze Stadtgebiet/)).toHaveTextContent(
+    expect(await screen.findByText(/Zusammengefasst für Schwabmünchen/)).toHaveTextContent(
       '1.980 weitere Solaranlagen mit 18,2 MWp, 902 Batteriespeicher mit 9,8 MWh und 3 Wasserkraftanlagen mit 62 kW',
     );
-    expect(screen.getByText('Kleinere und private Anlagen werden aus Datenschutzgründen nur zusammengefasst für das ganze Stadtgebiet gezeigt.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Private Dachanlagen natürlicher Personen und kleinere Anlagen zeigen wir aus Datenschutzgründen nicht einzeln, sondern nur zusammengefasst für Schwabmünchen; bei Städten und Bezirken erscheinen höchstens die 250 größten sichtbaren Einzelanlagen.',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Marktstammdatenregister, Bundesnetzagentur/)).toBeInTheDocument();
+  });
+
+  it('clusters plants and charging stations at low zoom and zooms into the cluster', async () => {
+    mapMock.zoom = 8;
+    mockApi();
+    render(<App path="/karte" />);
+
+    await screen.findByTestId('tiles');
+    expect(screen.getAllByTestId('marker')).toHaveLength(1);
+    expect(screen.getByTestId('cluster-tooltip')).toHaveTextContent('7');
+    await userEvent.click(screen.getByTestId('marker'));
+    expect(mapMock.fitBounds).toHaveBeenCalledTimes(1);
   });
 
   it('shows an error when the plants cannot be loaded', async () => {
