@@ -18,7 +18,7 @@ use Throwable;
  */
 final class ConsumptionResolver
 {
-    /** @var array<string, ConsumptionData|null> */
+    /** @var array<string, ConsumptionResolution> */
     private array $cache = [];
 
     /**
@@ -61,14 +61,22 @@ final class ConsumptionResolver
 
     public function resolve(Place $place): ?ConsumptionData
     {
+        return $this->resolveResult($place)->data;
+    }
+
+    public function resolveResult(Place $place): ConsumptionResolution
+    {
         $key = $place->kind->value . ':' . $place->plz;
         if (array_key_exists($key, $this->cache)) {
             return $this->cache[$key];
         }
 
         $data = $place->isDefault ? $this->defaultData() : $this->configuredData($place);
+        $failedSources = [];
         if (null === $data) {
-            $data = $this->fromSources($place);
+            $resolution = $this->fromSources($place);
+            $data = $resolution->data;
+            $failedSources = $resolution->failedSources;
         }
         if (null !== $data) {
             $state = $place->isDefault ? $this->defaultState : $place->state;
@@ -79,7 +87,7 @@ final class ConsumptionResolver
             );
         }
 
-        return $this->cache[$key] = $data;
+        return $this->cache[$key] = new ConsumptionResolution($data, $failedSources);
     }
 
     private function defaultData(): ConsumptionData
@@ -131,12 +139,14 @@ final class ConsumptionResolver
         );
     }
 
-    private function fromSources(Place $place): ?ConsumptionData
+    private function fromSources(Place $place): ConsumptionResolution
     {
+        $failedSources = [];
         foreach ($this->sources->forPlace($place) as $source) {
             try {
                 $data = $source->data($place);
             } catch (Throwable $exception) {
+                $failedSources[] = $source::class;
                 $this->logger->warning('Consumption source {source} for {place} failed: {message}', [
                     'source' => $source::class,
                     'place' => $place->plz,
@@ -146,11 +156,11 @@ final class ConsumptionResolver
                 continue;
             }
             if (null !== $data) {
-                return $data;
+                return new ConsumptionResolution($data);
             }
         }
 
-        return null;
+        return new ConsumptionResolution(null, $failedSources);
     }
 
     private function hasAssumptionDay(Place $place): bool
