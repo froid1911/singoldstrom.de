@@ -1513,11 +1513,11 @@
                         }
                     },
                     "502": {
-                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalRunResponse"
                                 }
                             }
                         }
@@ -1558,11 +1558,11 @@
                         }
                     },
                     "502": {
-                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalRunResponse"
                                 }
                             }
                         }
@@ -1605,11 +1605,11 @@
                         }
                     },
                     "502": {
-                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalRunResponse"
                                 }
                             }
                         }
@@ -1650,11 +1650,11 @@
                         }
                     },
                     "502": {
-                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalRunResponse"
                                 }
                             }
                         }
@@ -1697,11 +1697,11 @@
                         }
                     },
                     "502": {
-                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalConsumptionResponse"
                                 }
                             }
                         }
@@ -1742,11 +1742,11 @@
                         }
                     },
                     "502": {
-                        "description": "Quelle oder Cron fehlgeschlagen",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalConsumptionResponse"
                                 }
                             }
                         }
@@ -1789,11 +1789,11 @@
                         }
                     },
                     "400": {
-                        "description": "Ungültige Anfrage",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalDailyResponse"
                                 }
                             }
                         }
@@ -1861,12 +1861,22 @@
                             }
                         }
                     },
-                    "422": {
-                        "description": "Import abgelehnt",
+                    "400": {
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
                                 }
                             }
                         }
@@ -1937,12 +1947,22 @@
                             }
                         }
                     },
-                    "422": {
-                        "description": "Import abgelehnt",
+                    "400": {
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalRunResponse"
                                 }
                             }
                         }
@@ -2006,11 +2026,11 @@
                         }
                     },
                     "422": {
-                        "description": "Import abgelehnt",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalRunResponse"
                                 }
                             }
                         }
@@ -2089,11 +2109,11 @@
                         }
                     },
                     "422": {
-                        "description": "Import abgelehnt",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalRunResponse"
                                 }
                             }
                         }
@@ -2147,11 +2167,11 @@
                         }
                     },
                     "500": {
-                        "description": "Serverfehler",
+                        "description": "OK",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
+                                    "$ref": "#/components/schemas/InternalMigrationResponse"
                                 }
                             }
                         }
@@ -5144,6 +5164,25 @@
                 "required": [
                     "status",
                     "rowCount",
+                    "message"
+                ]
+            },
+            "InternalErrorResponse": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "failed"
+                        ]
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "status",
                     "message"
                 ]
             },

@@ -107,7 +107,7 @@ final class ApiContract
     /**
      * @return array<string, mixed>
      */
-    private static function paths(): array
+    public static function paths(): array
     {
         $place = [self::ref('PlacePlz'), self::ref('PlaceArea')];
 
@@ -298,6 +298,7 @@ final class ApiContract
                     ],
                     errors: [400],
                     security: $import,
+                    responseOverrides: [400 => 'InternalDailyResponse'],
                 ),
             ],
             '/api/internal/import/mastr' => [
@@ -308,9 +309,10 @@ final class ApiContract
                         ['name' => 'plz', 'in' => 'query', 'required' => false, 'schema' => Schema::string()],
                         ['name' => 'force', 'in' => 'query', 'required' => false, 'schema' => Schema::boolean()],
                     ],
-                    errors: [422],
+                    errors: [400, 422],
                     security: $import,
                     requestBody: $jsonBody,
+                    responseOverrides: [400 => 'InternalErrorResponse', 422 => 'InternalRunResponse'],
                 ),
             ],
             '/api/internal/import/charging' => [
@@ -318,9 +320,10 @@ final class ApiContract
                     'importCharging',
                     'InternalRunResponse',
                     parameters: [['name' => 'plz', 'in' => 'query', 'required' => false, 'schema' => Schema::string()]],
-                    errors: [422],
+                    errors: [400, 422],
                     security: $import,
                     requestBody: $jsonBody,
+                    responseOverrides: [400 => 'InternalErrorResponse', 422 => 'InternalRunResponse'],
                 ),
             ],
             '/api/internal/import/mastr-germany' => [
@@ -335,6 +338,7 @@ final class ApiContract
                     errors: [422],
                     security: $import,
                     requestBody: $ndjsonBody,
+                    responseOverrides: [422 => 'InternalRunResponse'],
                 ),
             ],
             '/api/internal/import/charging-germany' => [
@@ -344,10 +348,17 @@ final class ApiContract
                     errors: [422],
                     security: $import,
                     requestBody: $jsonBody,
+                    responseOverrides: [422 => 'InternalRunResponse'],
                 ),
             ],
             '/api/internal/migrate' => [
-                'post' => self::operation('migrate', 'InternalMigrationResponse', errors: [500], security: $import),
+                'post' => self::operation(
+                    'migrate',
+                    'InternalMigrationResponse',
+                    errors: [500],
+                    security: $import,
+                    responseOverrides: [500 => 'InternalMigrationResponse'],
+                ),
             ],
             '/api/internal/places' => [
                 'get' => self::operation('getInternalPlaces', 'InternalPlacesResponse', security: $import),
@@ -376,6 +387,7 @@ final class ApiContract
         ?array $security = null,
         ?array $requestBody = null,
         ?array $rawResponse = null,
+        array $responseOverrides = [],
     ): array {
         $operation = [
             'operationId' => $operationId,
@@ -391,6 +403,12 @@ final class ApiContract
             unset($operation['responses']['401']);
         }
         foreach ($errors as $status) {
+            if (isset($responseOverrides[$status]) && is_string($responseOverrides[$status])) {
+                $operation['responses'][(string) $status] = self::response($responseOverrides[$status], [
+                    'application/json',
+                ]);
+                continue;
+            }
             $operation['responses'][(string) $status] = self::errorResponse(match ($status) {
                 400 => 'Ungültige Anfrage',
                 404 => 'Nicht gefunden',
@@ -431,7 +449,13 @@ final class ApiContract
         array $security,
         array $errors = [400],
     ): array {
-        return self::operation($operationId, $schema, security: $security, errors: $errors);
+        return self::operation(
+            $operationId,
+            $schema,
+            security: $security,
+            errors: $errors,
+            responseOverrides: in_array(502, $errors, true) ? [502 => $schema] : [],
+        );
     }
 
     /**

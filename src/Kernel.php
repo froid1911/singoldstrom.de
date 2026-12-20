@@ -4,13 +4,25 @@ declare(strict_types=1);
 
 namespace App;
 
+use App\DependencyInjection\AppConfigPass;
 use Override;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 
 class Kernel extends BaseKernel
 {
     use MicroKernelTrait;
+
+    /**
+     * @param ContainerBuilder $container
+     */
+    #[Override]
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+        $container->addCompilerPass(new AppConfigPass());
+    }
 
     /**
      * All timestamps are stored and computed in UTC; local days (Europe/Berlin) only in the API layer.

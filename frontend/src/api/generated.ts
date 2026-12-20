@@ -515,6 +515,11 @@ export interface InternalRunResponse {
   message: string | null;
 }
 
+export interface InternalErrorResponse {
+  status: "failed";
+  message: string;
+}
+
 export interface InternalConsumptionResponse {
   status: "success" | "partial" | "failed";
   sources: Record<string, "ok" | "failed">;

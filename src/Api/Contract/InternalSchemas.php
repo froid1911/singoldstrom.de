@@ -20,6 +20,10 @@ final class InternalSchemas
                 'rowCount' => Schema::integer(),
                 'message' => Schema::nullable(Schema::string()),
             ], ['status', 'rowCount', 'message']),
+            'InternalErrorResponse' => Schema::object([
+                'status' => Schema::enum(['failed']),
+                'message' => Schema::string(),
+            ], ['status', 'message']),
             'InternalConsumptionResponse' => Schema::object([
                 'status' => Schema::enum(['success', 'partial', 'failed']),
                 'sources' => Schema::dict(Schema::enum(['ok', 'failed'])),

@@ -48,6 +48,29 @@ final class ApiContractTest extends ApiTestCase
     /**
      * @throws JsonException
      */
+    public function testInternalEndpointsMatchContract(): void
+    {
+        $this->world();
+        $validator = ContractValidator::fromContract();
+
+        $this->client->request('GET', '/api/internal/places', server: [
+            'HTTP_AUTHORIZATION' => 'Bearer test-import-token',
+        ]);
+        static::assertResponseIsSuccessful();
+        $places = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        static::assertIsArray($places);
+        static::assertSame([], $validator->validate($places, 'InternalPlacesResponse', '/api/internal/places'));
+
+        $this->client->request('GET', '/api/internal/cron/consumption?token=wrong');
+        static::assertResponseStatusCodeSame(401);
+        $error = json_decode((string) $this->client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        static::assertIsArray($error);
+        static::assertSame([], $validator->validate($error, 'ErrorResponse', '/api/internal/cron/consumption'));
+    }
+
+    /**
+     * @throws JsonException
+     */
     public function testScenarioErrorMatchesErrorContract(): void
     {
         $this->world();

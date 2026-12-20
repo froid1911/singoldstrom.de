@@ -273,9 +273,19 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   erzeugt daraus `docs/openapi.json` und `frontend/src/api/generated.ts` (die handgepflegte
   `frontend/src/api/types.ts` exportiert nur noch die generierten Typen); `--check` läuft in
   `make precommit`, `make check` und der CI. `ApiContractTest` validiert echte Provider-Antworten
-  gegen dieselben Schemas. Die frühere Sammelkonfiguration `config/packages/singoldstrom.yaml` ist
-  nach Domänen aufgeteilt in `place.yaml`, `mastr.yaml`, `estimation.yaml`, `consumption.yaml`,
-  `infrastructure.yaml` sowie Test-Overrides in `config/packages/test/singoldstrom.yaml`.
+  gegen dieselben Schemas; zusätzlich prüft `ContractResponseSubscriber` in dev/test jede JSON-Antwort
+  gegen den passenden Response-Schema und schlägt bei Drift sofort fehl. Die frühere Sammelkonfiguration
+  `config/packages/singoldstrom.yaml` ist nach Domänen aufgeteilt in `place.yaml`, `mastr.yaml`,
+  `estimation.yaml`, `consumption.yaml`, `infrastructure.yaml` sowie Test-Overrides in
+  `config/packages/test/singoldstrom.yaml`; `AppConfigPass` validiert Typen, Wertebereiche und
+  strukturierte Listen/Scopes beim Container-Compile. `Place` speichert Region-Schlüssel und
+  Bundesland-Code getrennt (`region_key`, `state_code`). Cron-Endpunkte delegieren an `App\Cron\*`-Jobs;
+  die Verbrauchsauflösung liefert `ConsumptionResolution` mit `available|missing|failed`. Das Frontend
+  nutzt einen gemeinsamen Query-Client mit In-Flight-Deduplizierung und einem Polling-Timer je URL;
+  Footer-Quellen kommen aus dem zentralen `/api/meta`-Katalog (mit statischem Fallback vor dem Laden).
+- **Berechnungsgrenzen:** Die Provider bleiben derzeit Read-Model-Bauer auf Array-Basis; die
+  Contract-Schicht erzwingt ihre Form zur Laufzeit. Ein vollständiger Umbau auf PHP-Response-DTOs wäre
+  der nächste mögliche Schritt, ändert aber die Provider- und Test-Signaturen breit.
 - **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-
    Schlüssel/-Namen, kreisfreie Städte) und den Berliner Bezirks-/PLZ-Grenzen von Berlin Open Data
    erzeugt: Deutschland (`de`), Bundesländer, Kreise/kreisfreie Städte und die zwölf Berliner Bezirke.
