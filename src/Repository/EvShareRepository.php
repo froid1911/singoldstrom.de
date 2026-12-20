@@ -20,19 +20,6 @@ class EvShareRepository extends ServiceEntityRepository
     }
 
     /**
-     * @return array<string, EvShare> "ags|YYYY-MM" => row
-     */
-    public function findIndexed(): array
-    {
-        $indexed = [];
-        foreach ($this->findAll() as $row) {
-            $indexed[$row->ags . '|' . $row->period->format('Y-m')] = $row;
-        }
-
-        return $indexed;
-    }
-
-    /**
      * @return list<EvShare>
      */
     public function findAllOrdered(): array

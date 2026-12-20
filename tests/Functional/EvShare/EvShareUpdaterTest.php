@@ -189,6 +189,65 @@ final class EvShareUpdaterTest extends KernelTestCase
         static::assertSame(7.3, $rows[0]->sharePercent);
     }
 
+    public function testParallelRequestStoringTheSameRowsDoesNotBreakTheRequest(): void
+    {
+        static::bootKernel();
+        self::mockKba([
+            new JsonMockResponse(['features' => [['attributes' => ['AGS' => '11000000', 'Gemeinde' => 'Berlin']]]]),
+            new JsonMockResponse([
+                'features' => [['attributes' => [
+                    'AGS' => '11000000',
+                    'Gemeinde' => 'Berlin',
+                    'Berichtszeitpunkt' => '2026.10',
+                    'Pkw_Elektro_Anteil' => 7.6,
+                ]]],
+            ]),
+        ]);
+        $em = self::service(EntityManagerInterface::class);
+        $place = new Place(
+            '10317',
+            'Berlin',
+            52.4979,
+            13.4907,
+            new DateTimeImmutable('2026-12-17 11:00 UTC'),
+            state: 'Berlin',
+            kind: PlaceKind::Plz,
+        );
+        $em->persist($place);
+        $em->flush();
+        // Another request opened a place in the same municipality and stores the same row a moment earlier
+        $em->getEventManager()->addEventListener(\Doctrine\ORM\Events::onFlush, new class {
+            private bool $fired = false;
+
+            public function onFlush(\Doctrine\ORM\Event\OnFlushEventArgs $args): void
+            {
+                $em = $args->getObjectManager();
+                $inserts = $em->getUnitOfWork()->getScheduledEntityInsertions();
+                if (
+                    $this->fired
+                    || [] === array_filter($inserts, static fn(object $e): bool => $e instanceof EvShare)
+                ) {
+                    return;
+                }
+                $this->fired = true;
+                $em->getConnection()->insert('ev_share', [
+                    'ags' => '11000000',
+                    'period' => '2026-10-01',
+                    'municipality' => 'Berlin',
+                    'share_percent' => 7.0,
+                    'fetched_at' => '2026-12-17 10:59:00',
+                ]);
+            }
+        });
+
+        self::updater()->ensureForPlace($place);
+
+        static::assertTrue($em->isOpen());
+        $rows = self::rows();
+        static::assertCount(1, $rows);
+        static::assertSame(7.6, $rows[0]->sharePercent);
+    }
+
     public function testInvalidConfiguredAgsFailsTheRun(): void
     {
         static::bootKernel();

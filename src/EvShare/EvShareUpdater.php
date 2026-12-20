@@ -114,18 +114,34 @@ final readonly class EvShareUpdater
      */
     private function store(array $fetched, DateTimeImmutable $now): void
     {
-        $existing = $this->rows->findIndexed();
-        foreach ($fetched as $row) {
-            $key = $row['ags'] . '|' . $row['period'];
-            $entity = $existing[$key] ?? null;
-            if (null === $entity) {
-                $entity = new EvShare($row['ags'], new DateTimeImmutable($row['period'] . '-01'), $now);
-                $this->entityManager->persist($entity);
-                $existing[$key] = $entity;
+        // One upsert per batch: a parallel request (or the monthly update) storing the same municipality must update
+        // the row, not fail on the unique key and close the EntityManager
+        $connection = $this->entityManager->getConnection();
+        $fetchedAt = $now->format('Y-m-d H:i:s');
+        foreach (array_chunk($fetched, 500) as $batch) {
+            $params = [];
+            foreach ($batch as $row) {
+                array_push(
+                    $params,
+                    $row['ags'],
+                    $row['period'] . '-01',
+                    $row['municipality'],
+                    $row['share'],
+                    $fetchedAt,
+                );
             }
-            $entity->update($row['municipality'], $row['share'], $now);
+            $connection->executeStatement(
+                'INSERT INTO ev_share (ags, period, municipality, share_percent, fetched_at) VALUES '
+                . implode(', ', array_fill(0, count($batch), '(?, ?, ?, ?, ?)'))
+                . ' ON DUPLICATE KEY UPDATE municipality = VALUES(municipality), '
+                . 'share_percent = VALUES(share_percent), fetched_at = VALUES(fetched_at)',
+                $params,
+            );
         }
-        $this->entityManager->flush();
+        // Rows this request already loaded would otherwise keep their old values
+        foreach ($this->entityManager->getUnitOfWork()->getIdentityMap()[EvShare::class] ?? [] as $entity) {
+            $this->entityManager->refresh($entity);
+        }
     }
 
     /**
