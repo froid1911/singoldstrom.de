@@ -68,6 +68,18 @@ final class ReferenceYearBuilderTest extends EstimationTestCase
         static::assertStringContainsString('Open-Meteo', $data['source']);
     }
 
+    public function testScalesConsumptionToGivenAnnualMwh(): void
+    {
+        static::bootKernel();
+        self::importMastrFixture();
+        self::mockArchive(500.0);
+
+        $data = self::builder()->build(2025, self::defaultPlace(), 1000.0);
+
+        static::assertEqualsWithDelta(1_000_000, array_sum($data['consumptionKw']), 1000);
+        static::assertCount(8760, $data['pvPerKwp']);
+    }
+
     public function testLeapYearHas8784Hours(): void
     {
         static::bootKernel();

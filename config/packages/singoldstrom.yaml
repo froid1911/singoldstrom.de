@@ -86,6 +86,11 @@ parameters:
     app.municipal.fallback_specific_yield: 950
     # Referenzjahr für Szenario-Regler und Jahresertrag (eingecheckt, ohne externe Calls zur Laufzeit)
     app.scenario.reference_file: '%kernel.project_dir%/config/scenario/reference-2025.json'
+    # Ortsbezogene Referenzjahre für andere Orte werden bei Bedarf gebaut und hier gecacht
+    app.scenario.generated_directory: '%kernel.project_dir%/var/scenario'
+    # Optionale echte Jahresverbräuche (MWh) je PLZ oder Gebietsschlüssel. Fehlt ein Eintrag, stellt der Nutzer
+    # den Jahresverbrauch im Gedankenspiel selbst ein
+    app.scenario.consumption_mwh: []
     # Jahresrückblick: Verzeichnis der Referenzjahr-Dateien reference-JJJJ.json (app:scenario:build-reference)
     app.review.directory: '%kernel.project_dir%/config/scenario'
     # Vom Server selbst gebaute Referenzjahre (ab dem build_from_day. Januar für das Vorjahr, im Cron der Einstrahlung);
@@ -168,6 +173,9 @@ when@test:
     parameters:
         app.mastr.municipal_operators: ['ABR900000000777', 'ABR900000000888']
         app.scenario.reference_file: '%kernel.project_dir%/tests/Fixtures/scenario/missing.json'
+        app.scenario.generated_directory: '%kernel.cache_dir%/scenario'
+        app.scenario.consumption_mwh:
+            '10317': 5000.0
         app.review.directory: '%kernel.project_dir%/tests/Fixtures/review'
         app.review.generated_directory: '%kernel.cache_dir%/review'
         app.co2.factor_g_per_kwh: 400.0

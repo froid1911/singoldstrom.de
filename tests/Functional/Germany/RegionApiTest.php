@@ -13,6 +13,7 @@ use App\Enum\PlaceKind;
 use App\Place\PlaceResolver;
 use App\Repository\OrientationBucketRepository;
 use App\Tests\Functional\Api\ApiTestCase;
+use App\Tests\Functional\Scenario\ReferenceYearBuilderTest;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Override;
@@ -432,6 +433,23 @@ final class RegionApiTest extends ApiTestCase
         $summary = $this->json('/api/summary?area=de');
         static::assertSame(1204, $summary['charging']['stationCount']);
         static::assertSame(1209, $summary['charging']['chargePointCount']);
+    }
+
+    public function testScenarioUsesBaselineConsumptionUntilCitySetsIt(): void
+    {
+        $this->regionWorld();
+        ReferenceYearBuilderTest::mockArchive(500.0);
+
+        $scenario = $this->json('/api/scenario?area=stadt-berlin');
+        static::assertSame(2025, $scenario['year']);
+        static::assertSame('missing', $scenario['consumptionSource']);
+        static::assertEqualsWithDelta(1000.0, $scenario['consumptionMwh'], 0.01);
+        static::assertCount(8760, $scenario['pvPerKwp']);
+        static::assertCount(8760, $scenario['consumptionKw']);
+        static::assertSame(
+            ['pvKwp' => 150.0, 'pvUnits' => 15, 'storageKwh' => 100.0, 'storageUnits' => 10],
+            $scenario['current'],
+        );
     }
 
     public function testExtremelyLargeRegionOmitsStationFeaturesButKeepsSummaryFigures(): void

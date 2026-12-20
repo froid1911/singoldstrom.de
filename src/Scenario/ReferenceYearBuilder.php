@@ -6,6 +6,7 @@ namespace App\Scenario;
 
 use App\Consumption\ConsumptionEstimator;
 use App\Entity\OrientationBucket;
+use App\Entity\Place;
 use App\Estimation\GenerationEstimator;
 use App\Estimation\PlaneOfArray;
 use App\Place\PlaceResolver;
@@ -32,11 +33,15 @@ final readonly class ReferenceYearBuilder
     ) {}
 
     /**
+     * Builds hourly fleet yield per kWp and consumption for a place. Without a place the default place is used;
+     * without annualConsumptionMwh the configured local consumption profile is kept. Otherwise the consumption
+     * shape is scaled to the given annual MWh (e.g. a neutral baseline for places without local data).
+     *
      * @return array{year: int, generatedAt: string, source: string, fleetKwpAtBuild: float, pvPerKwp: list<float>, consumptionKw: list<float>}
      */
-    public function build(int $year): array
+    public function build(int $year, ?Place $place = null, ?float $annualConsumptionMwh = null): array
     {
-        $place = $this->places->defaultPlace();
+        $place ??= $this->places->defaultPlace();
         $buckets = array_values($this->buckets->findAllForPlace($place));
         $totalKwp = array_sum(array_map(static fn(OrientationBucket $bucket): float => $bucket->totalKwp, $buckets));
         if ($totalKwp <= 0) {
@@ -57,13 +62,16 @@ final readonly class ReferenceYearBuilder
         $start = new DateTimeImmutable(sprintf('%d-01-01T00:00:00Z', $year))->getTimestamp();
         $hours = intdiv(new DateTimeImmutable(sprintf('%d-01-01T00:00:00Z', $year + 1))->getTimestamp() - $start, 3600);
         $pv = [];
-        $load = [];
+        $rawLoad = [];
         for ($hour = 0; $hour < $hours; ++$hour) {
             $end = $start + (($hour + 1) * 3600);
             // Hourly radiation is stamped with the end of the hour it averages
             $pv[] = round(($estimate[$end]['kw'] ?? 0.0) / $totalKwp, 5);
-            $load[] = round($this->hourlyConsumption($end), 1);
+            $rawLoad[] = $this->hourlyConsumption($end);
         }
+        $rawSum = array_sum($rawLoad);
+        $factor = null !== $annualConsumptionMwh && $rawSum > 0 ? ($annualConsumptionMwh * 1000) / $rawSum : 1.0;
+        $load = array_map(static fn(float $value): float => round($value * $factor, 1), $rawLoad);
 
         return [
             'year' => $year,

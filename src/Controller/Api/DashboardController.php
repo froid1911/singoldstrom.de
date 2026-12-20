@@ -216,7 +216,10 @@ final readonly class DashboardController
 
         $data = $this->scenario->scenario($place);
         if (null === $data) {
-            $response = self::json(['error' => 'Reference year missing. Run app:scenario:build-reference.'], 503);
+            $message = $place->isDefault
+                ? 'Reference year missing. Run app:scenario:build-reference.'
+                : 'Scenario reference data unavailable for this place.';
+            $response = self::json(['error' => $message], 503);
             $response->setPrivate();
             $response->headers->addCacheControlDirective('no-store');
 

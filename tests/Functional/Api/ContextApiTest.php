@@ -97,6 +97,8 @@ final class ContextApiTest extends ApiTestCase
         static::assertSame(2025, $data['year']);
         static::assertSame([0.0, 0.5, 0.1], $data['pvPerKwp']);
         static::assertSame([10.0, 12.0, 11.0], $data['consumptionKw']);
+        static::assertSame(0.033, $data['consumptionMwh']);
+        static::assertSame('local', $data['consumptionSource']);
         // Operating units of the fixture: 9.86 + 14.4 + 749.5 + 0.8 + 6.2 kWp
         static::assertSame(
             ['pvKwp' => 780.8, 'pvUnits' => 5, 'storageKwh' => 24.6, 'storageUnits' => 3],

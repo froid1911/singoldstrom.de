@@ -19,6 +19,7 @@ use App\Repository\GenerationEstimateRepository;
 use App\Repository\ImportRunRepository;
 use App\Repository\OrientationBucketRepository;
 use App\Tests\Functional\Api\ApiTestCase;
+use App\Tests\Functional\Scenario\ReferenceYearBuilderTest;
 use App\Tests\Support\FakePlzGeocoder;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -468,6 +469,7 @@ final class GermanyApiTest extends ApiTestCase
     public function testRemainingEndpointsWorkForAggregatePlaces(): void
     {
         $this->berlinWorld();
+        ReferenceYearBuilderTest::mockArchive(500.0);
 
         $generation = $this->json('/api/generation?plz=10317');
         static::assertNotEmpty($generation);
@@ -486,7 +488,18 @@ final class GermanyApiTest extends ApiTestCase
         $municipal = $this->json('/api/municipal?plz=10317');
         static::assertSame([], $municipal['units']);
 
-        $this->json('/api/scenario?plz=10317', 503);
+        $scenario = $this->json('/api/scenario?plz=10317');
+        static::assertSame(2025, $scenario['year']);
+        static::assertSame('configured', $scenario['consumptionSource']);
+        static::assertEqualsWithDelta(5000.0, $scenario['consumptionMwh'], 0.01);
+        static::assertCount(8760, $scenario['pvPerKwp']);
+        static::assertEqualsWithDelta(5_000_000, array_sum($scenario['consumptionKw']), 5000);
+        static::assertSame(
+            ['pvKwp' => 100.0, 'pvUnits' => 10, 'storageKwh' => 100.0, 'storageUnits' => 5],
+            $scenario['current'],
+        );
+        // The second request uses the cached place reference without touching the archive.
+        $this->json('/api/scenario?plz=10317');
 
         foreach (['zubau', 'nutzungsbereiche', 'tagesertraege'] as $name) {
             $this->client->request('GET', '/api/data/' . $name . '.csv?plz=10317');

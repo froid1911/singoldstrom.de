@@ -27,9 +27,9 @@ final readonly class ArchiveIrradianceClient
      */
     public function fetch(array $planes, float $latitude, float $longitude, int $year): array
     {
-        $series = [];
+        $responses = [];
         foreach ($planes as $key => $plane) {
-            $response = $this->httpClient->request('GET', self::ENDPOINT, [
+            $responses[$key] = $this->httpClient->request('GET', self::ENDPOINT, [
                 'query' => [
                     'latitude' => $latitude,
                     'longitude' => $longitude,
@@ -42,6 +42,9 @@ final readonly class ArchiveIrradianceClient
                 ],
                 'timeout' => 60,
             ]);
+        }
+        $series = [];
+        foreach ($responses as $key => $response) {
             $series[$key] = IrradianceSeries::parse(IrradianceSeries::decode($response), 'hourly');
         }
 
