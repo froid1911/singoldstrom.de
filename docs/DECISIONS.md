@@ -194,7 +194,10 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Ausrichtungs-Buckets aus dem Aggregat und holt zunächst nur Einstrahlungsprognose und Wetterprognose,
   damit der erste Seitenaufruf nicht an Satellitenkorrektur, Strompreisen/Ampel, Marktwert, Tageswerten
   und Wetterarchiv blockiert. Nach Ablauf der 10-Minuten-Frische holt der nächste Besuch die vollständigen
-  Zusatzdaten nach (Fehler-Karenz 2 Minuten, Lock-Datei gegen parallele Requests). Der 15-Minuten-Cron
+  Zusatzdaten nach (Fehler-Karenz 2 Minuten, Lock-Datei gegen parallele Requests). Solange Netz-/Preisdaten
+  noch fehlen, zeigt die Karte „Beste Zeit für Strom“ einen Pending-Hinweis statt einer falschen
+  „keine Empfehlung“-Meldung; direkte Gebiets-Deep-Links zeigen bis zur Auflösung einen Ladezustand statt
+  kurz den Standardort. Der 15-Minuten-Cron
   aktualisiert weiterhin nur den Standardort und Orte mit eigenen Einheiten; Aggregat-Orte nimmt er nur
   dann mit, wenn ihr letzter Einstrahlungs- oder Wetterlauf Zusatzdaten als zurückgestellt markiert hat,
   damit die Cron-Laufzeit auf Shared Hosting begrenzt bleibt.
@@ -224,13 +227,16 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   ergänzt werden.
   Berlin WFS, Frankfurt, Stuttgart, Hamburg, Würzburg, RLP und KomET werden lazy in `var/consumption/*.json`
   gecacht; `app:consumption:warm` bzw. `GET /api/internal/cron/consumption` wärmt Berlin WFS und KomET vor.
-  `/api/meta` liefert für diese Quellen den Cache-Zeitpunkt `fetchedAt`; `/status` zeigt ihn neben Qualität
-  und Datenstand an. Die Einwohner-Schätzung markiert ihre 30/65/5-Aufteilung ebenfalls als geschätzt.
+  `/api/meta` liefert für diese Quellen den Cache-Zeitpunkt `fetchedAt` und `cacheStale` gemäß der
+  jeweiligen `max_age_days`-Grenze; `/status` zeigt beides neben Qualität und Datenstand an. Die
+  Einwohner-Schätzung markiert ihre 30/65/5-Aufteilung ebenfalls als geschätzt.
   Nicht separat ausgewiesene Verbrauchssektoren (z. B. Kommune in Hamburg, Frankfurt und Berlin) stehen als
   `unreportedSectors` in `/api/meta` und werden unter `/ueber` als „nicht ausgewiesen“ statt als `0 MWh`
   angezeigt; geschätzte Sektoraufteilungen (Stuttgart, Standardort, Einwohner-Schätzung) stehen als
-  `estimatedSectors` mit Hinweis auf die Schätzung. Die Lastprofile verwenden den Feiertagskalender des
-  jeweiligen Bundeslands (`HolidayCalendar`); für Orte ohne Bundesland gelten nur bundesweite Feiertage.
+   `estimatedSectors` mit Hinweis auf die Schätzung. Die Tageswerte und Green-Minuten je Ort nutzen das
+   ortsbezogene Verbrauchsprofil (`kwFor`) und nicht das Profil des Standardorts. Die Lastprofile verwenden den
+   Feiertagskalender des jeweiligen Bundeslands (`HolidayCalendar`); für Orte ohne Bundesland gelten nur
+   bundesweite Feiertage.
   Mariä Himmelfahrt ist in Bayern nur in katholisch geprägten Gemeinden ein Feiertag und wird deshalb
   nur für die in `app.holidays.assumption_places` konfigurierten Gemeinde-AGS/PLZ (Standardort
   `09772200`) berücksichtigt; in Saarland gilt er landesweit. Der Berliner Weltfrauentag gilt erst ab
@@ -241,7 +247,10 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Das Gedankenspiel ist ortsbezogen verfügbar: Für weitere Orte baut `PlaceReferenceYear` das
   Referenzjahr (PV-Profil aus den Ausrichtungs-Buckets und Open-Meteo-Archiv, Verbrauchsform auf
   1.000 MWh normiert, mit dem ortsbezogenen Verbrauchsprofil) beim ersten Aufruf und cached es in
-  `var/scenario/`. Echte Jahresverbräuche können in `app.scenario.consumption_mwh` (Schlüssel: PLZ oder
+  `var/scenario/`. Der Cache trägt einen Fingerprint aus Koordinaten, Buckets und Verbrauchsquelle und wird
+  bei Änderungen (z. B. neuem MaStR-Aggregat-Import) automatisch neu gebaut. Fehlt eine lokale
+  Verbrauchsquelle, nutzt das Gedankenspiel die Verbrauchsform des Standardorts als Näherung und weist im
+  Regler darauf hin. Echte Jahresverbräuche können in `app.scenario.consumption_mwh` (Schlüssel: PLZ oder
   Gebietsschlüssel) überschrieben werden; ohne Quelle gibt der Nutzer den Jahresverbrauch in GWh im
   Regler ein.
 - **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-

@@ -170,6 +170,14 @@ parameters:
     # Ortsbezogene Verbrauchsquellen: Berlin WFS (Bezirke/PLZ) und UBA KomET werden lazy geladen und hier gecacht;
     # var/ wird beim FTP-Deploy nicht überschrieben.
     app.consumption.cache_directory: '%kernel.project_dir%/var/consumption'
+    app.consumption.cache_ttl_days:
+        'berlin-open-data': '%app.consumption.berlin.max_age_days%'
+        'uba-komet': '%app.consumption.komet.max_age_days%'
+        'rlp-energieatlas': '%app.consumption.rlp.max_age_days%'
+        'frankfurt-open-data': '%app.consumption.frankfurt.max_age_days%'
+        'wuerzburg-mfn': '%app.consumption.wuerzburg.max_age_days%'
+        'stuttgart-open-data': '%app.consumption.stuttgart.max_age_days%'
+        'hamburg-energy-balance': '%app.consumption.hamburg.max_age_days%'
     app.consumption.berlin.endpoint: 'https://gdi.berlin.de/services/wfs/ua_stromverbrauch'
     app.consumption.berlin.max_age_days: 30
     app.consumption.komet.endpoint: 'https://daten.uba.de/release/rest/data/UBA,DF_CLIMATE_EMISSIONS_MUNICIPALITIES,1.0/all'

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Scenario;
 
 use App\Consumption\ConsumptionData;
+use App\Entity\OrientationBucket;
 use App\Entity\Place;
 use App\Repository\OrientationBucketRepository;
 use Psr\Log\LoggerInterface;
@@ -36,13 +37,15 @@ final readonly class PlaceReferenceYear
         if ($place->isDefault) {
             return null;
         }
+        $buckets = $this->buckets->findAllForPlace($place);
+        if ([] === $buckets) {
+            return null;
+        }
+        $fingerprint = self::fingerprint($place, $buckets, $consumption);
         $path = $this->path($place, $year);
         $cached = is_file($path) ? $this->read($path, $year) : null;
-        if (null !== $cached) {
-            return $cached;
-        }
-        if ([] === $this->buckets->findAllForPlace($place)) {
-            return null;
+        if (null !== $cached && null !== $cached['fingerprint'] && hash_equals($fingerprint, $cached['fingerprint'])) {
+            return self::result($cached['year'], $cached['pvPerKwp'], $cached['consumptionKw']);
         }
         if (!is_dir($this->directory) && !mkdir($this->directory, 0o775, true) && !is_dir($this->directory)) {
             $this->logger->warning('Scenario cache directory cannot be created: {directory}', [
@@ -64,15 +67,12 @@ final readonly class PlaceReferenceYear
                 return $cached;
             }
             $data = $this->builder->build($year, $place, self::BASELINE_MWH, $consumption);
+            $data['fingerprint'] = $fingerprint;
             $temporary = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
             file_put_contents($temporary, json_encode($data, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION) . "\n");
             rename($temporary, $path);
 
-            return [
-                'year' => $data['year'],
-                'pvPerKwp' => $data['pvPerKwp'],
-                'consumptionKw' => $data['consumptionKw'],
-            ];
+            return self::result($data['year'], $data['pvPerKwp'], $data['consumptionKw']);
         } catch (Throwable $exception) {
             $this->logger->warning('Scenario reference year for {place} failed: {message}', [
                 'place' => $place->plz,
@@ -94,7 +94,7 @@ final readonly class PlaceReferenceYear
     }
 
     /**
-     * @return array{year: int, pvPerKwp: list<float>, consumptionKw: list<float>}|null
+     * @return array{year: int, pvPerKwp: list<float>, consumptionKw: list<float>, fingerprint: ?string}|null
      */
     private function read(string $path, int $year): ?array
     {
@@ -102,7 +102,9 @@ final readonly class PlaceReferenceYear
         if (null === $data || $data['year'] !== $year) {
             return null;
         }
+        $raw = json_decode((string) file_get_contents($path), true);
+        $fingerprint = is_array($raw) && is_string($raw['fingerprint'] ?? null) ? $raw['fingerprint'] : null;
 
-        return $data;
+        return [...$data, 'fingerprint' => $fingerprint];
     }
 }

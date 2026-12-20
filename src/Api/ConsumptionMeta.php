@@ -6,6 +6,7 @@ namespace App\Api;
 
 use App\Consumption\ConsumptionData;
 use App\Consumption\PopulationFile;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -18,6 +19,10 @@ final readonly class ConsumptionMeta
         private PopulationFile $population,
         #[Autowire('%app.consumption.commercial_band_share%')]
         private float $defaultBandShare,
+        private ClockInterface $clock,
+        /** @var array<string, int|string> */
+        #[Autowire('%app.consumption.cache_ttl_days%')]
+        private array $cacheTtlDays = [],
     ) {}
 
     /**
@@ -60,7 +65,7 @@ final readonly class ConsumptionMeta
     }
 
     /**
-     * @return array<string, float|int|string|null|list<string>>
+     * @return array<string, float|int|string|bool|null|list<string>>
      */
     public function assumptions(ConsumptionData $data): array
     {
@@ -84,6 +89,7 @@ final readonly class ConsumptionMeta
             'unreportedSectors' => $data->unreportedSectors,
             'estimatedSectors' => $data->estimatedSectors,
             'fetchedAt' => $data->fetchedAt,
+            'cacheStale' => $this->cacheStale($data),
         ];
     }
 }
