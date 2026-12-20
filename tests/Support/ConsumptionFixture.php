@@ -12,6 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\TestContainer;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Shared fixtures for the lazy consumption sources: keeps tests offline and resets the file cache between cases.
@@ -44,6 +45,27 @@ final class ConsumptionFixture
         $test->set(KometClient::class, new KometClient(new MockHttpClient([new JsonMockResponse(self::json(
             'komet.json',
         ))]), 'https://example.test/komet'));
+    }
+
+    public static function mockRlp(Container $container): void
+    {
+        self::clearCache($container);
+        $test = self::testContainer($container);
+        $csv = (string) file_get_contents(__DIR__ . '/../Fixtures/consumption/rlp-mainz.csv');
+        $test->set(RlpConsumptionClient::class, new RlpConsumptionClient(new MockHttpClient([new MockResponse(
+            $csv,
+        )]), 'https://example.test/rlp/{code}'));
+    }
+
+    public static function mockFrankfurt(Container $container): void
+    {
+        self::clearCache($container);
+        $test = self::testContainer($container);
+        $csv = (string) file_get_contents(__DIR__ . '/../Fixtures/consumption/frankfurt.csv');
+        $test->set(FrankfurtConsumptionClient::class, new FrankfurtConsumptionClient(
+            new MockHttpClient([new MockResponse($csv)]),
+            'https://example.test/frankfurt',
+        ));
     }
 
     /**

@@ -104,6 +104,36 @@ final class ConsumptionSourceTest extends KernelTestCase
         static::assertEqualsWithDelta(117_710.0, $plz->annualMwh(), 1.0);
     }
 
+    public function testRlpEnergieatlasProvidesMunicipalConsumption(): void
+    {
+        ConsumptionFixture::mockRlp(static::getContainer());
+
+        $data = self::resolver()
+            ->resolve(self::place('55116', 'Mainz', state: 'Rheinland-Pfalz', municipalityKey: '07315000'));
+
+        static::assertNotNull($data);
+        static::assertSame(ConsumptionData::QUALITY_OFFICIAL, $data->quality);
+        static::assertSame('rlp-energieatlas', $data->sourceKey);
+        static::assertSame(2023, $data->dataYear);
+        static::assertEqualsWithDelta(1_320_291.6, $data->annualMwh(), 1.0);
+        static::assertStringContainsString('Energieatlas RLP', $data->method ?? '');
+    }
+
+    public function testFrankfurtOpenDataProvidesCityConsumption(): void
+    {
+        ConsumptionFixture::mockFrankfurt(static::getContainer());
+
+        $data = self::resolver()->resolve(self::place('60311', 'Frankfurt am Main', state: 'Hessen'));
+
+        static::assertNotNull($data);
+        static::assertSame(ConsumptionData::QUALITY_OFFICIAL, $data->quality);
+        static::assertSame('frankfurt-open-data', $data->sourceKey);
+        static::assertSame(2024, $data->dataYear);
+        static::assertEqualsWithDelta(6_427_689.0, $data->annualMwh(), 1.0);
+        static::assertSame(890_984.0, $data->householdsMwh);
+        static::assertSame(5_536_705.0, $data->commercialMwh);
+    }
+
     public function testKomETProvidesReportedMunicipalConsumption(): void
     {
         ConsumptionFixture::mockKomet(static::getContainer());
