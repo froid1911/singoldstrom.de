@@ -13,6 +13,8 @@ interface PlaceContextValue {
   place: SelectedPlace | null;
   /** fünfstellige PLZ oder Gebietsschlüssel des gewählten Orts */
   plz: string | null;
+  /** Gebietsschlüssel für ?area=, auch während ein Deep-Link noch aufgelöst wird */
+  areaKey: string | null;
   placeName: string;
   setPlace(place: SelectedPlace | null): void;
 }
@@ -25,6 +27,7 @@ const AREA_PATTERN = /^[a-z0-9-]{2,64}$/;
 const PlaceContext = createContext<PlaceContextValue>({
   place: null,
   plz: null,
+  areaKey: null,
   placeName: DEFAULT_PLACE_NAME,
   setPlace: () => undefined,
 });
@@ -157,6 +160,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   const [initial] = useState(readInitialState);
   const [place, setPlaceState] = useState<SelectedPlace | null>(initial.place);
   const [key, setKey] = useState<string | null>(initial.selection?.key ?? null);
+  const [selectionKind, setSelectionKind] = useState<'area' | 'plz' | null>(initial.selection?.kind ?? null);
   const pendingFetch = useRef<AbortController | null>(null);
 
   const setPlace = useCallback((next: SelectedPlace | null) => {
@@ -164,6 +168,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
     pendingFetch.current = null;
     setPlaceState(next);
     setKey(next?.plz ?? null);
+    setSelectionKind(next === null ? null : next.kind === 'area' ? 'area' : 'plz');
     writeStoredPlace(next);
     replaceUrlSelection(next);
   }, []);
@@ -193,16 +198,21 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
         if (!active) {
           return;
         }
-        const next = selectionFromDetails(data);
+        const next = data.isDefault ? null : selectionFromDetails(data);
         setPlaceState(next);
-        setKey(next.plz);
+        setKey(next?.plz ?? null);
+        setSelectionKind(next === null ? null : next.kind === 'area' ? 'area' : 'plz');
         writeStoredPlace(next);
+        if (next === null) {
+          replaceUrlSelection(null);
+        }
       } catch (error) {
         if (!active || controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) {
           return;
         }
         setPlaceState(null);
         setKey(null);
+        setSelectionKind(null);
         writeStoredPlace(null);
         replaceUrlSelection(null);
       } finally {
@@ -223,7 +233,15 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   }, [initial]);
 
   return (
-    <PlaceContext.Provider value={{ place, plz: key, placeName: place ? place.displayName : DEFAULT_PLACE_NAME, setPlace }}>
+    <PlaceContext.Provider
+      value={{
+        place,
+        plz: key,
+        areaKey: selectionKind === 'area' ? key : null,
+        placeName: place ? place.displayName : DEFAULT_PLACE_NAME,
+        setPlace,
+      }}
+    >
       {children}
     </PlaceContext.Provider>
   );

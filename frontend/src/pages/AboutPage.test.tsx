@@ -33,7 +33,7 @@ describe('AboutPage', () => {
     expect(screen.getByRole('img', { name: 'Thorsten Rinne' })).toBeInTheDocument();
     expect(screen.getByText(/Marktstammdatenregister/, { selector: 'a' }).parentElement).toHaveTextContent('Stand 14.12.2026');
     expect(screen.getByRole('heading', { name: 'Eigenversorgung' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Anlagen der Stadt' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Kommunale Anlagen' })).toBeInTheDocument();
     expect(screen.getByText(/400 g CO₂ je kWh/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Daten' })).toHaveAttribute('href', '/daten');
     expect(screen.getByRole('heading', { name: 'Gedankenspiel' })).toBeInTheDocument();
@@ -49,6 +49,7 @@ describe('AboutPage', () => {
     const consumption = screen.getByTestId('consumption-assumptions');
     expect(consumption).toHaveTextContent('76.500 MWh');
     expect(consumption).toHaveTextContent('Datenstand 2022');
+    expect(consumption).toHaveTextContent('Sonntage und Feiertage in Bayern');
     expect(consumption).toHaveTextContent('50 %');
     expect(consumption).toHaveTextContent('44 %');
   });

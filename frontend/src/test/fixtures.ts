@@ -89,6 +89,16 @@ export const segments: Segments = {
 };
 
 export const meta: Meta = {
+  place: {
+    plz: '86830',
+    name: 'Schwabmünchen',
+    displayName: 'Schwabmünchen',
+    district: null,
+    state: 'Bayern',
+    latitude: 48.1789,
+    longitude: 10.7578,
+    isDefault: true,
+  },
   co2: { gramsPerKwh: 400, year: 2024, source: 'Umweltbundesamt, Strommix', url: 'https://www.umweltbundesamt.de' },
   equivalents: [
     { key: 'household_day', kwh: 8.2, source: 'Annahme: Durchschnittshaushalt mit 3.000 kWh im Jahr' },

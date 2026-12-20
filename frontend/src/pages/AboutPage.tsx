@@ -44,13 +44,13 @@ export function AboutPage() {
       <h2>So rechnen wir</h2>
       <ol className="list-decimal space-y-2 pl-6">
         <li>
-          Aus dem Marktstammdatenregister kommen alle Solaranlagen der Stadt mit Leistung, Ausrichtung und Neigung. Anlagen in
+          Aus dem Marktstammdatenregister kommen alle Solaranlagen vor Ort mit Leistung, Ausrichtung und Neigung. Anlagen in
           Planung und stillgelegte Anlagen zählen nicht mit.
         </li>
         <li>Die Anlagen werden nach Ausrichtung und Neigung zu Gruppen zusammengefasst.</li>
         <li>
           Für jede Gruppe holen wir alle 15 Minuten die Einstrahlung auf die geneigte Fläche (in W/m²) von Open-Meteo, für die
-          Stadtmitte.
+          Ortsmitte.
         </li>
         <li>
           Wettermodelle übersehen oft Nebel und Hochnebel und überschätzen dann die Einstrahlung. Deshalb ersetzen wir einmal pro
@@ -158,9 +158,9 @@ export function AboutPage() {
         </>
       ) : null}
 
-      <h2>Anlagen der Stadt</h2>
+      <h2>Kommunale Anlagen</h2>
       <p>
-        Der Abschnitt „Was macht die Stadt selbst?“ zeigt Solaranlagen, deren Betreiber im Marktstammdatenregister die
+        Der Abschnitt „Was macht die Kommune selbst?“ zeigt Solaranlagen, deren Betreiber im Marktstammdatenregister die
         Kommune {placeName} oder einer ihrer Eigenbetriebe ist. Welche Betreiber dazugehören, legen wir anhand ihrer
         Registernummer fest. Es sind immer Organisationen, nie natürliche Personen; nur bei diesen Anlagen zeigen wir den
         Namen aus dem Register.
@@ -293,7 +293,7 @@ export function AboutPage() {
       <h2>Grenzen</h2>
       <p>
         Schnee, Verschattung, Abregelung und Ausfälle einzelner Anlagen kennt die Schätzung nicht. Die Einstrahlung gilt für die
-        Stadtmitte. Kleine Anlagen zeigen wir nie einzeln, sondern nur zusammengefasst.
+        Ortsmitte. Kleine Anlagen zeigen wir nie einzeln, sondern nur zusammengefasst.
       </p>
       <p>
         „Neu seit dem letzten Import“ vergleicht zwei wöchentliche Abzüge des Marktstammdatenregisters. Neu ist eine Anlage, sobald
@@ -343,7 +343,7 @@ export function AboutPage() {
         <p className="m-0">
           Ich bin Thorsten Rinne, wohne in Schwabmünchen und entwickle beruflich Software. Auf meinem eigenen Dach erzeugt
           eine PV-Anlage Strom, ich heize per Wärmepumpe und fahre seit 2021 rein elektrisch, und irgendwann wollte ich
-          wissen, was alle Anlagen der Stadt zusammen leisten.
+          wissen, was alle Anlagen vor Ort zusammen leisten.
           Singoldstrom betreibe ich privat und ohne Werbung; Hinweise, Fehler und Ideen nehme ich gern per{' '}
           <a href="mailto:thorsten@singoldstrom.de">E-Mail</a> an.
         </p>

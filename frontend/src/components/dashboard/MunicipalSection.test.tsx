@@ -17,7 +17,7 @@ describe('MunicipalSection', () => {
   it('lists the units with fallback names and a total', () => {
     render(<MunicipalSection data={DATA} />);
 
-    expect(screen.getByRole('heading', { name: 'Was macht die Stadt selbst?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Was macht die Kommune selbst?' })).toBeInTheDocument();
     const rows = screen.getAllByRole('row');
     expect(within(rows[1] as HTMLElement).getByText('PV Grundschule')).toBeInTheDocument();
     expect(rows[1]).toHaveTextContent('2012');

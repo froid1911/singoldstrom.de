@@ -42,8 +42,7 @@ const FILES: DataFile[] = [
 ];
 
 export function DataPage() {
-  const { place, plz, placeName } = usePlace();
-  const areaKey = place?.kind === 'area' ? place.plz : null;
+  const { areaKey, plz, placeName } = usePlace();
 
   return (
     <ProsePage title="Daten">

@@ -50,6 +50,9 @@ export function StatusPage() {
           {meta.data.assumptions.consumption.dataYear != null
             ? `, Datenstand ${meta.data.assumptions.consumption.dataYear}`
             : ''}
+          {meta.data.assumptions.consumption.fetchedAt
+            ? `, zuletzt geladen ${formatDateTime(meta.data.assumptions.consumption.fetchedAt)} Uhr`
+            : ', keine externe Cache-Aktualisierung'}
           )
         </p>
       ) : meta.status === 'error' ? (

@@ -18,7 +18,7 @@ describe('HomePage', () => {
     expect(screen.getByTestId('new-this-week')).toHaveTextContent('davon 5 Balkonkraftwerke');
     expect(await screen.findByRole('heading', { name: 'Sonnenstrom am Strommarkt' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Wer erzeugt den Strom?' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Was macht die Stadt selbst?' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Was macht die Kommune selbst?' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Balkonkraftwerke' })).toBeInTheDocument();
     // Charging stations live on their own page; the dashboard only links there
     expect(screen.queryByRole('heading', { name: 'Ladesäulen' })).not.toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('HomePage', () => {
       mockApi();
       const { unmount } = render(<HomePage />);
       const card = await screen.findByRole('heading', { name: 'Wärmepumpen-Wetter' });
-      const municipal = await screen.findByRole('heading', { name: 'Was macht die Stadt selbst?' });
+      const municipal = await screen.findByRole('heading', { name: 'Was macht die Kommune selbst?' });
       expect(municipal.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       unmount();
     }

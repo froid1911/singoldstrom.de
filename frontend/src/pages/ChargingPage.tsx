@@ -33,7 +33,7 @@ export function ChargingPage() {
           <p className="mt-3 max-w-2xl text-hero-muted">
             {inArea
               ? 'Alle öffentlichen Ladepunkte im gewählten Gebiet, laut Ladesäulenregister der Bundesnetzagentur.'
-              : 'Alle öffentlichen Ladepunkte im Umkreis von 5 km um die Stadtmitte, laut Ladesäulenregister der Bundesnetzagentur.'}
+              : 'Alle öffentlichen Ladepunkte im Umkreis von 5 km um die Ortsmitte, laut Ladesäulenregister der Bundesnetzagentur.'}
           </p>
         </div>
       </div>

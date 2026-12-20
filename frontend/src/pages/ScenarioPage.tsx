@@ -21,7 +21,7 @@ function storagePerUnitMwh(current: Scenario['current']): number {
 }
 
 export function ScenarioPage() {
-  const { placeName } = usePlace();
+  const { place, placeName } = usePlace();
   const scenario = useApi<Scenario>('/api/scenario');
 
   return (
@@ -41,7 +41,7 @@ export function ScenarioPage() {
           <p className="card">
             {/* 503: either the reference year is missing for the default place or the place has no scenario data */}
             {scenario.error === 'HTTP 503'
-              ? placeName === 'Schwabmünchen'
+              ? place === null
                 ? 'Das Gedankenspiel ist noch nicht eingerichtet: Es fehlt noch das Wetterjahr, auf dem es rechnet.'
                 : `Für ${placeName} liegen derzeit keine Daten für das Gedankenspiel vor.`
               : 'Das Gedankenspiel ist gerade nicht verfügbar. Bitte später noch einmal versuchen.'}

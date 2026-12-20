@@ -42,6 +42,7 @@ export interface ConsumptionAssumptions {
   population: number | null;
   unreportedSectors?: string[];
   estimatedSectors?: string[];
+  fetchedAt?: string | null;
 }
 
 export interface Summary {

@@ -20,8 +20,7 @@ export function withPlaceParam(url: string, plz: string | null, area: string | n
  * dabei bleiben die alten Daten sichtbar, bis neue da sind.
  */
 export function useApi<T>(url: string, pollMs?: number): ApiState<T> {
-  const { plz, place } = usePlace();
-  const areaKey = place?.kind === 'area' ? place.plz : null;
+  const { plz, areaKey } = usePlace();
   const effectiveUrl = withPlaceParam(url, areaKey === null ? plz : null, areaKey);
   const [state, setState] = useState<ApiState<T>>({ status: 'loading' });
 

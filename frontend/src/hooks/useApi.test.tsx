@@ -135,7 +135,9 @@ describe('useApi', () => {
     });
 
     await waitFor(() => expect(result.current.api).toEqual({ status: 'ok', data: { area: 'de' } }));
-    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain('/api/x?area=de');
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(urls).toContain('/api/x?area=de');
+    expect(urls).not.toContain('/api/x?plz=de');
   });
 
   it('refetches when the selected place changes', async () => {

@@ -99,8 +99,8 @@ describe('ReviewPage', () => {
       },
     });
     render(<App path="/rueckblick" />);
-    expect(await screen.findByText(/nur für den Standardort Schwabmünchen/)).toBeInTheDocument();
-    expect(screen.getByText(/Wechsle zurück zu Schwabmünchen/)).toBeInTheDocument();
+    expect(await screen.findByText(/nur für den Standardort/)).toBeInTheDocument();
+    expect(screen.getByText(/Wechsle zurück zum Standardort/)).toBeInTheDocument();
     expect(screen.queryByText(/Noch kein Jahresrückblick/)).not.toBeInTheDocument();
     window.history.replaceState(null, '', '/');
   });

@@ -14,7 +14,7 @@ export function MunicipalSection({ data }: { data: Municipal }) {
   return (
     <section aria-labelledby="municipal-heading" className="card">
       <h2 id="municipal-heading" className="text-h2 font-semibold">
-        Was macht die Stadt selbst?
+        Was macht die Kommune selbst?
       </h2>
       <p className="mt-2 max-w-3xl text-muted">
         Solaranlagen, die die Kommune {placeName} oder ihre Eigenbetriebe laut Marktstammdatenregister betreiben. Der

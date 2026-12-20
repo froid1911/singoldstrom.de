@@ -48,6 +48,7 @@ describe('PlaceContext', () => {
 
     expect(result.current.place).toBeNull();
     expect(result.current.plz).toBeNull();
+    expect(result.current.areaKey).toBeNull();
     expect(result.current.placeName).toBe('Schwabmünchen');
   });
 
@@ -137,6 +138,7 @@ describe('PlaceContext', () => {
 
     expect(result.current.place).toBeNull();
     expect(result.current.plz).toBeNull();
+    expect(result.current.areaKey).toBeNull();
     expect(result.current.placeName).toBe('Schwabmünchen');
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -149,6 +151,7 @@ describe('PlaceContext', () => {
     const { result } = renderHook(() => usePlace(), { wrapper: PlaceProvider });
 
     expect(result.current.plz).toBe('stadt-berlin');
+    expect(result.current.areaKey).toBe('stadt-berlin');
     expect(result.current.place).toBeNull();
     await waitFor(() =>
       expect(result.current.place).toEqual({

@@ -32,7 +32,7 @@ export function ReviewPage({ year }: { year: number | null }) {
                 .
               </>
             ) : (
-              'Der Jahresrückblick ist derzeit nur für den Standardort Schwabmünchen verfügbar.'
+              'Der Jahresrückblick ist derzeit nur für den Standardort verfügbar.'
             )}
           </p>
           {years.status === 'ok' && years.data.years.length > 0 ? (
@@ -54,7 +54,7 @@ export function ReviewPage({ year }: { year: number | null }) {
       <div className="container-page -mt-10 space-y-8">
         {!isDefaultPlace ? (
           <p className="card">
-            Wechsle zurück zu Schwabmünchen, um den Jahresrückblick mit Erzeugung, Zubau, CO₂ und E-Auto-Anteil zu sehen.
+            Wechsle zurück zum Standardort, um den Jahresrückblick mit Erzeugung, Zubau, CO₂ und E-Auto-Anteil zu sehen.
           </p>
         ) : years.status === 'error' ? (
           <p role="alert" className="card">
