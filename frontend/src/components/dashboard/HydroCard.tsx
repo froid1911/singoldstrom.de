@@ -9,10 +9,20 @@ export function HydroCard({ data }: { data: Hydro }) {
   if (!data.calibrated || data.units === 0) {
     return null;
   }
+  const sourceLabel: Record<Hydro['gauges'][number]['source'], string> = {
+    hnd: 'HND Bayern',
+    pegelonline: 'PEGELONLINE',
+    glofas: 'GloFAS-Modell',
+  };
   const flows = data.gauges
     .filter((gauge): gauge is Hydro['gauges'][number] & { flowM3s: number } => gauge.flowM3s !== null)
-    .map((gauge) => `${gauge.river} ${formatNumber(gauge.flowM3s, 2)} m³/s`)
+    .map((gauge) =>
+      gauge.source === 'hnd'
+        ? `${gauge.river} ${formatNumber(gauge.flowM3s, 2)} m³/s`
+        : `${gauge.river} ${formatNumber(gauge.flowM3s, 2)} m³/s (${sourceLabel[gauge.source]})`,
+    )
     .join(', ');
+  const modelled = data.gauges.some((gauge) => gauge.source === 'glofas');
 
   return (
     <section aria-labelledby="hydro-heading" className="card">
@@ -40,6 +50,11 @@ export function HydroCard({ data }: { data: Hydro }) {
             {data.asOf === null ? null : <>Stand {clockTime(data.asOf)} Uhr. </>}
             {flows === '' ? null : <>Abfluss: {flows}.</>}
           </p>
+          {modelled ? (
+            <p className="mt-1 text-sm text-muted">
+              Für dieses Gebiet gibt es keinen amtlichen Pegel; der Abfluss stammt aus dem GloFAS-Modell (Tageswert).
+            </p>
+          ) : null}
         </>
       )}
     </section>

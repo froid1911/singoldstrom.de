@@ -176,6 +176,9 @@ final class ApiContract
             '/api/hydro' => [
                 'get' => self::operation('getHydro', 'Hydro', parameters: $place),
             ],
+            '/api/wind' => [
+                'get' => self::operation('getWind', 'Wind', parameters: $place),
+            ],
             '/api/now' => [
                 'get' => self::operation('getNow', 'Now', parameters: $place),
             ],

@@ -19,6 +19,7 @@ final readonly class HydroGaugeReadings
         private RiverFlowRepository $rows,
         private HydroConfig $config,
         private LocalTime $time,
+        private ?HydroGaugeCatalog $catalog = null,
     ) {}
 
     /**
@@ -60,25 +61,51 @@ final readonly class HydroGaugeReadings
      * @param list<string> $gauges
      * @param Latest $latest
      *
-     * @return list<array{key: string, name: string, river: string, flowM3s: ?float, asOf: ?string}>
+     * @return list<array{key: string, name: string, river: string, source: string, flowM3s: ?float, asOf: ?string}>
      */
     public function describe(array $gauges, array $latest): array
     {
         $result = [];
-        foreach ($this->config->gauges() as $gauge) {
-            if (!in_array($gauge['key'], $gauges, true)) {
+        foreach ($gauges as $key) {
+            $meta = null === $this->catalog ? $this->configMeta($key) : $this->catalog->gauge($key);
+            if (null === $meta) {
                 continue;
             }
-            $row = $latest[$gauge['key']] ?? null;
+            $row = $latest[$key] ?? null;
             $result[] = [
-                'key' => $gauge['key'],
-                'name' => $gauge['name'],
-                'river' => $gauge['river'],
+                'key' => $key,
+                'name' => $meta['name'],
+                'river' => $meta['river'],
+                'source' => $meta['source'],
                 'flowM3s' => $row['flowM3s'] ?? null,
                 'asOf' => null === $row ? null : $this->time->format($row['at']),
             ];
         }
 
         return $result;
+    }
+
+    public function maxAgeMinutes(string $gauge): int
+    {
+        return null === $this->catalog ? $this->config->maxAgeMinutes : $this->catalog->maxAgeMinutes($gauge);
+    }
+
+    /**
+     * @return array{key: string, name: string, river: string, designFlowM3s: ?float, source: string, resolution: string}|null
+     */
+    private function configMeta(string $key): ?array
+    {
+        $meta = $this->config->gaugeMeta($key);
+
+        return (
+            null === $meta
+                ? null
+                : [
+                    'key' => $key,
+                    ...$meta,
+                    'source' => 'hnd',
+                    'resolution' => 'quarter-hour',
+                ]
+        );
     }
 }

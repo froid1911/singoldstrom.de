@@ -76,6 +76,19 @@ describe('MethodologyPage', () => {
     expect(screen.getByText(/für die Wasserkraft ebenfalls, sobald die Schätzung aus den Abflusspegeln kalibriert ist/)).toBeInTheDocument();
   });
 
+  it('explains the live wind estimate and the national gauge fallback', async () => {
+    mockApi();
+    render(<MethodologyPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Windkraft live' })).toHaveAttribute('id', 'wind-live');
+    const list = await screen.findByTestId('wind-assumptions');
+    expect(list).toHaveTextContent('Windgeschwindigkeit in 100 m Höhe');
+    expect(list).toHaveTextContent('Open-Meteo (DWD ICON)');
+    expect(list).toHaveTextContent('Leistung ab 3 m/s');
+    expect(screen.getByText(/PEGELONLINE-Schnittstelle/)).toBeInTheDocument();
+    expect(screen.getByText(/GloFAS-Modells/)).toBeInTheDocument();
+  });
+
   it('labels other fallback azimuths and handles errors', async () => {
     const { meta } = await import('../test/fixtures');
     mockApi({ '/api/meta': { ...meta, assumptions: { ...meta.assumptions, fallbackAzimuth: 45 } } });

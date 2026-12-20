@@ -40,6 +40,7 @@ final readonly class SourceStatus
         #[Autowire('%app.best_times.stale_hour%')]
         private int $priceStaleHour,
         private HydroSourceStatus $hydroStatus,
+        private WindSourceStatus $windStatus,
         private PowerMixSourceStatus $powerMixStatus,
     ) {}
 
@@ -54,6 +55,7 @@ final readonly class SourceStatus
                 SourceStatusKind::Import => $this->importStatus->status($source, $place),
                 SourceStatusKind::Prices => $this->prices($source, $place),
                 SourceStatusKind::Hydro => $this->hydroStatus->status($source, $place),
+                SourceStatusKind::Wind => $this->windStatus->status($source, $place),
                 SourceStatusKind::PowerMix => $this->powerMixStatus->status($source),
                 SourceStatusKind::EvShare => $this->evShare($source),
                 SourceStatusKind::ReferenceYear => $this->referenceYear($source),

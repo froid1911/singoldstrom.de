@@ -7,6 +7,14 @@ parameters:
     app.hydro.interval_minutes: 60
     # Älterer Abfluss gilt nicht mehr als „jetzt“
     app.hydro.max_age_minutes: 180
+    # Tagesmodell (GloFAS) gilt bis 26 Stunden nach Tagesbeginn als aktuell
+    app.hydro.modelled_max_age_minutes: 1560
+    # Automatische Pegelsuche um den Ort bzw. die Anlage
+    app.hydro.national_radius_km: 25
+    app.hydro.pegelonline_history_days: 30
+    app.hydro.flood_history_days: 365
+    app.hydro.pegelonline_endpoint: 'https://pegelonline.wsv.de/webservices/rest-api/v2'
+    app.hydro.flood_endpoint: 'https://flood-api.open-meteo.com/v1/flood'
     # Kalibrierung über die letzten vollen Kalenderjahre der GKD-Tageswerte (app:hydro:calibrate)
     app.hydro.calibration_years: 10
     # Zeilen in river_flow, die älter sind, werden gelöscht

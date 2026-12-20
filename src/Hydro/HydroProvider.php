@@ -28,6 +28,8 @@ final readonly class HydroProvider
         private HydroDayCurve $dayCurve,
         private HydroGaugeReadings $readings,
         private ?PlaceResolver $places = null,
+        private ?HydroGaugeCatalog $catalog = null,
+        private ?HydroGaugeAssigner $assigner = null,
     ) {}
 
     /**
@@ -36,6 +38,9 @@ final readonly class HydroProvider
     public function hydro(?Place $place = null): array
     {
         $place ??= $this->places?->defaultPlace();
+        if (null !== $place) {
+            $this->assigner?->assign($place);
+        }
         $units = $this->units($place);
         $gauges = $this->gaugesOf($units);
         $designFlows = $this->designFlows($gauges);
@@ -56,13 +61,18 @@ final readonly class HydroProvider
             'units' => count($units),
             'gauges' => $this->readings->describe($gauges, $latest),
             'day' => $this->dayCurve->day($units, $gauges, $designFlows),
-            'assumptions' => $this->config->assumptions(),
+            'assumptions' => null === $this->catalog
+                ? $this->config->assumptions()
+                : $this->catalog->assumptions($gauges, $this->config->assumptions()),
         ];
     }
 
     public function nowKw(?Place $place = null): ?float
     {
         $place ??= $this->places?->defaultPlace();
+        if (null !== $place) {
+            $this->assigner?->assign($place);
+        }
         $units = $this->units($place);
         $gauges = $this->gaugesOf($units);
         $latest = $this->readings->latest($gauges);
@@ -87,6 +97,10 @@ final readonly class HydroProvider
         $units = [];
         foreach ($this->hydroUnits->findOperating($place) as $unit) {
             $gauge = $this->config->gaugeOf($unit->mastrNumber);
+            if (null === $gauge && null !== $unit->gaugeKey) {
+                $gauge =
+                    null === $this->catalog || null !== $this->catalog->gauge($unit->gaugeKey) ? $unit->gaugeKey : null;
+            }
             if (null === $gauge) {
                 continue;
             }
@@ -115,7 +129,7 @@ final readonly class HydroProvider
     {
         $flows = [];
         foreach ($gauges as $gauge) {
-            $flows[$gauge] = $this->config->designFlow($gauge);
+            $flows[$gauge] = $this->catalog?->designFlow($gauge) ?? $this->config->designFlow($gauge);
         }
 
         return $flows;
@@ -131,14 +145,14 @@ final readonly class HydroProvider
         if (null === $asOf) {
             return null;
         }
-        $age = $this->time->now()->getTimestamp() - $asOf->getTimestamp();
-        if ($age > ($this->config->maxAgeMinutes * 60)) {
-            return null;
-        }
+        $now = $this->time->now()->getTimestamp();
         $flows = [];
         foreach ($latest as $gauge => $row) {
             if (null === $row) {
-                continue;
+                return null;
+            }
+            if (($now - $row['at']->getTimestamp()) > ($this->readings->maxAgeMinutes($gauge) * 60)) {
+                return null;
             }
             $flows[$gauge] = $row['flowM3s'];
         }

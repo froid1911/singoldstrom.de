@@ -328,6 +328,7 @@ export interface HydroGauge {
   key: string;
   name: string;
   river: string;
+  source: "hnd" | "pegelonline" | "glofas";
   flowM3s: number | null;
   asOf: string | null;
 }
@@ -355,6 +356,30 @@ export interface Hydro {
   gauges: Array<HydroGauge>;
   day: { date: string; points: Array<HydroPoint>; kwhSoFar: number };
   assumptions: { fullLoadHours: number; source: string; calibrationYears: number; maxAgeMinutes: number; gauges: Array<HydroGaugeAssumption> };
+}
+
+export interface WindPoint {
+  time: string;
+  kw: number;
+}
+
+export interface WindAssumptions {
+  curve: { turbineKw: number; hubHeightM: number; maxTurbines: number; shearExponent: number; cutInMs: number; ratedMs: number; cutOutMs: number; lossFactor: number };
+  dataHeightM: number;
+  maxAgeMinutes: number;
+  source: string;
+  license: string;
+}
+
+export interface Wind {
+  capacityKw: number;
+  units: number;
+  nowKw: number | null;
+  shareOfCapacity: number | null;
+  consumptionShare: number | null;
+  asOf: string | null;
+  day: { date: string; points: Array<WindPoint>; kwhSoFar: number };
+  assumptions: WindAssumptions;
 }
 
 export interface Now {

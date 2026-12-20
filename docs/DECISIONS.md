@@ -546,3 +546,20 @@ Regel des Betreibers vom 20.12.2026, umgesetzt nach der Bestandsaufnahme oben:
 
 Der Vergleich lief ohne Docker auf SQLite mit synthetischer Einstrahlung; die Quote selbst ist deshalb kein echter
 Wert, wohl aber der Befund, dass sie sich nicht ändert.
+
+## Bundesweite Wind- und Wasserquellen (20.12.2026)
+
+- **Anlagenbestand bleibt im MaStR.** Wind- und Wasserkraftanlagen kommen weiterhin aus dem Marktstammdatenregister;
+  neue Quellen liefern nur den laufenden Betrieb bzw. die Modellierung.
+- **PEGELONLINE als zweite Abflussquelle.** Für Orte außerhalb der konfigurierten bayerischen HND-Pegel sucht
+  `HydroGaugeAssigner` eine PEGELONLINE-Station mit Q-Zeitreihe in der Nähe der Anlage. Die Zuordnung wird an der
+  Anlage gespeichert, die Station samt Kalibrierung in `hydro_gauge`. PEGELONLINE-Daten stehen unter DL-DE-Zero-2.0.
+- **GloFAS nur als gekennzeichneter Fallback.** Gibt es keinen erreichbaren Pegel, liefert das GloFAS-Modell über die
+  Open-Meteo-Flood-API einen modellierten Tagesabfluss. Die Antwort markiert die Quelle als `glofas`, die
+  Modellwerte gelten bis 26 Stunden nach Tagesbeginn als aktuell.
+- **Wind live ist eine Schätzung.** Die installierte Windleistung im Gebiet kommt aus dem MaStR, die stündliche
+  Windgeschwindigkeit in 100 m Höhe aus der Open-Meteo-Prognose (DWD-ICON-Modelle). Die Leistung folgt derselben
+  allgemeinen Kennlinie wie das Gedankenspiel; es gibt keine öffentliche kommunale Windmessung.
+- **Transparenz.** Quellen, Lizenzen und Annahmen stehen in der Source Registry, im Footer, auf `/methodik` und in
+  den Antworten von `/api/hydro` und `/api/wind`. Die Jahresstatistik von Destatis und die heterogenen Landesportale
+  bleiben zunächst Validierungsquellen, keine Live-Quellen.

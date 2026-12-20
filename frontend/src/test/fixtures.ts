@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { CityMix, Hydro, Now, OpenApiDocument, GridFrequency, GridMix, GridPrices, Balcony, PlantFeature, Plants, HeatPump, Review, ReviewYears, BestTimeHour, BestTimes, Buildout, ChargingStationFeature, ChargingStations, EvShare, Generation, LatestChanges, Market, MarketDay, Meta, Municipal, Records, Scenario, Segments, StatusResponse, Summary, TrafficLightQuarter, TrafficLightValue } from '../api/types';
+import type { CityMix, Hydro, Now, OpenApiDocument, Wind, GridFrequency, GridMix, GridPrices, Balcony, PlantFeature, Plants, HeatPump, Review, ReviewYears, BestTimeHour, BestTimes, Buildout, ChargingStationFeature, ChargingStations, EvShare, Generation, LatestChanges, Market, MarketDay, Meta, Municipal, Records, Scenario, Segments, StatusResponse, Summary, TrafficLightQuarter, TrafficLightValue } from '../api/types';
 
 const quarter = (day: string, index: number): string => {
   const minutes = index * 15;
@@ -108,8 +108,8 @@ export const hydro: Hydro = {
   capacityKw: 2760,
   units: 6,
   gauges: [
-    { key: 'tuerkheim', name: 'Türkheim', river: 'Wertach', flowM3s: 8.33, asOf: '2026-12-17T11:45:00+01:00' },
-    { key: 'langerringen', name: 'Langerringen', river: 'Singold', flowM3s: 0.862, asOf: '2026-12-17T11:45:00+01:00' },
+    { key: 'tuerkheim', name: 'Türkheim', river: 'Wertach', source: 'hnd', flowM3s: 8.33, asOf: '2026-12-17T11:45:00+01:00' },
+    { key: 'langerringen', name: 'Langerringen', river: 'Singold', source: 'hnd', flowM3s: 0.862, asOf: '2026-12-17T11:45:00+01:00' },
   ],
   day: {
     date: '2026-12-17',
@@ -121,6 +121,23 @@ export const hydro: Hydro = {
     kwhSoFar: 22400,
   },
   assumptions: hydroAssumptions,
+};
+
+export const wind: Wind = {
+  capacityKw: 0,
+  units: 0,
+  nowKw: null,
+  shareOfCapacity: null,
+  consumptionShare: null,
+  asOf: null,
+  day: { date: '2026-12-17', points: [], kwhSoFar: 0 },
+  assumptions: {
+    curve: { turbineKw: 5500, hubHeightM: 160, maxTurbines: 5, shearExponent: 0.2, cutInMs: 3, ratedMs: 11, cutOutMs: 25, lossFactor: 0.85 },
+    dataHeightM: 100,
+    maxAgeMinutes: 180,
+    source: 'Open-Meteo (DWD ICON)',
+    license: 'CC BY 4.0',
+  },
 };
 
 export const meta: Meta = {
@@ -678,6 +695,7 @@ export const API: Record<string, unknown> = {
   '/api/openapi.json': openApi,
   '/api/heat-pump': heatPump,
   '/api/hydro': hydro,
+  '/api/wind': wind,
   '/api/review': reviewYears,
   '/api/review/2025': review,
   '/api/review/2024': { ...review, year: 2024, previousYear: null, co2: null, evShare: null },

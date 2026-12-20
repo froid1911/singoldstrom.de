@@ -14,6 +14,7 @@ use App\Hydro\HndClient;
 use App\Import\MastrImporter;
 use App\Place\PlaceResolver;
 use App\Weather\WeatherClient;
+use App\Wind\WindForecastClient;
 use Closure;
 use DateTimeImmutable;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -99,6 +100,7 @@ abstract class EstimationTestCase extends WebTestCase
         ?MockHttpClient $energyCharts = null,
         ?MockHttpClient $weather = null,
         ?MockHttpClient $hnd = null,
+        ?MockHttpClient $wind = null,
     ): void {
         $fixture = (string) file_get_contents(__DIR__ . '/../Fixtures/open-meteo/gti.json');
         $client = $forecast ?? new MockHttpClient(static fn(): MockResponse => $response ?? new MockResponse($fixture));
@@ -109,6 +111,35 @@ abstract class EstimationTestCase extends WebTestCase
         self::mockWeather($weather);
         // ... and the river gauges
         self::mockHnd($hnd);
+        self::mockWind($wind);
+    }
+
+    /**
+     * Synthetic hourly wind speed (m/s) from NOW − 1 day to NOW + 2 days (whole UTC days).
+     *
+     * @return Closure(string, string): JsonMockResponse
+     */
+    protected static function windFactory(float $speedMs = 7.0): Closure
+    {
+        return static function (string $_method, string $url) use ($speedMs): JsonMockResponse {
+            $query = [];
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $day = new DateTimeImmutable(self::NOW)->setTime(0, 0);
+            $times = [];
+            $values = [];
+            for ($hour = $day->modify('-1 day'); $hour < $day->modify('+3 days'); $hour = $hour->modify('+1 hour')) {
+                $times[] = $hour->format('Y-m-d\\TH:i');
+                $values[] = $speedMs;
+            }
+
+            return new JsonMockResponse(['hourly' => ['time' => $times, 'wind_speed_100m' => $values]]);
+        };
+    }
+
+    protected static function mockWind(?MockHttpClient $client = null): void
+    {
+        $client ??= new MockHttpClient(self::windFactory());
+        static::getContainer()->set(WindForecastClient::class, new WindForecastClient($client));
     }
 
     /**

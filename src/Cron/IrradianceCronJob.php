@@ -14,6 +14,7 @@ use App\Repository\ImportRunRepository;
 use App\Repository\OrientationBucketRepository;
 use App\Review\ReferenceYearUpdater;
 use App\Weather\WeatherUpdater;
+use App\Wind\WindForecastUpdater;
 use Psr\Log\LoggerInterface;
 use Throwable;
 
@@ -26,6 +27,7 @@ final readonly class IrradianceCronJob
     public function __construct(
         private IrradianceUpdater $updater,
         private WeatherUpdater $weather,
+        private WindForecastUpdater $windForecast,
         private ReferenceYearUpdater $referenceYear,
         private PlaceResolver $places,
         private OrientationBucketRepository $buckets,
@@ -62,6 +64,7 @@ final readonly class IrradianceCronJob
                 ]);
             }
             $this->updateWeather($place);
+            $this->updateWind($place);
         }
         $this->runIfDue(fn(): mixed => $this->referenceYear->updateIfDue(), 'Reference year update failed');
         $this->runIfDue(fn(): mixed => $this->staleMonitor->checkDefaultPlace(), 'Stale data monitoring failed');
@@ -89,6 +92,18 @@ final readonly class IrradianceCronJob
             $this->weather->updateIfDue($place);
         } catch (Throwable $exception) {
             $this->logger->error('Weather update for {plz} failed: {message}', [
+                'plz' => $place->plz,
+                'message' => $exception->getMessage(),
+            ]);
+        }
+    }
+
+    private function updateWind(Place $place): void
+    {
+        try {
+            $this->windForecast->updateIfDue($place);
+        } catch (Throwable $exception) {
+            $this->logger->error('Wind forecast update for {plz} failed: {message}', [
                 'plz' => $place->plz,
                 'message' => $exception->getMessage(),
             ]);

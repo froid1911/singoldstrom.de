@@ -45,6 +45,7 @@ final class HydroApiTest extends ApiTestCase
                 'key' => 'tuerkheim',
                 'name' => 'Türkheim',
                 'river' => 'Wertach',
+                'source' => 'hnd',
                 'flowM3s' => 5.0,
                 'asOf' => '2026-12-17T11:45:00+01:00',
             ]],

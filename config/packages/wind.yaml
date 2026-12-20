@@ -1,0 +1,10 @@
+parameters:
+    # Wind live: Windgeschwindigkeit in 100 m aus der Open-Meteo-Prognose (DWD ICON-Modelle)
+    app.wind.endpoint: 'https://api.open-meteo.com/v1/forecast'
+    app.wind.interval_minutes: 60
+    app.wind.max_age_minutes: 180
+    app.wind.retention_days: 4
+    app.wind.license: 'CC BY 4.0'
+    app.wind.source_label: 'Open-Meteo (DWD ICON)'
+    app.status.wind_warn_minutes: 180
+    app.status.wind_error_minutes: 720

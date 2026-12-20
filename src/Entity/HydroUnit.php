@@ -67,6 +67,10 @@ class HydroUnit
     #[ORM\Column(length: 200, nullable: true)]
     public private(set) ?string $operatorName = null;
 
+    /** Dynamically assigned PEGELONLINE/GloFAS gauge; configured HND assignments stay in app.hydro.units */
+    #[ORM\Column(length: 64, nullable: true)]
+    public private(set) ?string $gaugeKey = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     public private(set) DateTimeImmutable $importedAt;
 
@@ -99,5 +103,10 @@ class HydroUnit
         $this->operatorOrganisation = $record->operator->organisation;
         $this->operatorName = $record->operator->name;
         $this->importedAt = $importedAt;
+    }
+
+    public function assignGauge(?string $gaugeKey): void
+    {
+        $this->gaugeKey = $gaugeKey;
     }
 }

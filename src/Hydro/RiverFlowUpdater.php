@@ -33,6 +33,7 @@ final readonly class RiverFlowUpdater
         #[Autowire('%app.hydro.retention_days%')]
         private int $retentionDays,
         private ?PlaceResolver $places = null,
+        private ?DynamicGaugeFlowFetcher $dynamic = null,
     ) {}
 
     /**
@@ -56,6 +57,13 @@ final readonly class RiverFlowUpdater
                 $written += $this->rows->upsert($gauge, $this->client->fetch($this->config->url($gauge)));
             } catch (Throwable $exception) {
                 // Database errors too: the run must never stay "running"
+                $failed[] = $gauge . ': ' . $exception->getMessage();
+            }
+        }
+        foreach ($this->dynamic?->fetch($now, $failed) ?? [] as $gauge => $flows) {
+            try {
+                $written += $this->rows->upsert($gauge, $flows);
+            } catch (Throwable $exception) {
                 $failed[] = $gauge . ': ' . $exception->getMessage();
             }
         }

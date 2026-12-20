@@ -1624,6 +1624,7 @@
                       "key": "tuerkheim",
                       "name": "Türkheim",
                       "river": "Wertach",
+                      "source": "hnd",
                       "flowM3s": 8.33,
                       "asOf": "2026-12-20T11:30:00+01:00"
                     },
@@ -1631,6 +1632,7 @@
                       "key": "langerringen",
                       "name": "Langerringen",
                       "river": "Singold",
+                      "source": "hnd",
                       "flowM3s": 0.862,
                       "asOf": "2026-12-20T11:30:00+01:00"
                     }
@@ -2146,6 +2148,84 @@
                     }
                   ],
                   "checkedAt": "2026-12-17T12:07:00+01:00"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wind": {
+      "get": {
+        "summary": "Windschätzung für das Gebiet: installierte Leistung und geschätzte Erzeugung aus der Windprognose",
+        "description": "Die installierte Windleistung stammt aus dem Marktstammdatenregister, die Windgeschwindigkeit in 100 m Höhe aus der Open-Meteo-Prognose (DWD ICON-Modelle). Die Leistung folgt einer allgemeinen Kennlinie und ist eine Schätzung, keine gemessene Erzeugung.",
+        "responses": {
+          "200": {
+            "description": "Erfolg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "capacityKw": {
+                      "type": "number"
+                    },
+                    "units": {
+                      "type": "integer"
+                    },
+                    "nowKw": {
+                      "type": ["number", "null"]
+                    },
+                    "shareOfCapacity": {
+                      "type": ["number", "null"]
+                    },
+                    "consumptionShare": {
+                      "type": ["number", "null"]
+                    },
+                    "asOf": {
+                      "type": ["string", "null"]
+                    },
+                    "day": {
+                      "type": "object"
+                    },
+                    "assumptions": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "example": {
+                  "capacityKw": 12000,
+                  "units": 3,
+                  "nowKw": 3100,
+                  "shareOfCapacity": 0.258,
+                  "consumptionShare": 0.08,
+                  "asOf": "2026-12-20T11:00:00+01:00",
+                  "day": {
+                    "date": "2026-12-20",
+                    "points": [
+                      {
+                        "time": "2026-12-20T00:00:00+01:00",
+                        "kw": 1800
+                      }
+                    ],
+                    "kwhSoFar": 31000
+                  },
+                  "assumptions": {
+                    "curve": {
+                      "turbineKw": 5500,
+                      "hubHeightM": 160,
+                      "maxTurbines": 5,
+                      "shearExponent": 0.2,
+                      "cutInMs": 3,
+                      "ratedMs": 11,
+                      "cutOutMs": 25,
+                      "lossFactor": 0.85
+                    },
+                    "dataHeightM": 100,
+                    "maxAgeMinutes": 180,
+                    "source": "Open-Meteo (DWD ICON)",
+                    "license": "CC BY 4.0"
+                  }
                 }
               }
             }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Hydro;
 
 use App\Hydro\DesignFlowCalibrator;
+use App\Hydro\SampleDesignFlowCalibrator;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -85,6 +86,31 @@ final class DesignFlowCalibratorTest extends TestCase
         static::assertSame([2025], array_keys($result->hoursByYear));
         // The five gaps count with the yearly mean, so the closed solution still holds
         static::assertEqualsWithDelta(4.2401, $result->designFlow, 0.0005);
+    }
+
+    public function testCalibratesAWindowForTheNationalModelFallback(): void
+    {
+        // Constant 2 m³/s: target 4132/365 ≈ 11.32 full-load hours per day => design flow ≈ 4.24 m³/s
+        $daily = [];
+        for (
+            $day = new DateTimeImmutable('2026-11-17');
+            $day < new DateTimeImmutable('2026-12-17');
+            $day = $day->modify('+1 day')
+        ) {
+            $daily[$day->format('Y-m-d')] = 2.0;
+        }
+
+        $design = new SampleDesignFlowCalibrator()->calibrate($daily, 4132.0);
+
+        static::assertEqualsWithDelta(4.24, $design, 0.01);
+    }
+
+    public function testSampleCalibrationRejectsAnEmptyWindow(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('no daily values');
+
+        new SampleDesignFlowCalibrator()->calibrate([], 4132.0);
     }
 
     public function testThrowsWithoutAUsableYear(): void

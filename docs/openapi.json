@@ -944,6 +944,64 @@
                 ]
             }
         },
+        "/api/wind": {
+            "get": {
+                "operationId": "getWind",
+                "tags": [
+                    "public"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Wind"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ungültige Anfrage",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Nicht gefunden",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Dienst nicht verfügbar",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/PlacePlz"
+                    },
+                    {
+                        "$ref": "#/components/parameters/PlaceArea"
+                    }
+                ]
+            }
+        },
         "/api/now": {
             "get": {
                 "operationId": "getNow",
@@ -4401,6 +4459,14 @@
                     "river": {
                         "type": "string"
                     },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "hnd",
+                            "pegelonline",
+                            "glofas"
+                        ]
+                    },
                     "flowM3s": {
                         "type": "number",
                         "nullable": true
@@ -4415,6 +4481,7 @@
                     "key",
                     "name",
                     "river",
+                    "source",
                     "flowM3s",
                     "asOf"
                 ]
@@ -4559,6 +4626,151 @@
                     "capacityKw",
                     "units",
                     "gauges",
+                    "day",
+                    "assumptions"
+                ]
+            },
+            "WindPoint": {
+                "type": "object",
+                "properties": {
+                    "time": {
+                        "type": "string"
+                    },
+                    "kw": {
+                        "type": "number"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "time",
+                    "kw"
+                ]
+            },
+            "WindAssumptions": {
+                "type": "object",
+                "properties": {
+                    "curve": {
+                        "type": "object",
+                        "properties": {
+                            "turbineKw": {
+                                "type": "number"
+                            },
+                            "hubHeightM": {
+                                "type": "number"
+                            },
+                            "maxTurbines": {
+                                "type": "integer"
+                            },
+                            "shearExponent": {
+                                "type": "number"
+                            },
+                            "cutInMs": {
+                                "type": "number"
+                            },
+                            "ratedMs": {
+                                "type": "number"
+                            },
+                            "cutOutMs": {
+                                "type": "number"
+                            },
+                            "lossFactor": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "turbineKw",
+                            "hubHeightM",
+                            "maxTurbines",
+                            "shearExponent",
+                            "cutInMs",
+                            "ratedMs",
+                            "cutOutMs",
+                            "lossFactor"
+                        ]
+                    },
+                    "dataHeightM": {
+                        "type": "integer"
+                    },
+                    "maxAgeMinutes": {
+                        "type": "integer"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "license": {
+                        "type": "string"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "curve",
+                    "dataHeightM",
+                    "maxAgeMinutes",
+                    "source",
+                    "license"
+                ]
+            },
+            "Wind": {
+                "type": "object",
+                "properties": {
+                    "capacityKw": {
+                        "type": "number"
+                    },
+                    "units": {
+                        "type": "integer"
+                    },
+                    "nowKw": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "shareOfCapacity": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "consumptionShare": {
+                        "type": "number",
+                        "nullable": true
+                    },
+                    "asOf": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "day": {
+                        "type": "object",
+                        "properties": {
+                            "date": {
+                                "type": "string"
+                            },
+                            "points": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/WindPoint"
+                                }
+                            },
+                            "kwhSoFar": {
+                                "type": "number"
+                            }
+                        },
+                        "additionalProperties": false,
+                        "required": [
+                            "date",
+                            "points",
+                            "kwhSoFar"
+                        ]
+                    },
+                    "assumptions": {
+                        "$ref": "#/components/schemas/WindAssumptions"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "capacityKw",
+                    "units",
+                    "nowKw",
+                    "shareOfCapacity",
+                    "consumptionShare",
+                    "asOf",
                     "day",
                     "assumptions"
                 ]

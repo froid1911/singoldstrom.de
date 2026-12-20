@@ -1,4 +1,4 @@
-import type { Balcony, HeatPump, Hydro, Meta } from '../api/types';
+import type { Balcony, HeatPump, Hydro, Meta, Wind } from '../api/types';
 import { useApi } from '../hooks/useApi';
 import { formatDateTime, formatNumber, formatPercent } from '../lib/format';
 import { usePlace } from '../place/PlaceContext';
@@ -21,7 +21,9 @@ export function MethodologyPage() {
   const heatPump = useApi<HeatPump>('/api/heat-pump');
   const balcony = useApi<Balcony>('/api/balcony');
   const hydro = useApi<Hydro>('/api/hydro');
+  const wind = useApi<Wind>('/api/wind');
   const consumption = meta.status === 'ok' ? meta.data.assumptions.consumption : null;
+  const hydroAssumptions = hydro.status === 'ok' ? hydro.data.assumptions : meta.status === 'ok' ? meta.data.assumptions.hydro : null;
 
   return (
     <ProsePage title="Methodik">
@@ -213,6 +215,31 @@ export function MethodologyPage() {
         </ul>
       ) : null}
 
+      <h2 id="wind-live">Windkraft live</h2>
+      <p>
+        Für Orte mit Windenergieanlagen im Marktstammdatenregister schätzen wir die aktuelle Leistung aus der installierten
+        Windleistung und der stündlichen Windgeschwindigkeit in 100 m Höhe. Die Windgeschwindigkeit stammt aus der
+        Open-Meteo-Prognose, die in Mitteleuropa die DWD-ICON-Modelle nutzt; die Leistung folgt derselben allgemeinen Kennlinie
+        wie im Gedankenspiel und berücksichtigt keine Abschattung durch Nachbaranlagen. Es ist eine Schätzung, keine Messung. Ohne
+        Windanlagen im Gebiet zeigt die Startseite keine Windkarte.
+      </p>
+      {wind.status === 'ok' ? (
+        <ul data-testid="wind-assumptions">
+          <li>
+            Windgeschwindigkeit in {formatNumber(wind.data.assumptions.dataHeightM)} m Höhe, Quelle: {wind.data.assumptions.source} ({
+            wind.data.assumptions.license}).
+          </li>
+          <li>
+            Kennlinie: Leistung ab {formatNumber(wind.data.assumptions.curve.cutInMs)} m/s, Nennleistung ab{' '}
+            {formatNumber(wind.data.assumptions.curve.ratedMs)} m/s, Abschaltung ab {formatNumber(wind.data.assumptions.curve.cutOutMs)} m/s;
+            Nabenhöhe {formatNumber(wind.data.assumptions.curve.hubHeightM)} m, Höhenexponent{' '}
+            {formatNumber(wind.data.assumptions.curve.shearExponent, 1)}, pauschaler Abschlag{' '}
+            {formatPercent(1 - wind.data.assumptions.curve.lossFactor)}.
+          </li>
+          <li>Windwerte, die älter als {formatNumber(wind.data.assumptions.maxAgeMinutes)} Minuten sind, gelten nicht mehr als „jetzt“.</li>
+        </ul>
+      ) : null}
+
       <h2>E-Auto-Anteil</h2>
       <p>
         Den Anteil der Pkw mit Elektroantrieb veröffentlicht das Kraftfahrt-Bundesamt vierteljährlich je Gemeinde; wir laden ihn
@@ -310,23 +337,26 @@ export function MethodologyPage() {
         Flüsse: Je Anlage gilt Leistung = Nennleistung × min(1, Abfluss ÷ Ausbauabfluss). Führt der Fluss mindestens den
         Ausbauabfluss, läuft die Anlage mit voller Leistung, darunter entsprechend weniger. Den Abfluss messen die Pegel Türkheim
         (Wertach) und Langerringen (Singold) des Bayerischen Landesamts für Umwelt alle 15 Minuten; wir rufen sie einmal je Stunde ab.
+        Für andere Orte suchen wir automatisch einen passenden Pegel der bundesweiten PEGELONLINE-Schnittstelle der
+        Wasserstraßen- und Schifffahrtsverwaltung. Gibt es dort in der Nähe keinen Pegel mit Abflussmessung, nutzen wir als
+        gekennzeichneten Fallback den modellierten Tagesabfluss des GloFAS-Modells über die Open-Meteo-Flood-API.
       </p>
-      {meta.status === 'ok' ? (
+      {hydroAssumptions !== null ? (
         <ul data-testid="hydro-assumptions">
           <li>
             Kalibrierung: Der Ausbauabfluss je Pegel ist so gewählt, dass im Mittel der letzten{' '}
-            {formatNumber(meta.data.assumptions.hydro.calibrationYears)} vollen Jahre{' '}
-            {formatNumber(meta.data.assumptions.hydro.fullLoadHours)} Volllaststunden herauskommen. Quelle:{' '}
-            {meta.data.assumptions.hydro.source}.
+            {formatNumber(hydroAssumptions.calibrationYears)} vollen Jahre{' '}
+            {formatNumber(hydroAssumptions.fullLoadHours)} Volllaststunden herauskommen. Quelle:{' '}
+            {hydroAssumptions.source}.
           </li>
-          {meta.data.assumptions.hydro.gauges.map((gauge) => (
+          {hydroAssumptions.gauges.map((gauge) => (
             <li key={gauge.key}>
               {gauge.name} ({gauge.river}):{' '}
               {gauge.designFlowM3s === null ? 'noch nicht kalibriert' : `Ausbauabfluss ${formatNumber(gauge.designFlowM3s, 1)} m³/s`}
             </li>
           ))}
           <li>
-            Pegelwerte, die älter als {formatNumber(meta.data.assumptions.hydro.maxAgeMinutes)} Minuten sind, gelten nicht mehr als
+            Pegelwerte, die älter als {formatNumber(hydroAssumptions.maxAgeMinutes)} Minuten sind, gelten nicht mehr als
             „jetzt“. Fehlt ein Pegel, zeigen wir keine Zahl statt einer zu kleinen Summe.
           </li>
         </ul>

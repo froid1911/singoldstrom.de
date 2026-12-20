@@ -17,4 +17,5 @@ final class ImportType
     public const string WEATHER = 'weather';
     public const string REFERENCE_YEAR = 'reference-year';
     public const string HYDRO = 'hydro';
+    public const string WIND = 'wind';
 }

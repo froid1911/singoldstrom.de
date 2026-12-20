@@ -36,6 +36,24 @@ describe('HomePage', () => {
     expect(screen.queryByRole('region', { name: 'Jetzt grün laden' })).not.toBeInTheDocument();
   });
 
+  it('shows the wind card when the place has wind units', async () => {
+    const { wind } = await import('../test/fixtures');
+    mockApi({
+      '/api/wind': {
+        ...wind,
+        capacityKw: 12000,
+        units: 3,
+        nowKw: 3100,
+        shareOfCapacity: 0.258,
+        asOf: '2026-12-17T11:00:00+01:00',
+      },
+    });
+    render(<HomePage />);
+
+    expect(await screen.findByRole('heading', { name: 'Windkraft jetzt' })).toBeInTheDocument();
+    expect(screen.getByText('3.100 kW')).toBeInTheDocument();
+  });
+
   it('leaves out the hydropower card without a successful answer or calibration', async () => {
     const { hydro } = await import('../test/fixtures');
     mockApi({ '/api/hydro': { ...hydro, calibrated: false, nowKw: null } });

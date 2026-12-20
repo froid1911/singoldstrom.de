@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react';
-import type { Balcony, HeatPump, Hydro, BestTimes, Buildout, Generation, Market, Meta, Municipal, Records, Segments, Summary } from '../api/types';
+import type { Balcony, HeatPump, Hydro, Wind, BestTimes, Buildout, Generation, Market, Meta, Municipal, Records, Segments, Summary } from '../api/types';
 import { CityMixCard } from '../components/dashboard/CityMixCard';
 import { BestTimesCard } from '../components/dashboard/BestTimesCard';
 import { GreenHint } from '../components/dashboard/GreenHint';
 import { HeatPumpCard } from '../components/dashboard/HeatPumpCard';
 import { HydroCard } from '../components/dashboard/HydroCard';
+import { WindCard } from '../components/dashboard/WindCard';
 import { KpiRow, summaryKpis } from '../components/dashboard/KpiRow';
 import { LiveTile } from '../components/dashboard/LiveTile';
 import { RecordHint } from '../components/dashboard/RecordHint';
@@ -41,6 +42,7 @@ export function HomePage() {
   const balcony = useApi<Balcony>('/api/balcony');
   const heatPump = useApi<HeatPump>('/api/heat-pump', POLL_MS);
   const hydro = useApi<Hydro>('/api/hydro', POLL_MS);
+  const wind = useApi<Wind>('/api/wind', POLL_MS);
 
   return (
     <>
@@ -81,6 +83,11 @@ export function HomePage() {
       {hydro.status === 'ok' && hydro.data.calibrated && hydro.data.units > 0 ? (
         <div className="container-page mt-8">
           <HydroCard data={hydro.data} />
+        </div>
+      ) : null}
+      {wind.status === 'ok' && wind.data.units > 0 ? (
+        <div className="container-page mt-8">
+          <WindCard data={wind.data} />
         </div>
       ) : null}
 

@@ -263,7 +263,7 @@ final class DashboardApiTest extends ApiTestCase
         static::assertSame('success', $data['imports']['mastr']['lastStatus']);
         static::assertSame('success', $data['imports']['irradiance']['lastStatus']);
         static::assertNull($data['imports']['charging']['lastRunAt']);
-        static::assertCount(12, $data['sources']);
+        static::assertCount(15, $data['sources']);
         static::assertContains('hnd', array_column($data['sources'], 'key'));
         static::assertContains('kba', array_column($data['sources'], 'key'));
         static::assertContains('geonames', array_column($data['sources'], 'key'));
@@ -271,6 +271,9 @@ final class DashboardApiTest extends ApiTestCase
         static::assertNull($data['imports']['evShare']['lastRunAt']);
         static::assertContains('energy-charts', array_column($data['sources'], 'key'));
         static::assertContains('energy-charts-grid', array_column($data['sources'], 'key'));
+        static::assertContains('wind', array_column($data['sources'], 'key'));
+        static::assertContains('pegelonline', array_column($data['sources'], 'key'));
+        static::assertContains('glofas', array_column($data['sources'], 'key'));
         static::assertContains('Netzfrequenz und Strommix Deutschland', array_column($data['sources'], 'name'));
         static::assertSame(
             ['weightRenewable' => 0.5, 'weightPrice' => 0.3, 'weightPv' => 0.2, 'windowHours' => 3],

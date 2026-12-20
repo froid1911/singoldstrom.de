@@ -48,6 +48,20 @@ describe('HydroCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('marks modelled GloFAS discharge and names the fallback', () => {
+    render(
+      <HydroCard
+        data={{
+          ...hydro,
+          gauges: [{ key: 'glofas:10317', name: 'GloFAS-Modell bei Berlin', river: 'Gewässer bei Berlin', source: 'glofas', flowM3s: 0.65, asOf: '2026-12-17T11:45:00+01:00' }],
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/Gewässer bei Berlin 0,65 m³\/s \(GloFAS-Modell\)/)).toBeInTheDocument();
+    expect(screen.getByText(/GloFAS-Modell \(Tageswert\)/)).toBeInTheDocument();
+  });
+
   it('leaves out the consumption sentence when the share is unknown', () => {
     render(<HydroCard data={{ ...hydro, consumptionShare: null }} />);
     expect(screen.getByText('1.840 kW')).toBeInTheDocument();

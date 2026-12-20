@@ -71,6 +71,9 @@ export type {
   Summary,
   TrafficLightQuarter,
   TrafficLightValue,
+  Wind,
+  WindAssumptions,
+  WindPoint,
 } from './generated';
 
 // Handgepflegte Typen der JSON-API (siehe src/Api/*Provider.php)
@@ -324,7 +327,7 @@ export interface Hydro {
   asOf: string | null;
   capacityKw: number;
   units: number;
-  gauges: { key: string; name: string; river: string; flowM3s: number | null; asOf: string | null }[];
+  gauges: { key: string; name: string; river: string; source: 'hnd' | 'pegelonline' | 'glofas'; flowM3s: number | null; asOf: string | null }[];
   day: { date: string; points: { time: string; kw: number }[]; kwhSoFar: number };
   assumptions: HydroAssumptions;
 }

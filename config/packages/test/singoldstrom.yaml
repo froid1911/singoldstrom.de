@@ -25,3 +25,6 @@ parameters:
         langerringen: { name: 'Langerringen', river: 'Singold', url: 'https://hnd.test/langerringen', design_flow: 1.0 }
     app.hydro.units:
         SEE900000000201: tuerkheim
+    app.hydro.pegelonline_endpoint: 'http://127.0.0.1:9/pegelonline'
+    app.hydro.flood_endpoint: 'http://127.0.0.1:9/flood'
+    app.wind.endpoint: 'http://127.0.0.1:9/wind'

@@ -32,6 +32,8 @@ final readonly class HydroConfig
         public int $maxAgeMinutes,
         #[Autowire('%app.hydro.license%')]
         public string $license,
+        #[Autowire('%app.hydro.modelled_max_age_minutes%')]
+        public int $modelledMaxAgeMinutes = 1560,
     ) {}
 
     /**
@@ -62,6 +64,22 @@ final readonly class HydroConfig
         $gauge = $this->units[$mastrNumber] ?? null;
 
         return null !== $gauge && array_key_exists($gauge, $this->gauges) ? $gauge : null;
+    }
+
+    /**
+     * @return array{name: string, river: string, designFlowM3s: ?float}|null
+     */
+    public function gaugeMeta(string $gauge): ?array
+    {
+        if (!array_key_exists($gauge, $this->gauges)) {
+            return null;
+        }
+
+        return [
+            'name' => $this->gauges[$gauge]['name'],
+            'river' => $this->gauges[$gauge]['river'],
+            'designFlowM3s' => $this->designFlow($gauge),
+        ];
     }
 
     /**

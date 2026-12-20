@@ -12,6 +12,7 @@ final class HydroGaugeDto extends AbstractDto
     public string $key;
     public string $name;
     public string $river;
+    public string $source;
     public ?float $flowM3s;
     public ?string $asOf;
 

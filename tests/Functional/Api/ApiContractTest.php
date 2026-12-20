@@ -32,6 +32,7 @@ final class ApiContractTest extends ApiTestCase
             '/api/grid/prices' => 'GridPrices',
             '/api/grid/mix' => 'GridMix',
             '/api/hydro' => 'Hydro',
+            '/api/wind' => 'Wind',
             '/api/now' => 'Now',
             '/api/heat-pump' => 'HeatPump',
             '/api/records' => 'Records',

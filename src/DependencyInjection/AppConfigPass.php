@@ -42,6 +42,7 @@ final class AppConfigPass implements CompilerPassInterface
         'monitoring',
         'status',
         'weather',
+        'wind',
         'heat_pump',
         'consumption',
     ];
