@@ -104,6 +104,41 @@ final class DailyGenerationTest extends EstimationTestCase
         static::assertCount(1, self::repository()->findAll());
     }
 
+    public function testNonDefaultPlaceUsesItsOwnConsumptionForGreenMinutes(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        $places = static::getContainer()->get(PlaceResolver::class);
+        static::assertInstanceOf(PlaceResolver::class, $places);
+        $berlin = $places->findOrCreate('10317');
+        static::assertInstanceOf(Place::class, $berlin);
+        $consumptionResolver = static::getContainer()->get(ConsumptionResolver::class);
+        static::assertInstanceOf(ConsumptionResolver::class, $consumptionResolver);
+        $consumption = $consumptionResolver->resolve($berlin);
+        static::assertNotNull($consumption);
+        $estimator = static::getContainer()->get(ConsumptionEstimator::class);
+        static::assertInstanceOf(ConsumptionEstimator::class, $estimator);
+
+        $firstQuarter = new DateTimeImmutable('2026-12-16 03:15 UTC');
+        $defaultKw = $estimator->kw($firstQuarter);
+        $berlinKw = $estimator->kwFor($consumption, $firstQuarter);
+        static::assertGreaterThan($berlinKw, $defaultKw);
+        $kw = ($defaultKw + $berlinKw) / 2;
+        $base = new DateTimeImmutable('2026-12-16 03:00 UTC');
+        for ($i = 0; $i < 4; ++$i) {
+            $timestamp = $base->modify(sprintf('+%d minutes', 15 + ($i * 15)));
+            self::em()->persist(
+                new GenerationEstimate($berlin, $timestamp, $kw, 100.0, 'open-meteo', new DateTimeImmutable(self::NOW)),
+            );
+        }
+        self::em()->flush();
+
+        $figures = self::builder()->rebuild($berlin, self::local('2026-12-16'));
+
+        static::assertInstanceOf(DailyFigures::class, $figures);
+        static::assertSame(60, $figures->greenMinutes);
+    }
+
     public function testDayWithoutEstimatesHasNoRow(): void
     {
         static::mockTime(self::NOW);

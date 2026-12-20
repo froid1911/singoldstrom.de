@@ -92,4 +92,19 @@ final readonly class ConsumptionMeta
             'cacheStale' => $this->cacheStale($data),
         ];
     }
+
+    private function cacheStale(ConsumptionData $data): ?bool
+    {
+        $configured = $this->cacheTtlDays[$data->sourceKey] ?? null;
+        if (!is_int($configured) && !is_string($configured) || null === $data->fetchedAt) {
+            return null;
+        }
+        $maxAgeDays = (int) $configured;
+        $timestamp = strtotime($data->fetchedAt);
+        if (false === $timestamp) {
+            return true;
+        }
+
+        return $timestamp < ($this->clock->now()->getTimestamp() - ($maxAgeDays * 86400));
+    }
 }

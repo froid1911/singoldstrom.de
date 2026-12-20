@@ -63,8 +63,12 @@ final readonly class PlaceReferenceYear
                 return null;
             }
             $cached = is_file($path) ? $this->read($path, $year) : null;
-            if (null !== $cached) {
-                return $cached;
+            if (
+                null !== $cached
+                && null !== $cached['fingerprint']
+                && hash_equals($fingerprint, $cached['fingerprint'])
+            ) {
+                return self::result($cached['year'], $cached['pvPerKwp'], $cached['consumptionKw']);
             }
             $data = $this->builder->build($year, $place, self::BASELINE_MWH, $consumption);
             $data['fingerprint'] = $fingerprint;
@@ -106,5 +110,57 @@ final readonly class PlaceReferenceYear
         $fingerprint = is_array($raw) && is_string($raw['fingerprint'] ?? null) ? $raw['fingerprint'] : null;
 
         return [...$data, 'fingerprint' => $fingerprint];
+    }
+
+    /**
+     * @param list<float> $pvPerKwp
+     * @param list<float> $consumptionKw
+     *
+     * @return array{year: int, pvPerKwp: list<float>, consumptionKw: list<float>}
+     */
+    private static function result(int $year, array $pvPerKwp, array $consumptionKw): array
+    {
+        return [
+            'year' => $year,
+            'pvPerKwp' => $pvPerKwp,
+            'consumptionKw' => $consumptionKw,
+        ];
+    }
+
+    /**
+     * @param list<OrientationBucket> $buckets
+     */
+    private static function fingerprint(Place $place, array $buckets, ?ConsumptionData $consumption): string
+    {
+        $bucketData = array_map(static fn(OrientationBucket $bucket): array => [
+            'azimuth' => $bucket->azimuthDeg,
+            'tilt' => $bucket->tiltDeg,
+            'factor' => $bucket->factor,
+            'kwp' => $bucket->totalKwp,
+            'units' => $bucket->unitCount,
+        ], $buckets);
+        usort(
+            $bucketData,
+            static fn(array $a, array $b): int => (
+                [$a['azimuth'], $a['tilt'], $a['factor']] <=> [$b['azimuth'], $b['tilt'], $b['factor']]
+            ),
+        );
+        $consumptionData = null === $consumption
+            ? null
+            : [
+                'source' => $consumption->sourceKey,
+                'households' => $consumption->householdsMwh,
+                'commercial' => $consumption->commercialMwh,
+                'municipal' => $consumption->municipalMwh,
+                'state' => $consumption->state,
+                'assumptionDay' => $consumption->assumptionDay,
+            ];
+
+        return hash('sha256', serialize([
+            'lat' => $place->latitude,
+            'lon' => $place->longitude,
+            'buckets' => $bucketData,
+            'consumption' => $consumptionData,
+        ]));
     }
 }
