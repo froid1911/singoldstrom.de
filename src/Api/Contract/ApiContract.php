@@ -202,6 +202,36 @@ final class ApiContract
                     errors: [404],
                 ),
             ],
+            '/api/places/{plz}/refresh' => [
+                'post' => self::operation(
+                    'refreshPlace',
+                    'PlaceRefreshResponse',
+                    pathParameters: [
+                        'plz' => [
+                            'name' => 'plz',
+                            'in' => 'path',
+                            'required' => true,
+                            'schema' => Schema::string(null, '^\\d{5}$'),
+                        ],
+                    ],
+                    errors: [400, 404, 503],
+                ),
+            ],
+            '/api/areas/{key}/refresh' => [
+                'post' => self::operation(
+                    'refreshArea',
+                    'PlaceRefreshResponse',
+                    pathParameters: [
+                        'key' => [
+                            'name' => 'key',
+                            'in' => 'path',
+                            'required' => true,
+                            'schema' => Schema::string(null, '^[a-z0-9-]{2,64}$'),
+                        ],
+                    ],
+                    errors: [400, 404, 503],
+                ),
+            ],
             '/api/areas/{key}' => [
                 'get' => self::operation('getArea', 'AreaDetails', pathParameters: [
                     'key' => [

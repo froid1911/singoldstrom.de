@@ -6,6 +6,7 @@ namespace App\Source\Definition;
 
 use App\Source\DataSource;
 use App\Source\SourceCadence;
+use App\Source\SourceCapabilities;
 use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
 use App\Source\SourceScope;

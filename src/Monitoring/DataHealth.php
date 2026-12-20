@@ -45,6 +45,34 @@ final readonly class DataHealth
     {
         $problems = [];
         $now = $this->clock->now()->getTimestamp();
+        foreach ($this->sources->healthSources() as $source) {
+            $policy = $source->healthPolicy;
+            if (null === $policy) {
+                continue;
+            }
+            $problems = [
+                ...$problems,
+                ...match ($policy->kind) {
+                    SourceHealthKind::Irradiance => $this->irradianceProblems($source, $place, $now),
+                    SourceHealthKind::Prices => $this->priceProblems($place),
+                    SourceHealthKind::Import => $this->importProblems(
+                        $source->importType ?? throw new \LogicException('Health source without import type: '
+                        . $source->key),
+                        $policy->label,
+                        $now,
+                        $policy->maxAgeDays ?? self::MAX_IMPORT_AGE_DAYS,
+                        $policy->placeScoped ? $place : null,
+                    ),
+                    SourceHealthKind::EvShare => $this->importProblems(
+                        $source->importType ?? throw new \LogicException('Health source without import type: '
+                        . $source->key),
+                        $policy->label,
+                        $now,
+                        $policy->maxAgeDays ?? $this->evShareMaxAgeDays,
+                    ),
+                },
+            ];
+        }
 
         return $problems;
     }
@@ -58,12 +86,26 @@ final readonly class DataHealth
         $irradiance = $this->importRuns->findLatestSuccessful($type, $place);
         $irradianceAt = $irradiance?->finishedAt ?? $irradiance?->startedAt;
         if (
-            ($place->isDefault || null !== $irradiance)
-            && (null === $irradianceAt || ($now - $irradianceAt->getTimestamp()) > ($this->maxCronAgeMinutes * 60))
+            !($place->isDefault || null !== $irradiance)
+            || null !== $irradianceAt && ($now - $irradianceAt->getTimestamp()) <= ($this->maxCronAgeMinutes * 60)
         ) {
             return [];
         }
 
+        return [
+            'Die '
+                . ($source->healthPolicy?->label ?? $source->name)
+                . ' wurde seit über '
+                . $this->maxCronAgeMinutes
+                . ' Minuten nicht aktualisiert.',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function priceProblems(Place $place): array
+    {
         [$tomorrowFrom, $tomorrowTo] = $this->time->dayRange($this->time->today()->modify('+1 day'));
         $hasSignals = null !== $this->gridSignals->findLatestFetchedAt($place);
         if (
@@ -80,13 +122,8 @@ final readonly class DataHealth
     /**
      * @return list<string>
      */
-    private function importProblems(
-        ImportType $type,
-        string $label,
-        int $now,
-        int $maxAgeDays = self::MAX_IMPORT_AGE_DAYS,
-        ?Place $place = null,
-    ): array {
+    private function importProblems(string $type, string $label, int $now, int $maxAgeDays, ?Place $place = null): array
+    {
         $latest = null === $place
             ? $this->importRuns->findLatest($type)
             : $this->importRuns->findLatestForPlace($type, $place);

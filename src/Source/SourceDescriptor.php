@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Source;
 
-
 /**
  * Single source of truth for one data source: public attribution, catalog visibility, import wiring and status
  * presentation. Consumers use the resolved helpers so a source can keep a stable key and expose aliases where needed.

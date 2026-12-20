@@ -36,6 +36,10 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface PlaceRefreshResponse {
+  status: "ok";
+}
+
 export type ConsumptionQuality = "local" | "configured" | "official" | "reported" | "modelled" | "estimated";
 
 export interface LiveData {

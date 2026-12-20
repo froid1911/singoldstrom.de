@@ -7,6 +7,7 @@ namespace App\Source\Definition;
 use App\Enum\ImportType;
 use App\Source\DataSource;
 use App\Source\SourceCadence;
+use App\Source\SourceCapabilities;
 use App\Source\SourceDelivery;
 use App\Source\SourceDescriptor;
 use App\Source\SourceFreshness;
@@ -41,6 +42,16 @@ final readonly class ChargingSource implements DataSource
             metaImport: true,
             metaImportPlace: true,
             metaImportPlaceFallback: true,
+            capabilities: new SourceCapabilities(
+                delivery: SourceDelivery::ExternalAction,
+                cadence: SourceCadence::Weekly,
+            ),
+            healthPolicy: new SourceHealthPolicy(
+                'Ladesäulendaten',
+                SourceHealthKind::Import,
+                placeScoped: true,
+                priority: 70,
+            ),
         );
     }
 }
