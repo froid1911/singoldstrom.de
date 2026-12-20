@@ -64,8 +64,9 @@ describe('Ortseinstieg und Ortskontext', () => {
     });
     render(<App path="/" />);
 
-    expect(await screen.findByText('Für deinen Ort')).toBeInTheDocument();
+    expect(screen.queryByText('Für deinen Ort')).not.toBeInTheDocument();
     expect(screen.queryByText(/Du siehst Daten für/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ort ändern: Schwabmünchen' }));
     const input = screen.getByRole('combobox', { name: 'Ort, Bezirk oder PLZ' });
     await user.type(input, '10317');
     await user.click(await screen.findByRole('option', { name: /10317/ }));
@@ -73,13 +74,12 @@ describe('Ortseinstieg und Ortskontext', () => {
     expect(await screen.findByText(/Du siehst Daten für/)).toHaveTextContent('Du siehst Daten für Berlin (PLZ 10317).');
     expect(screen.getByRole('button', { name: 'Zurück zu Schwabmünchen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ort ändern: Berlin' })).toBeInTheDocument();
-    expect(screen.queryByText('Für deinen Ort')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Berlin erzeugt gerade' })).toBeInTheDocument();
     expect(window.location.search).toBe('?plz=10317');
 
     await user.click(screen.getByRole('button', { name: 'Zurück zu Schwabmünchen' }));
     expect(screen.queryByText(/Du siehst Daten für/)).not.toBeInTheDocument();
-    expect(screen.getByText('Für deinen Ort')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ort ändern: Schwabmünchen' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Schwabmünchen erzeugt gerade' })).toBeInTheDocument();
     expect(window.location.search).toBe('');
   });
@@ -90,7 +90,7 @@ describe('Ortseinstieg und Ortskontext', () => {
     render(<App path="/" />);
 
     expect(await screen.findByText(/Du siehst Daten für/)).toHaveTextContent('Du siehst Daten für Berlin (PLZ 10317).');
-    expect(screen.queryByText('Für deinen Ort')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ort ändern: Berlin' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Berlin erzeugt gerade' })).toBeInTheDocument();
   });
 
@@ -102,13 +102,12 @@ describe('Ortseinstieg und Ortskontext', () => {
     });
     render(<App path="/" />);
 
-    expect(await screen.findByText('Für deinen Ort')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ort ändern: Schwabmünchen' }));
     const input = screen.getByRole('combobox', { name: 'Ort, Bezirk oder PLZ' });
     await user.type(input, 'berlin');
     await user.click(await screen.findByRole('option', { name: /Stadt Berlin/ }));
 
     expect(await screen.findByText(/Du siehst Daten für/)).toHaveTextContent('Du siehst Daten für Berlin (ganze Stadt).');
-    expect(screen.queryByText('Für deinen Ort')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ort ändern: Berlin' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Berlin erzeugt gerade' })).toBeInTheDocument();
     expect(window.location.search).toBe('?area=stadt-berlin');
@@ -118,7 +117,7 @@ describe('Ortseinstieg und Ortskontext', () => {
 
     await user.click(screen.getByRole('button', { name: 'Zurück zu Schwabmünchen' }));
     expect(screen.queryByText(/Du siehst Daten für/)).not.toBeInTheDocument();
-    expect(screen.getByText('Für deinen Ort')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ort ändern: Schwabmünchen' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Schwabmünchen erzeugt gerade' })).toBeInTheDocument();
     expect(window.location.search).toBe('');
   });
@@ -129,7 +128,6 @@ describe('Ortseinstieg und Ortskontext', () => {
     render(<App path="/" />);
 
     expect(await screen.findByText(/Du siehst Daten für/)).toHaveTextContent('Du siehst Daten für Deutschland.');
-    expect(screen.queryByText('Für deinen Ort')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ort ändern: Deutschland' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Deutschland erzeugt gerade' })).toBeInTheDocument();
   });

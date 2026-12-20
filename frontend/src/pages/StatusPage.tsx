@@ -41,8 +41,8 @@ export function StatusPage() {
         <p>Wird geladen …</p>
       )}
       <p>
-        Gelb heißt: später als üblich aktualisiert. Rot heißt: so alt, dass die Startseite „Daten veraltet“ anzeigt, oder der
-        letzte Import ist fehlgeschlagen.
+        Gelb heißt: später als üblich aktualisiert. Rot heißt: so alt, dass die Daten als veraltet gelten, oder der letzte
+        Import ist fehlgeschlagen.
       </p>
       {meta.status === 'ok' && meta.data.assumptions.consumption ? (
         <p data-testid="consumption-status">
