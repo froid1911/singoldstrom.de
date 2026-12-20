@@ -53,7 +53,7 @@ final readonly class IrradianceUpdater
         private int $retrySeconds,
     ) {}
 
-    public function update(Place $place): ImportRun
+    public function update(Place $place, bool $withAuxiliary = true): ImportRun
     {
         $run = new ImportRun(ImportType::Irradiance, $this->clock->now(), $place);
         $this->importRuns->save($run);
@@ -69,19 +69,24 @@ final readonly class IrradianceUpdater
                 '%d estimates%s%s',
                 $count,
                 null === $retried ? '' : ', retried after HTTP ' . $retried,
-                $this->correct($place, $buckets),
+                $withAuxiliary ? $this->correct($place, $buckets) : '',
             );
         } catch (HttpClientException|RuntimeException $exception) {
             $error = $exception->getMessage();
         }
 
-        // Grid signals do not depend on the irradiance: fetched even if Open-Meteo failed, and never fail the run
-        $grid = $this->grid->updateIfDue($place);
-        $suffix = '' === $grid ? '' : ', ' . $grid;
-        // Market value after the grid signals, so new prices count at once; it never fails the run either
-        $suffix .= ', ' . $this->market->update($place);
-        // Daily figures last: they read the estimates just stored; never fail the run either
-        $suffix .= ', ' . $this->daily->updateRecent($place);
+        $suffix = '';
+        if ($withAuxiliary) {
+            // Grid signals do not depend on the irradiance: fetched even if Open-Meteo failed, and never fail the run
+            $grid = $this->grid->updateIfDue($place);
+            $suffix = '' === $grid ? '' : ', ' . $grid;
+            // Market value after the grid signals, so new prices count at once; it never fails the run either
+            $suffix .= ', ' . $this->market->update($place);
+            // Daily figures last: they read the estimates just stored; never fail the run either
+            $suffix .= ', ' . $this->daily->updateRecent($place);
+        } else {
+            $suffix = ', auxiliary updates deferred';
+        }
         if (null === $error) {
             $run->succeed($count, $this->clock->now(), $message . $suffix);
         } else {

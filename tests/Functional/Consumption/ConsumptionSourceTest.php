@@ -175,6 +175,8 @@ final class ConsumptionSourceTest extends KernelTestCase
         static::assertEqualsWithDelta(3_266_600.0, $data->annualMwh(), 0.1);
         static::assertEqualsWithDelta(979_980.0, $data->householdsMwh, 0.1);
         static::assertStringContainsString('Sektoraufteilung', $data->method ?? '');
+        static::assertSame('Baden-Württemberg', $data->state);
+        static::assertSame(['households', 'commercial', 'municipal'], $data->estimatedSectors);
     }
 
     public function testHamburgEnergyBalanceProvidesCityStateConsumption(): void
@@ -191,6 +193,8 @@ final class ConsumptionSourceTest extends KernelTestCase
         static::assertEqualsWithDelta(3_032_091.2, $data->householdsMwh, 0.1);
         static::assertEqualsWithDelta(7_075_366.0, $data->commercialMwh, 0.1);
         static::assertStringContainsString('Energiebilanz Hamburg', $data->method ?? '');
+        static::assertSame('Hamburg', $data->state);
+        static::assertSame(['municipal'], $data->unreportedSectors);
     }
 
     public function testKomETProvidesReportedMunicipalConsumption(): void
@@ -237,6 +241,7 @@ final class ConsumptionSourceTest extends KernelTestCase
         static::assertNotNull($country);
         static::assertSame(ConsumptionData::QUALITY_ESTIMATED, $country->quality);
         static::assertGreaterThan(400_000_000.0, $country->annualMwh());
+        static::assertNull($country->state);
     }
 
     public function testUnknownDistrictWithoutPopulationYieldsNoConsumption(): void

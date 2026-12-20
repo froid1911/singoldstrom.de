@@ -185,10 +185,12 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
    Gebietsmittelpunkt (für Deutschland eine Näherung; Kennzahlen sind exakt aus den PLZ-Aggregaten).
    Die Berliner Bezirksdaten stehen mit CC BY 3.0 DE in `/api/meta`, Footer und Datenschutzerklärung.
 - **Lazy Refresh pro Ort:** Beim ersten Besuch eines Aggregat-Orts materialisiert `PlaceRefresher` die
-  Ausrichtungs-Buckets aus dem Aggregat und holt Einstrahlung, Schätzung, Wetter, Strompreise/Ampel,
-  Marktwert und Tageswerte von Open-Meteo/Energy-Charts (maximal alle 10 Minuten je Ort, Fehler-Karenz
-  2 Minuten, Lock-Datei gegen parallele Requests). Der 15-Minuten-Cron aktualisiert weiterhin nur den
-  Standardort und Orte mit eigenen Einheiten, damit die Cron-Laufzeit auf Shared Hosting begrenzt bleibt.
+  Ausrichtungs-Buckets aus dem Aggregat und holt zunächst nur Einstrahlungsprognose und Wetterprognose,
+  damit der erste Seitenaufruf nicht an Satellitenkorrektur, Strompreisen/Ampel, Marktwert, Tageswerten
+  und Wetterarchiv blockiert. Nach Ablauf der 10-Minuten-Frische holt der nächste Besuch die vollständigen
+  Zusatzdaten nach (Fehler-Karenz 2 Minuten, Lock-Datei gegen parallele Requests). Der 15-Minuten-Cron
+  aktualisiert weiterhin nur den Standardort und Orte mit eigenen Einheiten, damit die Cron-Laufzeit auf
+  Shared Hosting begrenzt bleibt.
 - **Daten ohne Ortsbezug:** Der Jahresrückblick bleibt Schwabmünchen-spezifisch. Der E-Auto-Anteil wird
   für PLZ, Städte und Berliner Bezirke dynamisch gelöst: `KbaEvShareClient::resolve()` fragt die
   KBA-Gemeindepolygone mit dem Ortsmittelpunkt ab, speichert die AGS am Ort und lädt die KBA-Reihen lazy
@@ -215,6 +217,14 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   ergänzt werden.
   Berlin WFS, Frankfurt, Stuttgart, Hamburg, Würzburg, RLP und KomET werden lazy in `var/consumption/*.json`
   gecacht; `app:consumption:warm` bzw. `GET /api/internal/cron/consumption` wärmt Berlin WFS und KomET vor.
+  Nicht separat ausgewiesene Verbrauchssektoren (z. B. Kommune in Hamburg, Frankfurt und Berlin) stehen als
+  `unreportedSectors` in `/api/meta` und werden unter `/ueber` als „nicht ausgewiesen“ statt als `0 MWh`
+  angezeigt; geschätzte Sektoraufteilungen (Stuttgart, Standardort, Einwohner-Schätzung) stehen als
+  `estimatedSectors` mit Hinweis auf die Schätzung. Die Lastprofile verwenden den Feiertagskalender des
+  jeweiligen Bundeslands (`HolidayCalendar`); für Orte ohne Bundesland gelten nur bundesweite Feiertage.
+  Der Jahresrückblick bleibt ausschließlich für den Standardort verfügbar und erklärt das auf anderen
+  Orten. Die Statusseite zeigt zusätzlich die aktuell aufgelöste Verbrauchsquelle; unbekannte Pfade liefern
+  die React-404-Seite mit HTTP 404 statt einer Symfony-Fehlerseite.
   Das Gedankenspiel ist ortsbezogen verfügbar: Für weitere Orte baut `PlaceReferenceYear` das
   Referenzjahr (PV-Profil aus den Ausrichtungs-Buckets und Open-Meteo-Archiv, Verbrauchsform auf
   1.000 MWh normiert, mit dem ortsbezogenen Verbrauchsprofil) beim ersten Aufruf und cached es in

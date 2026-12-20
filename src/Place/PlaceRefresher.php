@@ -50,6 +50,7 @@ final readonly class PlaceRefresher
         if ($hasBuckets && ($this->lock->isFresh($place) || $this->lock->recentlyFailed($place))) {
             return;
         }
+        $fullRefresh = $hasBuckets;
         $handle = $this->lock->acquire($place);
         if (null === $handle) {
             $this->lock->waitForResult($place);
@@ -62,7 +63,7 @@ final readonly class PlaceRefresher
                 return; // no PV capacity in this postal code: nothing to estimate
             }
             if (!$this->lock->isFresh($place) && !$this->lock->recentlyFailed($place)) {
-                $this->refresh($place);
+                $this->refresh($place, $fullRefresh);
             }
         } finally {
             $this->lock->release($handle);
@@ -112,10 +113,10 @@ final readonly class PlaceRefresher
         return count($list);
     }
 
-    private function refresh(Place $place): void
+    private function refresh(Place $place, bool $full = true): void
     {
         try {
-            $this->irradiance->update($place);
+            $this->irradiance->update($place, $full);
         } catch (Throwable $exception) {
             $this->logger->warning('Refresh of place {plz} failed: {message}', [
                 'plz' => $place->plz,
@@ -123,7 +124,7 @@ final readonly class PlaceRefresher
             ]);
         }
         try {
-            $this->weather->updateIfDue($place);
+            $this->weather->updateIfDue($place, $full);
         } catch (Throwable $exception) {
             $this->logger->warning('Weather refresh of place {plz} failed: {message}', [
                 'plz' => $place->plz,

@@ -32,6 +32,11 @@ final readonly class ConsumptionData
         public ?float $commercialBandShare = null,
         public ?int $population = null,
         public ?string $method = null,
+        public ?string $state = null,
+        /** @var list<string> */
+        public array $unreportedSectors = [],
+        /** @var list<string> */
+        public array $estimatedSectors = [],
     ) {}
 
     public function annualMwh(): float

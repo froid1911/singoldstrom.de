@@ -51,4 +51,25 @@ final class DayTypeResolverTest extends TestCase
     {
         static::assertSame($expected, new DayTypeResolver()->resolve(new DateTimeImmutable($date . ' 13:00')));
     }
+
+    public function testStateSpecificHolidays(): void
+    {
+        $resolver = new DayTypeResolver();
+        $date = static fn(string $value): DateTimeImmutable => new DateTimeImmutable($value . ' 13:00');
+
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2026-01-06'), 'Hamburg'));
+        static::assertSame(DayType::Holiday, $resolver->resolve($date('2026-01-06'), 'Bayern'));
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2026-06-04'), 'Hamburg'));
+        static::assertSame(DayType::Holiday, $resolver->resolve($date('2026-06-04'), 'Bayern'));
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2024-11-01'), 'Hamburg'));
+        static::assertSame(DayType::Holiday, $resolver->resolve($date('2024-11-01'), 'Bayern'));
+        static::assertSame(DayType::Holiday, $resolver->resolve($date('2025-10-31'), 'Hamburg'));
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2025-10-31'), 'Bayern'));
+        static::assertSame(DayType::Holiday, $resolver->resolve($date('2024-03-08'), 'Berlin'));
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2024-03-08'), 'Bayern'));
+        static::assertSame(DayType::Holiday, $resolver->resolve($date('2026-11-18'), 'Sachsen'));
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2026-11-18'), 'Bayern'));
+        // Explicit null uses nationwide holidays only.
+        static::assertSame(DayType::Workday, $resolver->resolve($date('2026-01-06'), null));
+    }
 }

@@ -56,6 +56,7 @@ final readonly class HamburgConsumptionProvider implements ConsumptionSource
             quality: ConsumptionData::QUALITY_OFFICIAL,
             method: 'Energiebilanz Hamburg, Endenergieverbrauch Strom in Mio. kWh → MWh; Haushalte separat, '
             . 'Gewerbe/Industrie/Verkehr als Rest; kommunale Verbräuche nicht separat ausgewiesen.',
+            unreportedSectors: ['municipal'],
         );
     }
 }

@@ -54,6 +54,8 @@ final class ConsumptionResolver
         #[Autowire('%app.consumption.estimate.municipal_share%')]
         private readonly float $estimateMunicipalShare,
         private readonly LoggerInterface $logger,
+        #[Autowire('%app.city.state%')]
+        private readonly string $defaultState = 'Bayern',
     ) {}
 
     public function resolve(Place $place): ?ConsumptionData
@@ -66,6 +68,9 @@ final class ConsumptionResolver
         $data = $place->isDefault ? $this->defaultData() : $this->configuredData($place);
         if (null === $data) {
             $data = $this->fromSources($place);
+        }
+        if (null !== $data) {
+            $data = self::withState($data, $place->isDefault ? $this->defaultState : $place->state);
         }
 
         return $this->cache[$key] = $data;
@@ -109,6 +114,7 @@ final class ConsumptionResolver
             license: 'Eigene Festlegung',
             quality: ConsumptionData::QUALITY_CONFIGURED,
             commercialBandShare: $this->commercialBandShare,
+            estimatedSectors: ['households', 'commercial', 'municipal'],
             method: sprintf(
                 'Jahresverbrauch für %s in der Projektkonfiguration hinterlegt; Aufteilung Haushalte/Gewerbe/Kommune %d/%d/%d %%.',
                 $place->displayName(),
@@ -139,5 +145,28 @@ final class ConsumptionResolver
         }
 
         return null;
+    }
+
+    private static function withState(ConsumptionData $data, ?string $state): ConsumptionData
+    {
+        return new ConsumptionData(
+            householdsMwh: $data->householdsMwh,
+            commercialMwh: $data->commercialMwh,
+            municipalMwh: $data->municipalMwh,
+            dataYear: $data->dataYear,
+            sourceKey: $data->sourceKey,
+            sourceName: $data->sourceName,
+            publisher: $data->publisher,
+            sourceUrl: $data->sourceUrl,
+            license: $data->license,
+            quality: $data->quality,
+            reportRenewableShare: $data->reportRenewableShare,
+            commercialBandShare: $data->commercialBandShare,
+            population: $data->population,
+            method: $data->method,
+            state: $state,
+            unreportedSectors: $data->unreportedSectors,
+            estimatedSectors: $data->estimatedSectors,
+        );
     }
 }

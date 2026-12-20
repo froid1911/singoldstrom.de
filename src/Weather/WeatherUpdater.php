@@ -40,7 +40,7 @@ final readonly class WeatherUpdater
     /**
      * @return ImportRun|null null if the last successful run is more recent than the interval
      */
-    public function updateIfDue(Place $place): ?ImportRun
+    public function updateIfDue(Place $place, bool $withArchive = true): ?ImportRun
     {
         $now = $this->clock->now();
         $lastAt = $this->importRuns->findLatestSuccessful(ImportType::Weather, $place)?->finishedAt;
@@ -57,11 +57,12 @@ final readonly class WeatherUpdater
                 WeatherHourRepository::FORECAST,
                 $now,
             );
-            $archive = $this->backfill($place, $now);
+            $archive = $withArchive ? $this->backfill($place, $now) : 0;
             $run->succeed(
                 $forecast + $archive,
                 $this->clock->now(),
-                sprintf('%d forecast hours, %d archive hours', $forecast, $archive),
+                sprintf('%d forecast hours, %d archive hours', $forecast, $archive)
+                    . ($withArchive ? '' : ', archive deferred'),
             );
         } catch (Throwable $exception) {
             // Database errors too: the run must never stay "running"

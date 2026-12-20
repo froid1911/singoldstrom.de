@@ -60,7 +60,7 @@ final readonly class ConsumptionMeta
     }
 
     /**
-     * @return array<string, float|int|string|null>
+     * @return array<string, float|int|string|null|list<string>>
      */
     public function assumptions(ConsumptionData $data): array
     {
@@ -81,6 +81,8 @@ final readonly class ConsumptionMeta
             'license' => $data->license,
             'method' => $data->method,
             'population' => $data->population,
+            'unreportedSectors' => $data->unreportedSectors,
+            'estimatedSectors' => $data->estimatedSectors,
         ];
     }
 }

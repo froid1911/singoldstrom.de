@@ -54,6 +54,7 @@ final readonly class FrankfurtConsumptionProvider implements ConsumptionSource
             license: self::LICENSE,
             quality: ConsumptionData::QUALITY_OFFICIAL,
             method: 'Open Data Frankfurt, Stromverbrauch (Haushalte, Gewerbe, insgesamt) in MWh; kommunale Verbräuche nicht separat ausgewiesen.',
+            unreportedSectors: ['municipal'],
         );
     }
 

@@ -59,6 +59,7 @@ final readonly class BerlinConsumptionProvider implements ConsumptionSource
             license: self::LICENSE,
             quality: ConsumptionData::QUALITY_OFFICIAL,
             method: 'Umweltatlas Berlin, Stromverbrauch ohne Eigenverbrauch und Netzverluste; Detailsektoren auf das neueste Gesamtjahr normiert.',
+            unreportedSectors: ['municipal'],
         );
     }
 

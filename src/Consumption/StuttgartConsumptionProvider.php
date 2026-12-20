@@ -64,6 +64,7 @@ final readonly class StuttgartConsumptionProvider implements ConsumptionSource
             . 'GWh → MWh; nur Gesamtstadt veröffentlicht, Sektoraufteilung für das Lastprofil mit Projektstandard '
             . $this->sectors->label()
             . ' Haushalte/Gewerbe/Kommune geschätzt.',
+            estimatedSectors: ['households', 'commercial', 'municipal'],
         );
     }
 }
