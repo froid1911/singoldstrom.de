@@ -19,7 +19,7 @@ export function EvShareCard({ data }: { data: EvShare }) {
   const colors = useThemeColors();
   const primary = data.series.find((series) => series.ags === data.primaryAgs) ?? data.series[0];
   const sentence = primary ? evShareSentence(primary) : null;
-  if (!primary || sentence === null) {
+  if (data.primaryAgs === null || !primary || sentence === null) {
     return null;
   }
 

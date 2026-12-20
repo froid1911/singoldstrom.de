@@ -2,6 +2,7 @@ import type { Co2Meta, Consumption, Equivalent, LiveData } from '../../api/types
 import { formatCo2 } from '../../lib/co2';
 import { equivalentSentences } from '../../lib/equivalents';
 import { clockTime, formatEnergy, formatNumber, formatPercent } from '../../lib/format';
+import { usePlace } from '../../place/PlaceContext';
 import { EquivalentLine } from './EquivalentLine';
 
 /**
@@ -21,6 +22,7 @@ export function LiveTile({
   co2?: Co2Meta | null;
   error?: boolean;
 }) {
+  const { place, placeName } = usePlace();
   const delta = live && live.yesterdayKwh > 0 ? (live.todayKwhForecast - live.yesterdayKwh) / live.yesterdayKwh : null;
   const value = (format: (data: LiveData) => string): string => (live ? format(live) : '–');
 
@@ -31,7 +33,7 @@ export function LiveTile({
         Live-Schätzung{live?.timestamp ? `, Stand ${clockTime(live.timestamp)} Uhr` : ''}
       </p>
       <h1 id="live-heading" className="mt-3 font-display text-2xl font-medium text-white sm:text-3xl">
-        Schwabmünchen erzeugt gerade
+        {placeName} erzeugt gerade
       </h1>
       <p className="mt-1 font-display font-semibold leading-none text-white tabular-nums" data-testid="live-kw">
         <span className="text-live-mobile sm:text-live">{value((data) => formatNumber(data.currentKw))}</span>
@@ -69,7 +71,8 @@ export function LiveTile({
         </p>
       ) : null}
       <p className="mt-4 max-w-xl text-hero-muted">
-        Geschätzt aus allen Solaranlagen der Stadt im Marktstammdatenregister und der aktuellen Sonneneinstrahlung.{' '}
+        {place?.kind === 'area' ? 'Geschätzt aus allen Solaranlagen im Gebiet' : 'Geschätzt aus allen Solaranlagen der Stadt'} im
+        Marktstammdatenregister und der aktuellen Sonneneinstrahlung.{' '}
         <a href="/ueber" className="underline hover:text-white">
           So rechnen wir
         </a>

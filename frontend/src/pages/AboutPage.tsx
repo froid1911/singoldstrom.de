@@ -1,6 +1,7 @@
 import type { Balcony, HeatPump, Meta } from '../api/types';
 import { useApi } from '../hooks/useApi';
 import { formatDateTime, formatNumber, formatPercent } from '../lib/format';
+import { usePlace } from '../place/PlaceContext';
 import { ProsePage } from './ProsePage';
 import portrait from '../assets/thorsten-rinne.webp';
 
@@ -16,14 +17,17 @@ function azimuthLabel(azimuth: number): string {
 }
 
 export function AboutPage() {
+  const { placeName } = usePlace();
   const meta = useApi<Meta>('/api/meta');
   const heatPump = useApi<HeatPump>('/api/heat-pump');
   const balcony = useApi<Balcony>('/api/balcony');
+  const consumption = meta.status === 'ok' ? meta.data.assumptions.consumption : null;
+  const showConsumption = meta.status !== 'ok' || consumption !== null;
 
   return (
     <ProsePage title="Über & Methodik">
       <p>
-        Singoldstrom schätzt, wie viel Sonnenstrom die Photovoltaikanlagen in Schwabmünchen gerade erzeugen. Gemessen wird dabei
+        Singoldstrom schätzt, wie viel Sonnenstrom die Photovoltaikanlagen in {placeName} gerade erzeugen. Gemessen wird dabei
         nichts: Die Werte sind eine Hochrechnung aus öffentlichen Daten.
       </p>
 
@@ -98,31 +102,34 @@ export function AboutPage() {
         <p role="status">{meta.status === 'loading' ? 'Annahmen werden geladen …' : 'Annahmen konnten nicht geladen werden.'}</p>
       )}
 
-      <h2>Eigenversorgung</h2>
-      <p>
-        Die Eigenversorgungsquote vergleicht die geschätzte Erzeugung aller Solaranlagen mit dem geschätzten Stromverbrauch
-        der Stadt, Viertelstunde für Viertelstunde. Sie ist bilanziell gemeint: Ob der Strom physikalisch in Schwabmünchen
-        verbraucht wird, spielt keine Rolle, und mittags im Sommer sind Werte über 100 % möglich.
-      </p>
-      {meta.status === 'ok' ? (
-        <ul data-testid="consumption-assumptions">
-          <li>
-            Jahresverbrauch {formatNumber(meta.data.assumptions.consumption.annualMwh)} MWh (Datenstand{' '}
-            {meta.data.assumptions.consumption.dataYear}): Haushalte {formatNumber(meta.data.assumptions.consumption.householdsMwh)} MWh,
-            Gewerbe und Industrie {formatNumber(meta.data.assumptions.consumption.commercialMwh)} MWh, Kommune{' '}
-            {formatNumber(meta.data.assumptions.consumption.municipalMwh)} MWh, laut Energienutzungsplan Lech-Wertach.
-          </li>
-          <li>
-            Verteilt über die Standardlastprofile 2025 des BDEW: Haushalte nach H25, Kommune nach G25. Von Gewerbe und Industrie
-            folgen {formatPercent(1 - meta.data.assumptions.consumption.commercialBandShare)} dem Profil G25, der Rest{' '}
-            ({formatPercent(meta.data.assumptions.consumption.commercialBandShare)}) gilt als gleichmäßige Grundlast rund um die Uhr.
-          </li>
-          <li>Sonntage und Feiertage in Bayern rechnen wir wie im Profil vorgesehen, Heiligabend und Silvester wie Samstage.</li>
-          <li>
-            Wir zählen nur Solarstrom. Laut Energienutzungsplan decken alle erneuerbaren Quellen zusammen, also auch Wasserkraft
-            und Biogas, bilanziell {formatPercent(meta.data.assumptions.consumption.reportRenewableShare)} des Verbrauchs.
-          </li>
-        </ul>
+      {showConsumption ? (
+        <>
+          <h2>Eigenversorgung</h2>
+          <p>
+            Die Eigenversorgungsquote vergleicht die geschätzte Erzeugung aller Solaranlagen mit dem geschätzten Stromverbrauch
+            der Stadt, Viertelstunde für Viertelstunde. Sie ist bilanziell gemeint: Ob der Strom physikalisch in Schwabmünchen
+            verbraucht wird, spielt keine Rolle, und mittags im Sommer sind Werte über 100 % möglich.
+          </p>
+          {consumption ? (
+            <ul data-testid="consumption-assumptions">
+              <li>
+                Jahresverbrauch {formatNumber(consumption.annualMwh)} MWh (Datenstand {consumption.dataYear}): Haushalte{' '}
+                {formatNumber(consumption.householdsMwh)} MWh, Gewerbe und Industrie {formatNumber(consumption.commercialMwh)} MWh,
+                Kommune {formatNumber(consumption.municipalMwh)} MWh, laut Energienutzungsplan Lech-Wertach.
+              </li>
+              <li>
+                Verteilt über die Standardlastprofile 2025 des BDEW: Haushalte nach H25, Kommune nach G25. Von Gewerbe und Industrie
+                folgen {formatPercent(1 - consumption.commercialBandShare)} dem Profil G25, der Rest (
+                {formatPercent(consumption.commercialBandShare)}) gilt als gleichmäßige Grundlast rund um die Uhr.
+              </li>
+              <li>Sonntage und Feiertage in Bayern rechnen wir wie im Profil vorgesehen, Heiligabend und Silvester wie Samstage.</li>
+              <li>
+                Wir zählen nur Solarstrom. Laut Energienutzungsplan decken alle erneuerbaren Quellen zusammen, also auch Wasserkraft
+                und Biogas, bilanziell {formatPercent(consumption.reportRenewableShare)} des Verbrauchs.
+              </li>
+            </ul>
+          ) : null}
+        </>
       ) : null}
 
       <h2>Anlagen der Stadt</h2>

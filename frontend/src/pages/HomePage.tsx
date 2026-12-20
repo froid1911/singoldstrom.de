@@ -11,7 +11,10 @@ import { MunicipalSection } from '../components/dashboard/MunicipalSection';
 import { Placeholder } from '../components/dashboard/Placeholder';
 import { SegmentTable } from '../components/dashboard/SegmentTable';
 import { StaleBanner } from '../components/dashboard/StaleBanner';
+import { PlaceSearch } from '../components/place/PlaceSearch';
 import { useApi } from '../hooks/useApi';
+import { usePlace } from '../place/PlaceContext';
+import { selectionFromDetails } from '../place/selectedPlace';
 
 // Recharts ist groß: Charts erst nachladen, damit Live-Zahl und KPIs sofort stehen
 const DayChart = lazy(() => import('../components/dashboard/DayChart').then((module) => ({ default: module.DayChart })));
@@ -23,6 +26,7 @@ const MarketCard = lazy(() => import('../components/dashboard/MarketCard').then(
 export const POLL_MS = 5 * 60 * 1000;
 
 export function HomePage() {
+  const { place, placeName, setPlace } = usePlace();
   const summary = useApi<Summary>('/api/summary', POLL_MS);
   const generation = useApi<Generation>('/api/generation', POLL_MS);
   const buildout = useApi<Buildout>('/api/buildout');
@@ -38,6 +42,39 @@ export function HomePage() {
   return (
     <>
       <div className="bg-hero pb-20 pt-6">
+        {place === null ? (
+          <div className="container-page mb-6">
+            <div className="flex flex-col gap-3 rounded-card border border-hero-line bg-hero-card p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="max-w-md">
+                <p className="text-sm font-semibold text-white">Für deinen Ort</p>
+                <p className="mt-1 text-xs text-hero-muted">
+                  Ort, Bezirk oder PLZ eingeben – z. B. Berlin, Lichtenberg, Deutschland oder 10317.
+                </p>
+              </div>
+              <div className="sm:w-80 sm:shrink-0">
+                <PlaceSearch
+                  label="Ort, Bezirk oder PLZ"
+                  placeholder="z. B. Berlin, Lichtenberg oder 10317"
+                  showLocate
+                  onSelect={(details) => {
+                    setPlace(details.isDefault ? null : selectionFromDetails(details));
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        ) : null}
+        {summary.status === 'ok' && summary.data.pv.unitCount === 0 ? (
+          <div className="container-page mb-6">
+            <div role="status" className="flex gap-3 rounded-tile border border-hero-line bg-hero-card px-4 py-3 text-sm text-white">
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mt-0.5 shrink-0">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5M12 8v.5" strokeLinecap="round" />
+              </svg>
+              <p>Für {placeName} liegen noch keine Anlagendaten vor.</p>
+            </div>
+          </div>
+        ) : null}
         {summary.status === 'ok' && summary.data.dataStatus.stale ? <StaleBanner problems={summary.data.dataStatus.problems} /> : null}
         <div className="container-page grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center">
           <LiveTile

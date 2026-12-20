@@ -5,6 +5,7 @@ import { Placeholder } from '../components/dashboard/Placeholder';
 import { useApi } from '../hooks/useApi';
 import { formatNumber, formatPercent } from '../lib/format';
 import { simulate, type SimulationResult } from '../lib/scenario';
+import { usePlace } from '../place/PlaceContext';
 
 const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 const MAX_PV_PERCENT = 200;
@@ -20,6 +21,7 @@ function storagePerUnitMwh(current: Scenario['current']): number {
 }
 
 export function ScenarioPage() {
+  const { placeName } = usePlace();
   const scenario = useApi<Scenario>('/api/scenario');
 
   return (
@@ -37,9 +39,11 @@ export function ScenarioPage() {
           <ScenarioSliders data={scenario.data} />
         ) : scenario.status === 'error' ? (
           <p className="card">
-            {/* 503: the reference year file has not been built yet, which no retry fixes */}
+            {/* 503: either the reference year is missing for the default place or the place has no scenario data */}
             {scenario.error === 'HTTP 503'
-              ? 'Das Gedankenspiel ist noch nicht eingerichtet: Es fehlt noch das Wetterjahr, auf dem es rechnet.'
+              ? placeName === 'Schwabmünchen'
+                ? 'Das Gedankenspiel ist noch nicht eingerichtet: Es fehlt noch das Wetterjahr, auf dem es rechnet.'
+                : 'Das Gedankenspiel gibt es derzeit nur für Schwabmünchen.'
               : 'Das Gedankenspiel ist gerade nicht verfügbar. Bitte später noch einmal versuchen.'}
           </p>
         ) : (

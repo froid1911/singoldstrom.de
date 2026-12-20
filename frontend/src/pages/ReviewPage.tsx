@@ -4,6 +4,7 @@ import { Placeholder } from '../components/dashboard/Placeholder';
 import { monthLabel, yearChange, yearlySentences } from '../components/review/reviewText';
 import { useApi } from '../hooks/useApi';
 import { formatDate, formatNumber, formatPeak } from '../lib/format';
+import { usePlace } from '../place/PlaceContext';
 
 // Recharts erst nachladen, damit die Jahressumme sofort steht
 const ReviewMonthsChart = lazy(() =>
@@ -11,6 +12,7 @@ const ReviewMonthsChart = lazy(() =>
 );
 
 export function ReviewPage({ year }: { year: number | null }) {
+  const { placeName } = usePlace();
   const years = useApi<ReviewYears>('/api/review');
   const selected = year ?? (years.status === 'ok' ? (years.data.years[0] ?? null) : null);
 
@@ -20,7 +22,7 @@ export function ReviewPage({ year }: { year: number | null }) {
         <div className="container-page">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Jahresrückblick{selected !== null ? ` ${selected}` : ''}</h1>
           <p className="mt-3 max-w-2xl text-hero-muted">
-            Ein Jahr Sonnenstrom und Ausbau in Schwabmünchen.{' '}
+            Ein Jahr Sonnenstrom und Ausbau in {placeName}.{' '}
             <a className="underline hover:text-white" href="/ueber#rueckblick">
               Schätzung aus Wetterarchivdaten
             </a>
@@ -56,17 +58,19 @@ export function ReviewPage({ year }: { year: number | null }) {
         ) : (
           <div className="card">
             <p>Für {selected} liegt noch kein Rückblick vor.</p>
-            <p className="mt-2">
-              Verfügbar:{' '}
-              {years.data.years.map((item, index) => (
-                <span key={item}>
-                  {index > 0 ? ', ' : ''}
-                  <a className="underline" href={`/rueckblick/${item}`}>
-                    {item}
-                  </a>
-                </span>
-              ))}
-            </p>
+            {years.data.years.length > 0 ? (
+              <p className="mt-2">
+                Verfügbar:{' '}
+                {years.data.years.map((item, index) => (
+                  <span key={item}>
+                    {index > 0 ? ', ' : ''}
+                    <a className="underline" href={`/rueckblick/${item}`}>
+                      {item}
+                    </a>
+                  </span>
+                ))}
+              </p>
+            ) : null}
           </div>
         )}
       </div>
