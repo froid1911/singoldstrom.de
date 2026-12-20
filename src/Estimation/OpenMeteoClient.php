@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Estimation;
 
+use RuntimeException;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -29,10 +30,18 @@ final readonly class OpenMeteoClient
         float $longitude,
         int $pastDays = 2,
         int $forecastDays = 2,
+        ?float $maxSeconds = null,
     ): array {
+        // One request per plane: a time budget bounds all of them together, not each one
+        $deadline = null === $maxSeconds ? null : microtime(true) + $maxSeconds;
         $series = [];
         foreach ($planes as $key => $plane) {
+            $left = null === $deadline ? null : $deadline - microtime(true);
+            if (null !== $left && $left <= 0.0) {
+                throw new RuntimeException(sprintf('Open-Meteo did not answer within %.0f s.', $maxSeconds));
+            }
             $response = $this->httpClient->request('GET', self::ENDPOINT, [
+                ...(null === $left ? [] : ['max_duration' => $left]),
                 'query' => [
                     'latitude' => $latitude,
                     'longitude' => $longitude,
@@ -43,7 +52,7 @@ final readonly class OpenMeteoClient
                     'forecast_days' => $forecastDays,
                     'timezone' => 'GMT',
                 ],
-                'timeout' => 15,
+                'timeout' => null === $left ? 15 : min(15.0, $left),
             ]);
             $series[$key] = $this->parse(IrradianceSeries::decode($response));
         }

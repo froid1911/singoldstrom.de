@@ -23,6 +23,9 @@ use Throwable;
  */
 final readonly class PlaceRefresher
 {
+    /** Forecast requests under the lock end before parallel visitors stop waiting for the run */
+    private const float FORECAST_BUDGET_SECONDS = PlaceRefreshLock::WAIT_SECONDS - 4;
+
     public function __construct(
         private PlaceAggregateRepository $aggregates,
         private RegionAggregateProvider $regions,
@@ -116,7 +119,9 @@ final readonly class PlaceRefresher
     private function refresh(Place $place, bool $full = true): void
     {
         try {
-            $this->irradiance->update($place, $full, 0);
+            // Forecast only, without retry: satellite correction and auxiliary updates stay out of the parallel
+            // visitors' wait, the run is marked deferred and the cron completes it
+            $this->irradiance->update($place, false, 0, self::FORECAST_BUDGET_SECONDS);
         } catch (Throwable $exception) {
             $this->logger->warning('Refresh of place {plz} failed: {message}', [
                 'plz' => $place->plz,

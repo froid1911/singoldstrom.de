@@ -25,7 +25,9 @@ use App\Tests\Support\FakePlzGeocoder;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Override;
+use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * A place without own imported units uses the nationwide per-postal-code aggregate and refreshes its irradiance
@@ -35,14 +37,14 @@ final class GermanyApiTest extends ApiTestCase
 {
     private FakePlzGeocoder $geocoder;
 
-    private function berlinWorld(): void
+    private function berlinWorld(?MockHttpClient $forecast = null): void
     {
         static::mockTime(self::NOW);
         $this->client = static::createClient();
         $this->client->disableReboot();
         $this->geocoder = new FakePlzGeocoder();
         static::getContainer()->set(PlzGeocoder::class, $this->geocoder);
-        self::mockOpenMeteo();
+        self::mockOpenMeteo(forecast: $forecast);
         self::importMastrFixture();
 
         $em = self::em();
@@ -322,6 +324,44 @@ final class GermanyApiTest extends ApiTestCase
         $after = static::getContainer()->get(ImportRunRepository::class);
         static::assertInstanceOf(ImportRunRepository::class, $after);
         static::assertCount($runsBefore, $after->findBy(['place' => $place]));
+    }
+
+    public function testVisitorRefreshFetchesOnlyTheForecastWithinTheWaitOfOtherVisitors(): void
+    {
+        /** @var list<float> $budgets */
+        $budgets = [];
+        $fixture = (string) file_get_contents(__DIR__ . '/../../Fixtures/open-meteo/gti.json');
+        $this->berlinWorld(new MockHttpClient(static function (string $method, string $url, array $options) use (
+            &$budgets,
+            $fixture,
+        ): MockResponse {
+            $budgets[] = is_numeric($options['max_duration'] ?? null) ? (float) $options['max_duration'] : 0.0;
+
+            return new MockResponse($fixture);
+        }));
+        $this->json('/api/summary?plz=10317');
+        // Half an hour later the data is stale and the next visitor refreshes it under the place lock
+        static::mockTime('2026-12-17 11:30:00 UTC');
+        $budgets = [];
+
+        $this->client->request('POST', '/api/places/10317/refresh');
+        static::assertResponseIsSuccessful();
+
+        // Other visitors wait 12 s for the run: every forecast request must end before that
+        static::assertNotEmpty($budgets);
+        foreach ($budgets as $budget) {
+            static::assertGreaterThan(0.0, $budget);
+            static::assertLessThanOrEqual(8.0, $budget);
+        }
+        // Satellite correction and auxiliary updates are left to the cron, outside the visitors' wait
+        $place = self::resolver()->findByPlz('10317');
+        static::assertInstanceOf(Place::class, $place);
+        $runs = static::getContainer()->get(ImportRunRepository::class);
+        static::assertInstanceOf(ImportRunRepository::class, $runs);
+        $latest = $runs->findLatest(ImportType::IRRADIANCE, $place);
+        static::assertNotNull($latest);
+        static::assertStringStartsWith('2026-12-17 11:30', $latest->startedAt->format('Y-m-d H:i'));
+        static::assertStringContainsString('auxiliary updates deferred', (string) $latest->message);
     }
 
     public function testSegmentsBuildoutAndBalconyFromAggregate(): void

@@ -25,9 +25,10 @@ final class ForecastRetry
         int $retrySeconds,
         Place $place,
         array $planes,
+        ?float $maxSeconds = null,
     ): array {
         try {
-            return [$client->fetch($planes, $place->latitude, $place->longitude), null];
+            return [$client->fetch($planes, $place->latitude, $place->longitude, maxSeconds: $maxSeconds), null];
         } catch (RetryableException $exception) {
             if ($retrySeconds <= 0) {
                 throw $exception;

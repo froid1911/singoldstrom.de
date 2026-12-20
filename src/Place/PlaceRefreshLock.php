@@ -18,7 +18,8 @@ final readonly class PlaceRefreshLock
 {
     private const int STALE_SECONDS = 600;
     private const int RETRY_SECONDS = 120;
-    private const int WAIT_SECONDS = 12;
+    /** How long a parallel visitor waits for the refresh of the request that holds the lock */
+    public const int WAIT_SECONDS = 12;
     private const int POLL_MICROSECONDS = 200_000;
 
     public function __construct(

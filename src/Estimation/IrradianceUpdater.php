@@ -43,8 +43,15 @@ final readonly class IrradianceUpdater
         private int $retrySeconds,
     ) {}
 
-    public function update(Place $place, bool $withAuxiliary = true, ?int $retrySeconds = null): ImportRun
-    {
+    /**
+     * @param float|null $maxSeconds time budget for the forecast requests (visitor refreshes under the place lock)
+     */
+    public function update(
+        Place $place,
+        bool $withAuxiliary = true,
+        ?int $retrySeconds = null,
+        ?float $maxSeconds = null,
+    ): ImportRun {
         $run = new ImportRun(ImportType::IRRADIANCE, $this->clock->now(), $place);
         $this->importRuns->save($run);
 
@@ -59,6 +66,7 @@ final readonly class IrradianceUpdater
                 $retrySeconds ?? $this->retrySeconds,
                 $place,
                 $this->planes($buckets),
+                $maxSeconds,
             );
             $count = $this->store->store($place, $this->estimate($buckets, $series), self::SOURCE);
             $message = sprintf(

@@ -51,6 +51,34 @@ final class OpenMeteoClientTest extends TestCase
         static::assertNull($series['south'][new DateTimeImmutable('2026-12-18T23:45:00Z')->getTimestamp()]);
     }
 
+    public function testTimeBudgetBoundsAllPlaneRequestsTogether(): void
+    {
+        $budgets = [];
+        $client = new MockHttpClient(static function (string $method, string $url, array $options) use (
+            &$budgets,
+        ): MockResponse {
+            $budgets[] = $options['max_duration'] ?? 0;
+
+            return new MockResponse((string) json_encode([
+                'minutely_15' => ['time' => [], 'global_tilted_irradiance' => []],
+            ]));
+        });
+
+        new OpenMeteoClient($client)->fetch(['south' => new PlaneOfArray(0, 30)], 48.0, 10.0, maxSeconds: 8.0);
+        static::assertCount(1, $budgets);
+        static::assertGreaterThan(0.0, $budgets[0]);
+        static::assertLessThanOrEqual(8.0, $budgets[0]);
+
+        // Budget used up before the next plane: no further request
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('within 0 s');
+        try {
+            new OpenMeteoClient($client)->fetch(['south' => new PlaneOfArray(0, 30)], 48.0, 10.0, maxSeconds: 0.0);
+        } finally {
+            static::assertCount(1, $budgets);
+        }
+    }
+
     public function testNegativeValuesAreClampedAndBrokenTimesSkipped(): void
     {
         $series = new OpenMeteoClient(new MockHttpClient())->parse([
