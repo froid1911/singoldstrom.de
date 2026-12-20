@@ -198,19 +198,23 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Die bundesweite Verbrauchsauflösung ist gestaffelt (`ConsumptionResolver`): Standardort aus
   `app.consumption.*`; expliziter Wert in `app.scenario.consumption_mwh`; Berliner WFS „Energieverbrauch –
   Strom“ (Bezirke/PLZ/Stadt, Datenlizenz Deutschland Zero 2.0); Frankfurt Open Data „Stromverbrauch“
-  (Stadt, dl-de/by-2.0); Energieatlas Rheinland-Pfalz (Kreise, Städte und Gemeinden, CSV-Export je
-  10-stelligem Gebietsschlüssel; Status „real“ = amtlich, „berechnet“ = Modellwert); UBA KomET
-  (freiwillige kommunale Energie- und THG-Bilanzen, Strom + Heizstrom, maximal 7 Tage gecacht); zuletzt
-  eine Schätzung aus Destatis-Einwohnerzahlen (GV-ISys, gebündelt in `resources/consumption/population.json`)
-  × 5.000 kWh je Einwohner und Jahr, aufgeteilt 30/65/5 % Haushalte/Gewerbe/Kommune. Die Schätzung ist
-  überall als solche gekennzeichnet; echte Quellen haben Vorrang. Quelle, Qualität, Datenjahr, Lizenz und
-  Methode stehen in `/api/meta` und `/ueber`, die aktuelle Quelle im Footer. Bayern und NRW haben derzeit
-  keine geeignete maschinenlesbare Open-Data-Schnittstelle auf Gemeindebene (NRW berechnet den
-  Nettostromverbrauch zudem nur aus Landesverbrauch × Einwohnerzahl); ihre Energieatlanten sind
-  Webtools/PDFs. Weitere Quellen können als `ConsumptionSource` mit Tag `app.consumption.source` ergänzt
-  werden.
-  Berlin WFS, Frankfurt, RLP und KomET werden lazy in `var/consumption/*.json` gecacht; `app:consumption:warm`
-  bzw. `GET /api/internal/cron/consumption` wärmt Berlin WFS und KomET vor.
+  (Stadt, dl-de/by-2.0); Open Data Stuttgart „Energie- und Wasserverbrauch“ (Stadt, CC BY 4.0; nur
+  Gesamtverbrauch, Sektoraufteilung für das Lastprofil transparent mit 30/65/5 % geschätzt);
+  Statistikamt Nord Energiebilanz Hamburg (Stadtstaat, XLSX); Open Data Würzburg / Mainfranken Netze
+  (22 Orte im Netzgebiet, aggregierte Netzdaten nach Sektor und kommunal/nicht kommunal, CC BY 4.0);
+  Energieatlas Rheinland-Pfalz (Kreise, Städte und Gemeinden, CSV-Export je 10-stelligem Gebietsschlüssel;
+  Status „real“ = amtlich, „berechnet“ = Modellwert); UBA KomET (freiwillige kommunale Energie- und
+  THG-Bilanzen, Strom + Heizstrom, maximal 7 Tage gecacht); zuletzt eine Schätzung aus
+  Destatis-Einwohnerzahlen (GV-ISys, gebündelt in `resources/consumption/population.json`) × 5.000 kWh je
+  Einwohner und Jahr, aufgeteilt 30/65/5 % Haushalte/Gewerbe/Kommune. Die Schätzung ist überall als solche
+  gekennzeichnet; echte Quellen haben Vorrang. Quelle, Qualität, Datenjahr, Lizenz und Methode stehen in
+  `/api/meta` und `/ueber`, die aktuelle Quelle im Footer. Bayern und NRW haben keine landesweite
+  maschinenlesbare Open-Data-Schnittstelle auf Gemeindebene (NRW berechnet den Nettostromverbrauch zudem
+  nur aus Landesverbrauch × Einwohnerzahl); für den Mainfranken-Netze-Raum gibt es den Würzburger
+  Netzbetreiber-Datensatz. Weitere Quellen können als `ConsumptionSource` mit Tag `app.consumption.source`
+  ergänzt werden.
+  Berlin WFS, Frankfurt, Stuttgart, Hamburg, Würzburg, RLP und KomET werden lazy in `var/consumption/*.json`
+  gecacht; `app:consumption:warm` bzw. `GET /api/internal/cron/consumption` wärmt Berlin WFS und KomET vor.
   Das Gedankenspiel ist ortsbezogen verfügbar: Für weitere Orte baut `PlaceReferenceYear` das
   Referenzjahr (PV-Profil aus den Ausrichtungs-Buckets und Open-Meteo-Archiv, Verbrauchsform auf
   1.000 MWh normiert, mit dem ortsbezogenen Verbrauchsprofil) beim ersten Aufruf und cached es in
