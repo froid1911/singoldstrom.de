@@ -123,8 +123,9 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
   PLZ, Städte und Berliner Bezirke dynamisch über die KBA-Gemeindepolygone aufgelöst und beim ersten
   Aufruf lazy geladen (Bundesländer/Deutschland bleiben ohne). Der Stromverbrauch kommt, in dieser
   Reihenfolge, aus dem lokalen Energienutzungsplan (Schwabmünchen), einem expliziten Konfigurationswert,
-  dem Berliner Umweltatlas-WFS, der UBA-KomET-Bilanz oder – bundesweit als Fallback – aus Einwohnerzahl
-  (Destatis GV-ISys) × dokumentiertem Pro-Kopf-Benchmark. Jede Quelle trägt eine sichtbare Kennzeichnung
+  dem Berliner Umweltatlas-WFS, Open Data Frankfurt, dem Energieatlas Rheinland-Pfalz, der UBA-KomET-Bilanz
+  oder – bundesweit als Fallback – aus Einwohnerzahl (Destatis GV-ISys) × dokumentiertem Pro-Kopf-Benchmark.
+  Jede Quelle trägt eine sichtbare Kennzeichnung
   (`Lokale Angabe`, `Amtliche Daten`, `Kommunale Bilanz`, `Schätzung`) in Karte, `/ueber`, Footer und
   `/api/meta`; der Stand wird lazy in `var/consumption/` gecacht.
   Das Gedankenspiel steht allen Orten offen, baut sein Referenzjahr beim ersten Aufruf und cached es in
