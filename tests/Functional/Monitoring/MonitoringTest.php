@@ -190,7 +190,7 @@ final class MonitoringTest extends EstimationTestCase
         static::assertEmailCount(1);
     }
 
-    public function testFailedImportMailNamesThePlaceAndThrottlesPerPlace(): void
+    public function testFailedImportMailNamesThePlaceAndThrottlesTheDefaultPlaceSeparately(): void
     {
         static::mockTime(self::NOW);
         static::bootKernel();
@@ -225,5 +225,35 @@ final class MonitoringTest extends EstimationTestCase
         $third->fail('kaputt', new DateTimeImmutable(self::NOW));
         $dispatcher->dispatch(new ImportFinishedEvent($third));
         static::assertEmailCount(2);
+    }
+
+    public function testFailedImportsOfOtherPlacesShareOneThrottleSoVisitorsCannotFloodTheMailbox(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        $dispatcher = static::getContainer()->get(EventDispatcherInterface::class);
+        static::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+        $resolver = static::getContainer()->get(\App\Place\PlaceResolver::class);
+        static::assertInstanceOf(\App\Place\PlaceResolver::class, $resolver);
+        $fail = static function (?\App\Entity\Place $place) use ($dispatcher): void {
+            $run = new ImportRun(ImportType::IRRADIANCE, new DateTimeImmutable(self::NOW), $place);
+            $run->fail('429 Too Many Requests', new DateTimeImmutable(self::NOW));
+            $dispatcher->dispatch(new ImportFinishedEvent($run));
+        };
+
+        // Visitor-triggered failures for many postal codes: one mail, which says that more are held back
+        foreach (['10317', '80331', '20095'] as $plz) {
+            $fail($resolver->findOrCreate($plz));
+        }
+        static::assertEmailCount(1);
+        $mail = static::getMailerMessage();
+        static::assertNotNull($mail);
+        static::assertEmailTextBodyContains($mail, 'Berlin');
+        static::assertEmailTextBodyContains($mail, 'anderen Orten');
+
+        // ...but they cannot hide a failure of the default place or of a nationwide import
+        $fail(self::defaultPlace());
+        $fail(null);
+        static::assertEmailCount(3);
     }
 }

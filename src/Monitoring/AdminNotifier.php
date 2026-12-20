@@ -43,20 +43,29 @@ final readonly class AdminNotifier
         }
 
         $place = $run->place;
-        $placeKey = null === $place ? 'nationwide' : $place->plz;
+        // One throttle each for nationwide imports and the default place, one shared by all other places: visitors
+        // can trigger imports for any postal code, and must neither flood the mailbox nor hide a default-place outage
+        $scope = match (true) {
+            null === $place => 'nationwide',
+            $place->isDefault => 'default',
+            default => 'places',
+        };
         $placeLabel = null === $place
             ? 'Deutschland (bundesweit)'
             : sprintf('%s (%s)', $place->displayName(), $place->plz);
         $placeSuffix = null === $place ? '' : sprintf(' für %s', $place->displayName());
         $this->send(
-            'import-failed-' . $run->type . '-' . $placeKey,
+            'import-failed-' . $run->type . '-' . $scope,
             sprintf('Singoldstrom: Import %s fehlgeschlagen%s', $run->type, $placeSuffix),
             sprintf(
-                "Der Import %s vom %s ist fehlgeschlagen:\n\nOrt: %s\n\n%s",
+                "Der Import %s vom %s ist fehlgeschlagen:\n\nOrt: %s\n\n%s%s",
                 $run->type,
                 $run->startedAt->format('d.m.Y H:i') . ' UTC',
                 $placeLabel,
                 (string) $run->message,
+                'places' === $scope
+                    ? "\n\nWeitere Fehlschläge dieses Imports an anderen Orten werden 6 Stunden lang nicht gemeldet."
+                    : '',
             ),
         );
     }
