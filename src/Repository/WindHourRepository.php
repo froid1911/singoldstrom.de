@@ -9,7 +9,6 @@ use App\Entity\WindHour;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
-use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -37,39 +36,25 @@ class WindHourRepository extends ServiceEntityRepository
         if ([] === $speeds || null === $place->id) {
             return 0;
         }
-        $connection = $this->getEntityManager()->getConnection();
-        $existing = array_fill_keys(
-            array_map(
-                static fn(mixed $value): string => (string) $value,
-                $connection->fetchFirstColumn('SELECT hour FROM wind_hour WHERE place_id = ? AND hour BETWEEN ? AND ?', [
-                    $place->id,
-                    gmdate(self::FORMAT, min(array_keys($speeds))),
-                    gmdate(self::FORMAT, max(array_keys($speeds))),
-                ]),
-            ),
-            true,
-        );
         $updated = $now->setTimezone(new DateTimeZone('UTC'))->format(self::FORMAT);
-
-        return $connection->transactional(static function (Connection $connection) use (
-            $place,
-            $speeds,
-            $source,
-            $existing,
-            $updated,
-        ): int {
-            foreach ($speeds as $timestamp => $speed) {
-                $hour = gmdate(self::FORMAT, $timestamp);
-                $row = ['speed_ms' => $speed, 'source' => $source, 'updated_at' => $updated];
-                if (array_key_exists($hour, $existing)) {
-                    $connection->update('wind_hour', $row, ['place_id' => $place->id, 'hour' => $hour]);
-                    continue;
-                }
-                $connection->insert('wind_hour', ['place_id' => $place->id, 'hour' => $hour, ...$row]);
+        // One statement per batch, so concurrent writers (cron and a visitor) update the same hour instead of
+        // colliding on the unique key
+        $connection = $this->getEntityManager()->getConnection();
+        foreach (array_chunk($speeds, 1000, true) as $batch) {
+            $params = [];
+            foreach ($batch as $timestamp => $speed) {
+                array_push($params, $place->id, gmdate(self::FORMAT, $timestamp), $speed, $source, $updated);
             }
+            $connection->executeStatement(
+                'INSERT INTO wind_hour (place_id, hour, speed_ms, source, updated_at) VALUES '
+                . implode(', ', array_fill(0, count($batch), '(?, ?, ?, ?, ?)'))
+                . ' ON DUPLICATE KEY UPDATE speed_ms = VALUES(speed_ms), source = VALUES(source), '
+                . 'updated_at = VALUES(updated_at)',
+                $params,
+            );
+        }
 
-            return count($speeds);
-        });
+        return count($speeds);
     }
 
     /**

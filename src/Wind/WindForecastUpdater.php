@@ -21,6 +21,8 @@ use Throwable;
  */
 final readonly class WindForecastUpdater
 {
+    private const int RUNNING_GRACE_SECONDS = 300;
+
     public function __construct(
         private WindForecastClient $client,
         private WindHourRepository $rows,
@@ -41,12 +43,14 @@ final readonly class WindForecastUpdater
         $now = $this->clock->now();
         $latest = $this->importRuns->findLatest(ImportType::WIND, $place);
         if (null !== $latest) {
-            $at = $latest->finishedAt ?? $latest->startedAt;
-            $recent = ($now->getTimestamp() - $at->getTimestamp()) < ($this->intervalMinutes * 60);
-            if (ImportStatus::Failed === $latest->status && $recent) {
-                return null;
-            }
-            if (ImportStatus::Success === $latest->status && $recent) {
+            $age = $now->getTimestamp() - ($latest->finishedAt ?? $latest->startedAt)->getTimestamp();
+            // Another request or the cron is fetching right now; a run older than the grace period was abandoned
+            if (ImportStatus::Running === $latest->status) {
+                if ($age < self::RUNNING_GRACE_SECONDS) {
+                    return null;
+                }
+            } elseif ($age < ($this->intervalMinutes * 60)) {
+                // Success or failure within the interval: also back off while Open-Meteo is failing
                 return null;
             }
         }

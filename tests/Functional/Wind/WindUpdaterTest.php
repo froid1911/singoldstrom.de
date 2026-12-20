@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Wind;
 
+use App\Entity\ImportRun;
 use App\Enum\ImportStatus;
+use App\Enum\ImportType;
+use App\Repository\ImportRunRepository;
 use App\Repository\WindHourRepository;
 use App\Tests\Functional\EstimationTestCase;
 use App\Wind\WindForecastUpdater;
@@ -87,6 +90,38 @@ final class WindUpdaterTest extends EstimationTestCase
         static::mockTime('2026-12-17 12:01:00 UTC');
         static::assertNotNull(self::updater()->updateIfDue(self::defaultPlace()));
         static::assertCount(2, $calls);
+    }
+
+    public function testSkipsWhileAnotherFetchIsRunningButNotBehindAnAbandonedRun(): void
+    {
+        static::mockTime(self::NOW);
+        static::bootKernel();
+        $calls = new ArrayObject();
+        $factory = self::windFactory();
+        self::mockWind(new MockHttpClient(static function (string $method, string $url) use (
+            $calls,
+            $factory,
+        ): JsonMockResponse {
+            $calls->append($url);
+
+            return $factory($method, $url);
+        }));
+        $importRuns = static::getContainer()->get(ImportRunRepository::class);
+        static::assertInstanceOf(ImportRunRepository::class, $importRuns);
+        // The hourly cron started a fetch a minute ago; a visitor's /api/wind arrives meanwhile
+        $importRuns->save(
+            new ImportRun(ImportType::WIND, new DateTimeImmutable('2026-12-17 10:59:00 UTC'), self::defaultPlace()),
+        );
+
+        static::assertNull(self::updater()->updateIfDue(self::defaultPlace()));
+        static::assertCount(0, $calls);
+
+        // A run still "running" after ten minutes was abandoned (process killed) and must not block forever
+        static::mockTime('2026-12-17 11:10:00 UTC');
+        $run = self::updater()->updateIfDue(self::defaultPlace());
+        static::assertNotNull($run);
+        static::assertSame(ImportStatus::Success, $run->status);
+        static::assertCount(1, $calls);
     }
 
     public function testRepositoryKeepsHoursApartAndPurgesOldRows(): void
