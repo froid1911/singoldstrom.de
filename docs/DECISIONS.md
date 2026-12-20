@@ -189,17 +189,31 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Marktwert und Tageswerte von Open-Meteo/Energy-Charts (maximal alle 10 Minuten je Ort, Fehler-Karenz
   2 Minuten, Lock-Datei gegen parallele Requests). Der 15-Minuten-Cron aktualisiert weiterhin nur den
   Standardort und Orte mit eigenen Einheiten, damit die Cron-Laufzeit auf Shared Hosting begrenzt bleibt.
-- **Daten ohne Ortsbezug:** Verbrauchsannahmen und Jahresrückblick sind Schwabmünchen-spezifisch;
-  für andere Orte werden sie ausgeblendet. Der E-Auto-Anteil wird für PLZ, Städte und Berliner Bezirke
-  dynamisch gelöst: `KbaEvShareClient::resolve()` fragt die KBA-Gemeindepolygone mit dem Ortsmittelpunkt
-  ab, speichert die AGS am Ort und lädt die KBA-Reihen lazy (maximal alle `app.ev_share.max_age_days`
-  Tage) in `ev_share`; die konfigurierten Gemeinden bleiben für den Standardort und den monatlichen Cron
-  erhalten. Bundesländer und Deutschland werden nicht aggregiert dargestellt.
+- **Daten ohne Ortsbezug:** Der Jahresrückblick bleibt Schwabmünchen-spezifisch. Der E-Auto-Anteil wird
+  für PLZ, Städte und Berliner Bezirke dynamisch gelöst: `KbaEvShareClient::resolve()` fragt die
+  KBA-Gemeindepolygone mit dem Ortsmittelpunkt ab, speichert die AGS am Ort und lädt die KBA-Reihen lazy
+  (maximal alle `app.ev_share.max_age_days` Tage) in `ev_share`; die konfigurierten Gemeinden bleiben für
+  den Standardort und den monatlichen Cron erhalten. Bundesländer und Deutschland werden nicht aggregiert
+  dargestellt.
+  Die bundesweite Verbrauchsauflösung ist gestaffelt (`ConsumptionResolver`): Standardort aus
+  `app.consumption.*`; expliziter Wert in `app.scenario.consumption_mwh`; Berliner WFS „Energieverbrauch –
+  Strom“ (Bezirke/PLZ/Stadt, Datenlizenz Deutschland Zero 2.0); UBA KomET (freiwillige kommunale
+  Energie- und THG-Bilanzen, Strom + Heizstrom, maximal 7 Tage gecacht); zuletzt eine Schätzung aus
+  Destatis-Einwohnerzahlen (GV-ISys, gebündelt in `resources/consumption/population.json`) × 5.000 kWh
+  je Einwohner und Jahr, aufgeteilt 30/65/5 % Haushalte/Gewerbe/Kommune. Die Schätzung ist überall als
+  solche gekennzeichnet; echte Quellen haben Vorrang. Quelle, Qualität, Datenjahr, Lizenz und Methode
+  stehen in `/api/meta` und `/ueber`, die aktuelle Quelle im Footer. Bayern, NRW und Rheinland-Pfalz
+  haben derzeit keine geeignete maschinenlesbare Open-Data-Schnittstelle auf Gemeindebene; ihre
+  Energieatlanten sind Webtools/PDFs. Weitere Quellen können als `ConsumptionSource` mit Tag
+  `app.consumption.source` ergänzt werden.
+  Berlin WFS und KomET werden lazy in `var/consumption/*.json` gecacht; `app:consumption:warm` bzw.
+  `GET /api/internal/cron/consumption` wärmt beide Caches vor.
   Das Gedankenspiel ist ortsbezogen verfügbar: Für weitere Orte baut `PlaceReferenceYear` das
   Referenzjahr (PV-Profil aus den Ausrichtungs-Buckets und Open-Meteo-Archiv, Verbrauchsform auf
-  1.000 MWh normiert) beim ersten Aufruf und cached es in `var/scenario/`. Echte Jahresverbräuche
-  stehen optional in `app.scenario.consumption_mwh` (Schlüssel: PLZ oder Gebietsschlüssel); ohne
-  Eintrag gibt der Nutzer den Jahresverbrauch in GWh im Regler ein.
+  1.000 MWh normiert, mit dem ortsbezogenen Verbrauchsprofil) beim ersten Aufruf und cached es in
+  `var/scenario/`. Echte Jahresverbräuche können in `app.scenario.consumption_mwh` (Schlüssel: PLZ oder
+  Gebietsschlüssel) überschrieben werden; ohne Quelle gibt der Nutzer den Jahresverbrauch in GWh im
+  Regler ein.
 - **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-
    Schlüssel/-Namen, kreisfreie Städte) und den Berliner Bezirks-/PLZ-Grenzen von Berlin Open Data
    erzeugt: Deutschland (`de`), Bundesländer, Kreise/kreisfreie Städte und die zwölf Berliner Bezirke.

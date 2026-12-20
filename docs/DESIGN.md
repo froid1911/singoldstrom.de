@@ -119,12 +119,17 @@ Kartenschatten hell: `0 1px 2px rgba(18,26,51,.06), 0 8px 24px rgba(18,26,51,.07
   Name ohne Zusatz. Der Hero-Einstieg entfällt dann.
 - Alle Seiten folgen dem Ort: Überschriften und Einordnungstexte nennen seinen Namen, die API-Aufrufe
   hängen `?plz=` bzw. `?area=` an. Gibt es für einen Ort noch keine Anlagendaten, zeigt das Dashboard
-  einen Hinweisbanner; Verbrauchsquote und Rückblick entfallen ohne eigene Datenbasis. Der E-Auto-Anteil
-  wird für PLZ, Städte und Berliner Bezirke dynamisch über die KBA-Gemeindepolygone aufgelöst und beim
-  ersten Aufruf lazy geladen (Bundesländer/Deutschland bleiben ohne). Das Gedankenspiel steht auch
-  anderen Orten offen, baut sein Referenzjahr beim ersten Aufruf und cached
-  es in `var/scenario/`. Fehlt ein lokaler Jahresverbrauch, fragt der Regler danach (GWh) und berechnet
-  Deckung und Bilanz erst dann. Die Ladesäulenseite zeigt bei Gebieten bis 8.000 Standorten (alle Städte inkl. Berlin)
+  einen Hinweisbanner; der Jahresrückblick entfällt ohne eigene Datenbasis. Der E-Auto-Anteil wird für
+  PLZ, Städte und Berliner Bezirke dynamisch über die KBA-Gemeindepolygone aufgelöst und beim ersten
+  Aufruf lazy geladen (Bundesländer/Deutschland bleiben ohne). Der Stromverbrauch kommt, in dieser
+  Reihenfolge, aus dem lokalen Energienutzungsplan (Schwabmünchen), einem expliziten Konfigurationswert,
+  dem Berliner Umweltatlas-WFS, der UBA-KomET-Bilanz oder – bundesweit als Fallback – aus Einwohnerzahl
+  (Destatis GV-ISys) × dokumentiertem Pro-Kopf-Benchmark. Jede Quelle trägt eine sichtbare Kennzeichnung
+  (`Lokale Angabe`, `Amtliche Daten`, `Kommunale Bilanz`, `Schätzung`) in Karte, `/ueber`, Footer und
+  `/api/meta`; der Stand wird lazy in `var/consumption/` gecacht.
+  Das Gedankenspiel steht allen Orten offen, baut sein Referenzjahr beim ersten Aufruf und cached es in
+  `var/scenario/`. Fehlt ein Jahresverbrauch, fragt der Regler danach (GWh) und berechnet Deckung und
+  Bilanz erst dann. Die Ladesäulenseite zeigt bei Gebieten bis 8.000 Standorten (alle Städte inkl. Berlin)
   Karte und Liste: Die Marker zeichnet Leaflet auf einem Canvas (`preferCanvas`), räumlich nahe Marker
   werden auf niedrigen Zoomstufen als Kreise mit Anzahl gebündelt (Cluster, 60-px-Raster) und lösen
   sich beim Hineinzoomen auf; ab Zoomstufe 18 stehen alle Punkte einzeln, Punkte mit identischen

@@ -204,11 +204,14 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/import/charging`) bleiben
   Besuch werden die Ausrichtungs-Buckets materialisiert und Einstrahlung/Schätzung/Wetter/Preise/Tageswerte
   geladen. Große Aggregate wie Anlagenkarte, Zubau, Segmente, Balkonkraftwerke und Ladesäulen kommen ohne
   weitere Abfragen direkt aus dem Aggregat bzw. dem Ladesäulen-Umkreis.
-- Verbrauchsannahmen, Jahresrückblick und E-Auto-Anteil gibt es nur für den Standardort bzw. wenn ein
-  AGS bekannt ist. Das Gedankenspiel steht auch anderen Orten offen: Sein Referenzjahr wird beim ersten
-  Aufruf aus den ortsbezogenen Ausrichtungs-Buckets und Open-Meteo-Archivdaten gebaut und in
-  `var/scenario/` gecacht; echte Jahresverbräuche können in `app.scenario.consumption_mwh` hinterlegt
-  werden, sonst stellt der Nutzer den Jahresverbrauch im Regler ein.
+- Der Jahresrückblick bleibt für den Standardort; der E-Auto-Anteil wird ortsbezogen über die
+  KBA-Gemeindepolygone aufgelöst. Den Stromverbrauch liefert für jeden Ort `ConsumptionResolver`:
+  lokale Angabe (Schwabmünchen), Konfiguration, Berliner Umweltatlas-WFS, UBA KomET oder die
+  bundesweite Schätzung aus Destatis-Einwohnerzahlen (`resources/consumption/population.json`) ×
+  5.000 kWh/Kopf, jeweils mit sichtbarer Qualitätskennzeichnung. Das Gedankenspiel steht allen Orten
+  offen: Sein Referenzjahr wird beim ersten Aufruf aus den ortsbezogenen Ausrichtungs-Buckets und
+  Open-Meteo-Archivdaten gebaut und in `var/scenario/` gecacht; echte Jahresverbräuche können in
+  `app.scenario.consumption_mwh` hinterlegt werden, sonst gilt der aufgelöste Verbrauch bzw. der Regler.
 - Die synthetischen Test-Fixtures enthalten Berlin (PLZ 10317), damit `make fixtures` den Ortswechsel
   lokal auch ohne die großen Exportdateien zeigen kann; `make mastr-aggregate` bzw. `make charging-germany`
   erzeugen die echten bundesweiten Dateien in `var/`.
@@ -319,6 +322,7 @@ Bestehende ortsbezogene Stationen (`POST /api/internal/import/charging`) bleiben
 - [x] **Eigenversorgungsquote:** Jahresstromverbrauch der Stadt über die BDEW-Standardlastprofile 2025 auf Viertelstundenwerte verteilen und mit der PV-Schätzung vergleichen. Umsetzung und Entscheidungen: `docs/superpowers/specs/2026-12-18-self-sufficiency-design.md`.
   - Profile: H25 (Haushalte, mit Dynamisierung) und G25 (Gewerbe, Kommune), je Monat und Tagtyp (Werktag, Samstag, Sonn-/Feiertag), als JSON in `config/load-profiles/`. Jedes Profil wird pro Kalenderjahr auf den Jahresverbrauch normiert.
   - Config `app.consumption.*`: drei Sektorwerte Haushalte 17.300 MWh, Gewerbe/Industrie 56.800 MWh, Kommune 2.400 MWh (Summe 76.500 MWh, Datenstand 2022); der Gewerbeanteil folgt zu 50 % einem konstanten Bandprofil (`commercial_band_share`), der Rest G25. Quelle: *Interkommunaler Energienutzungsplan und kommunale Wärmeplanung für 17 Kommunen der LAG Begegnungsland Lech-Wertach und der ILE „Zwischen Lech und Wertach“*, bifa Umweltinstitut, 27.03.2025, Kapitel 15 Schwabmünchen, https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf
+  - Andere Orte: Berlin WFS (Bezirke/PLZ, Datenlizenz Deutschland Zero 2.0), UBA KomET (freiwillige kommunale Bilanzen, Stand 15.12.2026: 36 Kommunen), sonst Einwohnerzahl aus Destatis GV-ISys (`resources/consumption/population.json`) × 5.000 kWh/Kopf (Schätzung, 30/65/5 % Haushalte/Gewerbe/Kommune). Qualität und Quelle stehen in `/api/meta`, `/ueber`, Footer und im Szenario; Caches in `var/consumption/` (`app:consumption:warm`, interner Cron).
   - Vergleichswert für `/ueber`: Laut Energienutzungsplan liegt das bilanzielle Verhältnis erneuerbarer Stromerzeugung (alle Quellen, nicht nur PV) zum Verbrauch bei 44 %
   - Quelle, Datenstand und Annahmen auf `/ueber` und in `GET /api/meta` ausgewiesen; Werte aktualisieren, sobald neuere Zahlen veröffentlicht werden
   - Hero-Zeile „Schwabmünchen deckt gerade X % seines Strombedarfs selbst“ und Quote für den Tag; im UI klar als Schätzung gekennzeichnet

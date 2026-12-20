@@ -28,6 +28,8 @@ Der Workflow startet nach grüner CI auf `main` oder manuell.
    - alle 15 Minuten: `https://singoldstrom.de/api/internal/cron/irradiance?token=<CRON_TOKEN>`
      (Einstrahlung, stündlich Temperatur, Preise, im Januar das Referenzjahr)
    - monatlich: `https://singoldstrom.de/api/internal/cron/ev-share?token=<CRON_TOKEN>` (E-Auto-Anteil)
+   - wöchentlich (optional, wärmt die Verbrauchscaches vor): `https://singoldstrom.de/api/internal/cron/consumption?token=<CRON_TOKEN>`
+     (Berlin WFS und UBA KomET; ohne Vorwärmen laden die Quellen beim ersten Ortsaufruf lazy)
    Alle anderen Orte aktualisieren sich beim ersten Aufruf nach spätestens zehn Minuten lazy über
    `PlaceRefresher`; ein Cronjob für jede Stadt ist nicht nötig.
 
