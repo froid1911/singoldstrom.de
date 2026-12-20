@@ -11,7 +11,7 @@ final class SummaryDto extends AbstractDto
 {
     public array $pv;
     public array $storage;
-    public array $charging;
+    public ChargingSummaryDto $charging;
     public LiveDataDto $live;
     public ConsumptionDto $consumption;
     public array $dataStatus;

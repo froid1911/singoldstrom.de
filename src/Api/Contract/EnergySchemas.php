@@ -89,6 +89,19 @@ final class EnergySchemas
                 'method',
                 'population',
             ]),
+            'ChargingSummary' => Schema::object([
+                'stationCount' => Schema::integer(),
+                'chargePointCount' => Schema::integer(),
+                'fastChargePointCount' => Schema::integer(),
+                'totalPowerKw' => Schema::number(),
+                'addedChargePointsThisYear' => Schema::integer(),
+            ], [
+                'stationCount',
+                'chargePointCount',
+                'fastChargePointCount',
+                'totalPowerKw',
+                'addedChargePointsThisYear',
+            ]),
             'Summary' => Schema::object([
                 'pv' => Schema::object([
                     'installedKwp' => Schema::number(),
@@ -102,19 +115,7 @@ final class EnergySchemas
                     'addedKwhThisYear' => Schema::number(),
                     'addedUnitsThisYear' => Schema::integer(),
                 ], ['capacityKwh', 'unitCount', 'addedKwhThisYear', 'addedUnitsThisYear']),
-                'charging' => Schema::object([
-                    'stationCount' => Schema::integer(),
-                    'chargePointCount' => Schema::integer(),
-                    'fastChargePointCount' => Schema::integer(),
-                    'totalPowerKw' => Schema::number(),
-                    'addedChargePointsThisYear' => Schema::integer(),
-                ], [
-                    'stationCount',
-                    'chargePointCount',
-                    'fastChargePointCount',
-                    'totalPowerKw',
-                    'addedChargePointsThisYear',
-                ]),
+                'charging' => Schema::ref('ChargingSummary'),
                 'live' => Schema::ref('LiveData'),
                 'consumption' => Schema::ref('Consumption'),
                 'dataStatus' => Schema::object([

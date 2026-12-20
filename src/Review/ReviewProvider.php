@@ -7,6 +7,7 @@ namespace App\Review;
 use App\Api\BalconyProvider;
 use App\Api\BuildoutProvider;
 use App\Api\Co2Factor;
+use App\Api\Dto\BuildoutYearDto;
 use App\Api\Dto\ReviewDto;
 use App\Api\Dto\ReviewYearsDto;
 use App\Api\LocalTime;
@@ -133,17 +134,17 @@ final readonly class ReviewProvider
     {
         $row = null;
         foreach ($this->buildout->years($place) as $candidate) {
-            if ($candidate['year'] !== $year) {
+            if ($candidate->year !== $year) {
                 continue;
             }
             $row = $candidate;
         }
 
         return [
-            'addedKwp' => $row['addedKwp'] ?? 0.0,
-            'addedUnits' => $row['addedUnits'] ?? 0,
-            'addedStorageKwh' => $row['addedStorageKwh'] ?? 0.0,
-            'addedChargePoints' => $row['addedChargePoints'] ?? 0,
+            'addedKwp' => $row instanceof BuildoutYearDto ? $row->addedKwp : 0.0,
+            'addedUnits' => $row instanceof BuildoutYearDto ? $row->addedUnits : 0,
+            'addedStorageKwh' => $row instanceof BuildoutYearDto ? $row->addedStorageKwh : 0.0,
+            'addedChargePoints' => $row instanceof BuildoutYearDto ? $row->addedChargePoints : 0,
             'balcony' => $this->balcony->addedInYear($place, $year),
         ];
     }

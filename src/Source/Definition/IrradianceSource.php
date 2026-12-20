@@ -39,6 +39,7 @@ final readonly class IrradianceSource implements DataSource
             importPolicy: new SourceImportPolicy(SourceFreshness::CronMinutes, failureIsRed: false),
             metaImport: true,
             metaImportPlace: true,
+            metaImportKey: ImportType::Irradiance,
             capabilities: new SourceCapabilities(
                 scope: SourceScope::Place,
                 delivery: SourceDelivery::Cron,

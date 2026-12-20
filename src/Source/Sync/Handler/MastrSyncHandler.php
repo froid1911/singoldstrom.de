@@ -35,6 +35,9 @@ final readonly class MastrSyncHandler implements SourceSyncHandler
             'aggregate' === $context->option('mode') || null === $context->payload && null !== $context->rawBody;
         if ($aggregate) {
             $body = $context->rawBody ?? '';
+            if ('' === $body) {
+                return new SourceSyncResult(false, message: 'Body must be an NDJSON stream.');
+            }
             $gzip = str_starts_with($body, "\x1f\x8b") || true === $context->option('gzip');
             $total = $context->option('total');
             $result = $this->germany->importRaw(

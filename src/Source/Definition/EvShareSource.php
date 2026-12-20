@@ -34,6 +34,7 @@ final readonly class EvShareSource implements DataSource
             importType: ImportType::EvShare,
             statusKind: SourceStatusKind::EvShare,
             metaImport: true,
+            metaImportKey: ImportType::EvShare,
             capabilities: new SourceCapabilities(delivery: SourceDelivery::Cron, cadence: SourceCadence::Quarterly),
             healthPolicy: new SourceHealthPolicy('E-Auto-Daten', SourceHealthKind::EvShare, priority: 60),
         );

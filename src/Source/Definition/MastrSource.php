@@ -42,6 +42,7 @@ final readonly class MastrSource implements DataSource
             metaImport: true,
             metaImportPlace: true,
             metaImportPlaceFallback: true,
+            metaImportKey: ImportType::Mastr,
             capabilities: new SourceCapabilities(
                 delivery: SourceDelivery::ExternalAction,
                 cadence: SourceCadence::Weekly,

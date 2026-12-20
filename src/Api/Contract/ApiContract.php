@@ -288,14 +288,6 @@ final class ApiContract
     {
         $cron = ['security' => [['cronToken' => []]]];
         $import = ['security' => [['importToken' => []]]];
-        $jsonBody = [
-            'required' => true,
-            'content' => ['application/json' => ['schema' => ['type' => 'object', 'additionalProperties' => true]]],
-        ];
-        $ndjsonBody = [
-            'required' => true,
-            'content' => ['application/x-ndjson' => ['schema' => Schema::string()]],
-        ];
 
         return [
             '/api/internal/cron/irradiance' => [
@@ -333,56 +325,6 @@ final class ApiContract
                     errors: [400],
                     security: $import,
                     responseOverrides: [400 => 'InternalDailyResponse'],
-                ),
-            ],
-            '/api/internal/import/mastr' => [
-                'post' => self::operation(
-                    'importMastr',
-                    'InternalRunResponse',
-                    parameters: [
-                        ['name' => 'plz', 'in' => 'query', 'required' => false, 'schema' => Schema::string()],
-                        ['name' => 'force', 'in' => 'query', 'required' => false, 'schema' => Schema::boolean()],
-                    ],
-                    errors: [400, 422],
-                    security: $import,
-                    requestBody: $jsonBody,
-                    responseOverrides: [400 => 'InternalErrorResponse', 422 => 'InternalRunResponse'],
-                ),
-            ],
-            '/api/internal/import/charging' => [
-                'post' => self::operation(
-                    'importCharging',
-                    'InternalRunResponse',
-                    parameters: [['name' => 'plz', 'in' => 'query', 'required' => false, 'schema' => Schema::string()]],
-                    errors: [400, 422],
-                    security: $import,
-                    requestBody: $jsonBody,
-                    responseOverrides: [400 => 'InternalErrorResponse', 422 => 'InternalRunResponse'],
-                ),
-            ],
-            '/api/internal/import/mastr-germany' => [
-                'post' => self::operation(
-                    'importMastrGermany',
-                    'InternalRunResponse',
-                    parameters: [
-                        ['name' => 'total', 'in' => 'query', 'required' => false, 'schema' => Schema::integer()],
-                        ['name' => 'chunk', 'in' => 'query', 'required' => false, 'schema' => Schema::integer()],
-                        ['name' => 'chunks', 'in' => 'query', 'required' => false, 'schema' => Schema::integer()],
-                    ],
-                    errors: [422],
-                    security: $import,
-                    requestBody: $ndjsonBody,
-                    responseOverrides: [422 => 'InternalRunResponse'],
-                ),
-            ],
-            '/api/internal/import/charging-germany' => [
-                'post' => self::operation(
-                    'importChargingGermany',
-                    'InternalRunResponse',
-                    errors: [422],
-                    security: $import,
-                    requestBody: $jsonBody,
-                    responseOverrides: [422 => 'InternalRunResponse'],
                 ),
             ],
             '/api/internal/migrate' => [

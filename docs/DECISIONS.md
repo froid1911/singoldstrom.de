@@ -4,7 +4,7 @@ Getroffene Entscheidungen aus „Offene Entscheidungen“ in `docs/PLAN.md` und 
 
 ## Import-Übertragung: HTTP-POST statt FTP-Ablage (Phase 1)
 
-Die Import-Workflows schicken die gefilterte JSON per `POST /api/internal/import/{mastr,charging}` mit Bearer-Token.
+Die Import-Workflows schicken die gefilterte JSON per `POST /api/internal/source/{mastr,charging}/sync` mit Bearer-Token.
 
 - Die Antwort kommt synchron zurück: Schlägt der Plausibilitätscheck fehl, liefert der Endpoint `422`,
   `curl -f` bricht ab und der Workflow wird rot. Bei einer FTP-Ablage bräuchte es einen zweiten Schritt
@@ -158,7 +158,7 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Solar-, Speicher- und Wasserkraftanlagen je Postleitzahl (8.165 PLZ: Betriebsleistung, Zubau je Jahr,
   Nutzungsbereiche/Art, Balkonkraftwerke, Ausrichtungs-Buckets, dazu die kartenfähigen Einzelanlagen nach
   den Sichtbarkeitsregeln) in die Tabelle `place_aggregate`. Die NDJSON-Datei ist ~83 MB (gzip ~15 MB) und
-  wird in Blöcken per `POST /api/internal/import/mastr-germany` hochgeladen; sie ersetzt jeweils alle Zeilen.
+  wird in Blöcken per `POST /api/internal/source/mastr/sync?mode=aggregate` hochgeladen; sie ersetzt jeweils alle Zeilen.
 - **Anlagenkarte:** Die Aggregate enthalten die anzeigefähigen Einzelanlagen (Betreiber ist Organisation oder
   Freifläche/Wasserkraft/Speicher, keine ausgeschlossenen Namen) mit Leistung, Ort und ggf. Name. Die
   Anlagenzahl/-leistung im Karten-Aggregat ergibt sich aus Betriebssumme minus gezeigte Punkte.
@@ -170,7 +170,7 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Standardort-Zeilen ohne Bundesland werden beim nächsten Zugriff ergänzt. So verwendet `/ueber` dasselbe
   Bundesland wie der Feiertagskalender der Lastprofile.
 - **Standardort bleibt detailliert:** Für Schwabmünchen (AGS 09772200) lädt der Workflow zusätzlich weiter
-  die gefilterte Anlagenliste (`app:mastr:extract` + `POST /api/internal/import/mastr`) für kommunale
+  die gefilterte Anlagenliste (`app:mastr:extract` + `POST /api/internal/source/mastr/sync`) für kommunale
   Anlagen, Anlagenänderungen und die Detailseiten. Orte mit eigenen Einheiten-Zeilen nutzen immer die
   Einheiten-Tabellen, alle anderen die Aggregate.
 - **Gebietsaggregate lazily:** `RegionAggregateProvider` summiert die `place_aggregate`-Zeilen der
@@ -283,7 +283,8 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   die Verbrauchsauflösung liefert `ConsumptionResolution` mit `available|missing|failed`. Das Frontend
   nutzt einen gemeinsamen Query-Client mit In-Flight-Deduplizierung und einem Polling-Timer je URL;
   Footer-Quellen kommen aus dem zentralen `/api/meta`-Katalog; bei Ladefehlern gibt es keinen zweiten
-  statischen Quellenkatalog im Frontend.
+  statischen Quellenkatalog im Frontend. Die Quelleneinträge tragen `importKey` und `inFooter`; auch
+  `/ueber` und `/daten` beziehen Zuordnungen, Quellen und Lizenzen aus `/api/meta`.
 - **Response-DTOs und Ladesäulen-Cluster:** `bin/console app:api:contract` erzeugt zusätzlich pro
   Objekt-Schema eine PHP-DTO-Klasse unter `src/Api/Dto`. Die antwortbildenden Provider-Methoden geben
   diese DTOs direkt aus; Controller liefern sie ohne erneute Array-Konvertierung. `AbstractDto`
@@ -306,9 +307,9 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   aus. Die Vorbereitung eines Aggregatorts läuft über `POST /api/places/{plz}/refresh` bzw.
   `POST /api/areas/{key}/refresh`; das Frontend wartet auf diesen Aufruf, bevor es die Dashboard-Endpunkte
   lädt. Tests rufen `PlaceRefresher` in ihrem Fixture-Setup explizit auf.
-- **Berechnungsgrenzen:** Die antwortbildenden Provider-Methoden liefern DTOs; interne Hilfsmethoden
-  (z. B. `BuildoutProvider::years`, `ChargingProvider::summary`) bleiben aus Kompatibilitätsgründen
-  array-basiert und werden an der Provider-Grenze hydriert.
+- **Berechnungsgrenzen:** Die antwortbildenden Provider-Methoden und die intern genutzten Helfer
+  `BuildoutProvider::years` sowie `ChargingProvider::summary` liefern generierte DTOs. Nur interne
+  Map-Helfer wie `ChargingProvider::byYear` behalten typisierte Array-Shapes.
 - **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-
    Schlüssel/-Namen, kreisfreie Städte) und den Berliner Bezirks-/PLZ-Grenzen von Berlin Open Data
    erzeugt: Deutschland (`de`), Bundesländer, Kreise/kreisfreie Städte und die zwölf Berliner Bezirke.

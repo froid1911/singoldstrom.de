@@ -15,7 +15,7 @@ export function Footer({ dataStatus, extraSources, consumptionSource }: FooterPr
   const meta = useApi<Meta>('/api/meta');
   const catalogSources =
     meta.status === 'ok'
-      ? meta.data.sources.filter((source) => !['consumption', 'load-profiles', 'population'].includes(source.key))
+      ? meta.data.sources.filter((source) => source.inFooter !== false)
       : null;
   return (
     <footer className="mt-16 bg-hero pb-[env(safe-area-inset-bottom)] text-hero-muted">

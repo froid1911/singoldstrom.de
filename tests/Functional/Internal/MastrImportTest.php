@@ -32,7 +32,7 @@ final class MastrImportTest extends WebTestCase
     {
         $client->request(
             'POST',
-            '/api/internal/import/mastr' . $query,
+            '/api/internal/source/mastr/sync' . $query,
             server: ['HTTP_AUTHORIZATION' => 'Bearer test-import-token', 'CONTENT_TYPE' => 'application/json'],
             content: is_string($payload) ? $payload : json_encode($payload, JSON_THROW_ON_ERROR),
         );
@@ -131,7 +131,7 @@ final class MastrImportTest extends WebTestCase
     public function testRequiresToken(): void
     {
         $client = static::createClient();
-        $client->request('POST', '/api/internal/import/mastr', content: '{}');
+        $client->request('POST', '/api/internal/source/mastr/sync', content: '{}');
 
         static::assertResponseStatusCodeSame(401);
     }

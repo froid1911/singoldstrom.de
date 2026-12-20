@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Api;
 
 use App\Api\Dto\ChargingStationsDto;
+use App\Api\Dto\ChargingSummaryDto;
 use App\Charging\NationalChargingAreaStats;
 use App\Entity\ChargingStation;
 use App\Entity\NationalChargingStation;
@@ -126,13 +127,10 @@ final readonly class ChargingProvider
         ];
     }
 
-    /**
-     * @return array{stationCount: int, chargePointCount: int, fastChargePointCount: int, totalPowerKw: float, addedChargePointsThisYear: int}
-     */
-    public function summary(Place $place, int $year): array
+    public function summary(Place $place, int $year): ChargingSummaryDto
     {
         if ($place->isArea()) {
-            return $this->areaStats->summary(self::areaPostalCodes($place), $year);
+            return ChargingSummaryDto::fromArray($this->areaStats->summary(self::areaPostalCodes($place), $year));
         }
         $stations = $this->stations($place);
         $points = static fn(array $list): int => array_sum(array_map(
@@ -140,7 +138,7 @@ final readonly class ChargingProvider
             $list,
         ));
 
-        return [
+        return ChargingSummaryDto::fromArray([
             'stationCount' => count($stations),
             'chargePointCount' => $points($stations),
             'fastChargePointCount' => $points(array_filter(
@@ -160,7 +158,7 @@ final readonly class ChargingProvider
                     (int) $s->commissionedAt?->format('Y') === $year
                 ),
             )),
-        ];
+        ]);
     }
 
     /**

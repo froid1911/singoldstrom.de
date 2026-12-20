@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Source\Definition;
 
+use App\Enum\ImportType;
 use App\Source\DataSource;
 use App\Source\SourceCadence;
 use App\Source\SourceCapabilities;
@@ -25,6 +26,7 @@ final readonly class SatelliteSource implements DataSource
             url: 'https://lsa-saf.eumetsat.int',
             license: 'CC BY 4.0 (Open-Meteo)',
             priority: 60,
+            metaImportKey: ImportType::Irradiance,
             capabilities: new SourceCapabilities(delivery: SourceDelivery::Cron, cadence: SourceCadence::Minutes15),
         );
     }

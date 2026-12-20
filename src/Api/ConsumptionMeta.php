@@ -24,7 +24,7 @@ final readonly class ConsumptionMeta
     ) {}
 
     /**
-     * @return list<array{key: string, name: string, publisher: string, url: string, license: string}>
+     * @return list<array{key: string, name: string, publisher: string, url: string, license: string, inFooter?: false}>
      */
     public function sources(ConsumptionData $data): array
     {
@@ -37,6 +37,7 @@ final readonly class ConsumptionMeta
                 'publisher' => $data->publisher,
                 'url' => $data->sourceUrl ?? '',
                 'license' => $data->license,
+                'inFooter' => false,
             ],
             $this->catalog->loadProfiles(),
         ];

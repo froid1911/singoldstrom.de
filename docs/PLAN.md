@@ -147,7 +147,7 @@ Enum-Mapping MaStR → Winkel (in `src/Estimation/OrientationMapper.php`, mit Te
 4. `app:mastr:extract` filtert denselben Export zusätzlich auf Schwabmünchen (`mastr-schwabmuenchen.json`)
    für Detailseiten, kommunale Anlagen und Anlagenänderungen.
 5. Der Workflow schickt die Aggregate in Blöcken (`chunk`/`chunks`, gzip) per
-   `POST /api/internal/import/mastr-germany` und die Detaildaten per `POST /api/internal/import/mastr`
+   `POST /api/internal/source/mastr/sync?mode=aggregate` und die Detaildaten per `POST /api/internal/source/mastr/sync`
    an die Produktion (Bearer-Token aus GitHub Secret). Die Aggregate ersetzen alle Zeilen in
    `place_aggregate`; der letzte Block schreibt einen `ImportRun`.
 6. Das Backend upsertet die Detail-Einheiten nach MaStR-Nummer, berechnet die `OrientationBucket`s neu
@@ -156,9 +156,9 @@ Enum-Mapping MaStR → Winkel (in `src/Estimation/OrientationMapper.php`, mit Te
 
 ### 5.2 Ladesäulen-Import (wöchentlich, GitHub Actions)
 `app:charging:extract --all` schreibt das komplette Register als NDJSON (~120.000 Stationen), der Workflow
-lädt es in Blöcken (gzip) per `POST /api/internal/import/charging-germany` in `national_charging_station`
+lädt es in Blöcken (gzip) per `POST /api/internal/source/charging/sync?scope=germany` in `national_charging_station`
 hoch. Die App filtert Stationen je Ort im Umkreis von `app.charging.radius_km` um den Ortsmittelpunkt.
-Bestehende ortsbezogene Stationen (`POST /api/internal/import/charging`) bleiben als Fallback.
+Bestehende ortsbezogene Stationen (`POST /api/internal/source/charging/sync`) bleiben als Fallback.
 
 ### 5.3 Einstrahlung und Schätzung (alle 15 Minuten, all-inkl-Cronjob)
 - all-inkl-Cronjobs rufen URLs auf. Endpoint: `POST|GET /api/internal/cron/irradiance?token=…`

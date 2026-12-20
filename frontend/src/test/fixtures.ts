@@ -107,16 +107,17 @@ export const meta: Meta = {
     { key: 'phone_charge', kwh: 0.015, source: 'Annahme' },
   ],
   sources: [
-    { key: 'kba', name: 'Pkw mit Elektroantrieb (Gemeinden)', publisher: 'Kraftfahrt-Bundesamt', url: 'https://www.kba.de', license: 'DL-DE-BY-2.0' },
-    { key: 'mastr', name: 'Marktstammdatenregister', publisher: 'Bundesnetzagentur', url: 'https://www.marktstammdatenregister.de', license: 'DL-DE-BY-2.0' },
-    { key: 'charging', name: 'Ladesäulenregister', publisher: 'Bundesnetzagentur', url: 'https://www.bundesnetzagentur.de', license: 'CC BY 4.0' },
-    { key: 'open-meteo', name: 'Open-Meteo', publisher: 'Open-Meteo.com', url: 'https://open-meteo.com', license: 'CC BY 4.0' },
+    { key: 'kba', name: 'Pkw mit Elektroantrieb (Gemeinden)', publisher: 'Kraftfahrt-Bundesamt', url: 'https://www.kba.de', license: 'DL-DE-BY-2.0', importKey: 'evShare' },
+    { key: 'mastr', name: 'Marktstammdatenregister', publisher: 'Bundesnetzagentur', url: 'https://www.marktstammdatenregister.de', license: 'DL-DE-BY-2.0', importKey: 'mastr' },
+    { key: 'charging', name: 'Ladesäulenregister', publisher: 'Bundesnetzagentur', url: 'https://www.bundesnetzagentur.de', license: 'CC BY 4.0', importKey: 'charging' },
+    { key: 'open-meteo', name: 'Open-Meteo', publisher: 'Open-Meteo.com', url: 'https://open-meteo.com', license: 'CC BY 4.0', importKey: 'irradiance' },
     {
       key: 'satellite',
       name: 'Satellitendaten EUMETSAT LSA SAF',
       publisher: 'EUMETSAT, über Open-Meteo.com',
       url: 'https://lsa-saf.eumetsat.int',
       license: 'CC BY 4.0 (Open-Meteo)',
+      importKey: 'irradiance',
     },
     {
       key: 'energy-charts',
@@ -145,6 +146,7 @@ export const meta: Meta = {
       publisher: 'Interkommunaler Energienutzungsplan Lech-Wertach, bifa Umweltinstitut, 2025',
       url: 'https://schwabmuenchen.de/wp-content/uploads/2025/06/550629_bifa_iENP_KWP_LechWertach_Gem-einden_Gemeindeteil-Schwabmuenchen.pdf',
       license: 'Veröffentlichung der Stadt Schwabmünchen',
+      inFooter: false,
     },
     {
       key: 'load-profiles',
@@ -152,6 +154,7 @@ export const meta: Meta = {
       publisher: 'BDEW',
       url: 'https://www.bdew.de/energie/standardlastprofile-strom/',
       license: 'Nutzung freigegeben',
+      inFooter: false,
     },
   ],
   imports: {

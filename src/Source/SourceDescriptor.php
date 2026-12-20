@@ -27,6 +27,7 @@ final readonly class SourceDescriptor
         public bool $metaImport = false,
         public bool $metaImportPlace = false,
         public bool $metaImportPlaceFallback = false,
+        public ?string $metaImportKey = null,
         public SourceCapabilities $capabilities = new SourceCapabilities(),
         public ?SourceHealthPolicy $healthPolicy = null,
     ) {}
@@ -47,16 +48,21 @@ final readonly class SourceDescriptor
     }
 
     /**
-     * @return array{key: string, name: string, publisher: string, url: string, license: string}
+     * @return array{key: string, name: string, publisher: string, url: string, license: string, importKey?: string}
      */
     public function catalogEntry(): array
     {
-        return [
+        $entry = [
             'key' => $this->catalogKey(),
             'name' => $this->name,
             'publisher' => $this->publisher,
             'url' => $this->url,
             'license' => $this->license,
         ];
+        if (null !== $this->metaImportKey) {
+            $entry['importKey'] = $this->metaImportKey;
+        }
+
+        return $entry;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use App\Api\Dto\BuildoutYearDto;
 use App\Entity\Place;
 use App\Enum\UnitStatus;
 use App\Repository\PvUnitRepository;
@@ -25,7 +26,7 @@ final readonly class BuildoutProvider
     ) {}
 
     /**
-     * @return list<array{year: int, addedKwp: float, cumulativeKwp: float, addedUnits: int, cumulativeUnits: int, addedStorageKwh: float, cumulativeStorageKwh: float, addedChargingKw: float, cumulativeChargingKw: float, addedChargePoints: int, cumulativeChargePoints: int}>
+     * @return list<BuildoutYearDto>
      */
     public function years(Place $place): array
     {
@@ -34,10 +35,10 @@ final readonly class BuildoutProvider
         if (null !== $aggregate) {
             $charging = $this->charging->byYear($place);
 
-            return array_map(static fn(array $row): array => [
+            return array_map(static fn(array $row): BuildoutYearDto => BuildoutYearDto::fromArray([
                 ...$row,
                 ...self::chargingYear($charging, $row['year']),
-            ], $aggregate);
+            ]), $aggregate);
         }
         /** @var list<array{from: int, to: ?int, value: float}> $pv */
         $pv = [];
@@ -62,7 +63,7 @@ final readonly class BuildoutProvider
         $charging = $this->charging->byYear($place);
         $years = [];
         for ($year = $first; $year <= $last; $year++) {
-            $years[] = [
+            $years[] = BuildoutYearDto::fromArray([
                 'year' => $year,
                 'addedKwp' => round(self::added($pv, $year), 1),
                 'cumulativeKwp' => round(self::cumulative($pv, $year), 1),
@@ -71,7 +72,7 @@ final readonly class BuildoutProvider
                 'addedStorageKwh' => round(self::added($storage, $year), 1),
                 'cumulativeStorageKwh' => round(self::cumulative($storage, $year), 1),
                 ...self::chargingYear($charging, $year),
-            ];
+            ]);
         }
 
         return $years;

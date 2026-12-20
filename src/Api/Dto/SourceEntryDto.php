@@ -14,6 +14,8 @@ final class SourceEntryDto extends AbstractDto
     public string $publisher;
     public string $url;
     public string $license;
+    public ?string $importKey = null;
+    public ?bool $inFooter = null;
 
     /**
      * @param array<string, mixed> $data

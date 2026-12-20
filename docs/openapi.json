@@ -1972,311 +1972,6 @@
                 }
             }
         },
-        "/api/internal/import/mastr": {
-            "post": {
-                "operationId": "importMastr",
-                "tags": [
-                    "internal"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalRunResponse"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Nicht autorisiert",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalErrorResponse"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalRunResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "plz",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "force",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "boolean"
-                        }
-                    }
-                ],
-                "security": {
-                    "security": [
-                        {
-                            "importToken": []
-                        }
-                    ]
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "additionalProperties": true
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/internal/import/charging": {
-            "post": {
-                "operationId": "importCharging",
-                "tags": [
-                    "internal"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalRunResponse"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Nicht autorisiert",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalErrorResponse"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalRunResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "plz",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    }
-                ],
-                "security": {
-                    "security": [
-                        {
-                            "importToken": []
-                        }
-                    ]
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "additionalProperties": true
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/internal/import/mastr-germany": {
-            "post": {
-                "operationId": "importMastrGermany",
-                "tags": [
-                    "internal"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalRunResponse"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Nicht autorisiert",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalRunResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "parameters": [
-                    {
-                        "name": "total",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "chunk",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    },
-                    {
-                        "name": "chunks",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "security": {
-                    "security": [
-                        {
-                            "importToken": []
-                        }
-                    ]
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/x-ndjson": {
-                            "schema": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/api/internal/import/charging-germany": {
-            "post": {
-                "operationId": "importChargingGermany",
-                "tags": [
-                    "internal"
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalRunResponse"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Nicht autorisiert",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ErrorResponse"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "OK",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/InternalRunResponse"
-                                }
-                            }
-                        }
-                    }
-                },
-                "security": {
-                    "security": [
-                        {
-                            "importToken": []
-                        }
-                    ]
-                },
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "additionalProperties": true
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/internal/migrate": {
             "post": {
                 "operationId": "migrate",
@@ -2543,6 +2238,13 @@
                     },
                     "license": {
                         "type": "string"
+                    },
+                    "importKey": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "inFooter": {
+                        "type": "boolean"
                     }
                 },
                 "additionalProperties": false,
@@ -2858,6 +2560,34 @@
                     "population"
                 ]
             },
+            "ChargingSummary": {
+                "type": "object",
+                "properties": {
+                    "stationCount": {
+                        "type": "integer"
+                    },
+                    "chargePointCount": {
+                        "type": "integer"
+                    },
+                    "fastChargePointCount": {
+                        "type": "integer"
+                    },
+                    "totalPowerKw": {
+                        "type": "number"
+                    },
+                    "addedChargePointsThisYear": {
+                        "type": "integer"
+                    }
+                },
+                "additionalProperties": false,
+                "required": [
+                    "stationCount",
+                    "chargePointCount",
+                    "fastChargePointCount",
+                    "totalPowerKw",
+                    "addedChargePointsThisYear"
+                ]
+            },
             "Summary": {
                 "type": "object",
                 "properties": {
@@ -2910,32 +2640,7 @@
                         ]
                     },
                     "charging": {
-                        "type": "object",
-                        "properties": {
-                            "stationCount": {
-                                "type": "integer"
-                            },
-                            "chargePointCount": {
-                                "type": "integer"
-                            },
-                            "fastChargePointCount": {
-                                "type": "integer"
-                            },
-                            "totalPowerKw": {
-                                "type": "number"
-                            },
-                            "addedChargePointsThisYear": {
-                                "type": "integer"
-                            }
-                        },
-                        "additionalProperties": false,
-                        "required": [
-                            "stationCount",
-                            "chargePointCount",
-                            "fastChargePointCount",
-                            "totalPowerKw",
-                            "addedChargePointsThisYear"
-                        ]
+                        "$ref": "#/components/schemas/ChargingSummary"
                     },
                     "live": {
                         "$ref": "#/components/schemas/LiveData"
@@ -5455,25 +5160,6 @@
                 "required": [
                     "status",
                     "rowCount",
-                    "message"
-                ]
-            },
-            "InternalErrorResponse": {
-                "type": "object",
-                "properties": {
-                    "status": {
-                        "type": "string",
-                        "enum": [
-                            "failed"
-                        ]
-                    },
-                    "message": {
-                        "type": "string"
-                    }
-                },
-                "additionalProperties": false,
-                "required": [
-                    "status",
                     "message"
                 ]
             },

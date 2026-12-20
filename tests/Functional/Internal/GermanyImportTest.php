@@ -32,14 +32,20 @@ final class GermanyImportTest extends WebTestCase
         string $query = '',
         bool $auth = true,
     ): void {
-        $server = ['CONTENT_TYPE' => 'application/x-ndjson'];
+        $server = ['CONTENT_TYPE' => str_contains($path, 'charging') ? 'application/json' : 'application/x-ndjson'];
         if ($auth) {
             $server['HTTP_AUTHORIZATION'] = 'Bearer test-import-token';
         }
         if ($gzip) {
             $server['HTTP_CONTENT_ENCODING'] = 'gzip';
         }
-        $client->request('POST', '/api/internal/import/' . $path . $query, server: $server, content: $content);
+        $url = match ($path) {
+            'mastr-germany' => '/api/internal/source/mastr/sync?mode=aggregate'
+                . ('' === $query ? '' : '&' . ltrim($query, '?')),
+            'charging-germany' => '/api/internal/source/charging/sync?scope=germany',
+            default => '/api/internal/source/' . $path . '/sync' . $query,
+        };
+        $client->request('POST', $url, server: $server, content: $content);
     }
 
     private static function em(): EntityManagerInterface
@@ -194,7 +200,7 @@ final class GermanyImportTest extends WebTestCase
         static::assertResponseStatusCodeSame(401);
 
         self::post($client, 'mastr-germany', '');
-        static::assertResponseStatusCodeSame(400);
+        static::assertResponseStatusCodeSame(422);
 
         self::post($client, 'mastr-germany', "no-json\n");
         static::assertResponseStatusCodeSame(422);

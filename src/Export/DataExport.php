@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Export;
 
 use App\Api\BuildoutProvider;
+use App\Api\Dto\BuildoutYearDto;
 use App\Api\EvShareProvider;
 use App\Api\LocalTime;
 use App\Api\SegmentProvider;
@@ -61,14 +62,14 @@ final readonly class DataExport
 
     private function buildoutCsv(Place $place): string
     {
-        $rows = array_map(static fn(array $year): array => [
-            $year['year'],
-            $year['addedUnits'],
-            $year['cumulativeUnits'],
-            round($year['addedKwp'], 1),
-            round($year['cumulativeKwp'], 1),
-            round($year['addedStorageKwh'], 1),
-            round($year['cumulativeStorageKwh'], 1),
+        $rows = array_map(static fn(BuildoutYearDto $year): array => [
+            $year->year,
+            $year->addedUnits,
+            $year->cumulativeUnits,
+            round($year->addedKwp, 1),
+            round($year->cumulativeKwp, 1),
+            round($year->addedStorageKwh, 1),
+            round($year->cumulativeStorageKwh, 1),
         ], $this->buildout->years($place));
 
         return CsvWriter::write([

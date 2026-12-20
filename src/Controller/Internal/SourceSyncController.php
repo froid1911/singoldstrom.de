@@ -13,8 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Generic entry point for push and pull syncs. Existing source-specific routes stay available for compatibility;
- * new sources only need a descriptor and a tagged sync handler.
+ * Generic entry point for push and pull syncs. Sources only need a descriptor and a tagged sync handler.
  */
 final readonly class SourceSyncController
 {
@@ -37,6 +36,13 @@ final readonly class SourceSyncController
         }
         $rawBody = $request->getContent();
         $payload = self::decode($rawBody, $request);
+        if (
+            '' !== $rawBody
+            && null === $payload
+            && str_contains(strtolower((string) $request->headers->get('Content-Type')), 'application/json')
+        ) {
+            return self::failure('Body must be a JSON object.', 400);
+        }
         $result = $this->runner->sync($key, $place, $payload, '' === $rawBody ? null : $rawBody, [
             'scope' => $request->query->getString('scope', 'place'),
             'mode' => $request->query->getString('mode', ''),

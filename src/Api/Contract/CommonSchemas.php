@@ -21,6 +21,8 @@ final class CommonSchemas
                 'publisher' => Schema::string(),
                 'url' => Schema::string(),
                 'license' => Schema::string(),
+                'importKey' => Schema::nullable(Schema::string()),
+                'inFooter' => Schema::boolean(),
             ], ['key', 'name', 'publisher', 'url', 'license']),
             'ImportStatus' => Schema::object([
                 'lastSuccessAt' => Schema::nullable(Schema::string()),

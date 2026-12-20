@@ -19,7 +19,7 @@ final readonly class SourceCatalog
     ) {}
 
     /**
-     * @return list<array{key: string, name: string, publisher: string, url: string, license: string}>
+     * @return list<array{key: string, name: string, publisher: string, url: string, license: string, importKey?: string}>
      */
     public function globalSources(): array
     {
@@ -30,7 +30,7 @@ final readonly class SourceCatalog
     }
 
     /**
-     * @return array{key: string, name: string, publisher: string, url: string, license: string}
+     * @return array{key: string, name: string, publisher: string, url: string, license: string, inFooter: false}
      */
     public function loadProfiles(): array
     {
@@ -40,11 +40,12 @@ final readonly class SourceCatalog
             'publisher' => 'BDEW',
             'url' => 'https://www.bdew.de/energie/standardlastprofile-strom/',
             'license' => 'Nutzung freigegeben',
+            'inFooter' => false,
         ];
     }
 
     /**
-     * @return array{key: string, name: string, publisher: string, url: string, license: string}|null
+     * @return array{key: string, name: string, publisher: string, url: string, license: string, inFooter: false}|null
      */
     public function population(): ?array
     {
@@ -59,6 +60,7 @@ final readonly class SourceCatalog
             'publisher' => $source['publisher'],
             'url' => $source['url'],
             'license' => $source['license'],
+            'inFooter' => false,
         ];
     }
 }

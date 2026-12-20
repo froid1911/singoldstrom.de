@@ -306,16 +306,10 @@ export function AboutPage() {
       {meta.status === 'ok' ? (
         <ul>
           {meta.data.sources.map((source) => {
-            // Forecast and satellite irradiance are fetched by the same cron run
-            const importKey: 'mastr' | 'charging' | 'irradiance' | 'evShare' | null =
-              source.key === 'open-meteo' || source.key === 'satellite'
-                ? 'irradiance'
-                : source.key === 'mastr' || source.key === 'charging'
-                  ? source.key
-                  : source.key === 'kba'
-                    ? 'evShare'
-                    : null;
-            const run = importKey === null ? null : meta.data.imports[importKey];
+            const run =
+              source.importKey == null
+                ? null
+                : (meta.data.imports as Record<string, Meta['imports']['mastr']>)[source.importKey];
             return (
               <li key={source.key}>
                 <a href={source.url}>{source.name}</a>, {source.publisher}, {source.license}

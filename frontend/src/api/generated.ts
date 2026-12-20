@@ -6,6 +6,8 @@ export interface SourceEntry {
   publisher: string;
   url: string;
   license: string;
+  importKey?: string | null;
+  inFooter?: boolean;
 }
 
 export interface ImportStatus {
@@ -86,10 +88,18 @@ export interface ConsumptionAssumptions {
   cacheStale?: boolean | null;
 }
 
+export interface ChargingSummary {
+  stationCount: number;
+  chargePointCount: number;
+  fastChargePointCount: number;
+  totalPowerKw: number;
+  addedChargePointsThisYear: number;
+}
+
 export interface Summary {
   pv: { installedKwp: number; unitCount: number; addedKwpThisYear: number; addedUnitsThisYear: number };
   storage: { capacityKwh: number; unitCount: number; addedKwhThisYear: number; addedUnitsThisYear: number };
-  charging: { stationCount: number; chargePointCount: number; fastChargePointCount: number; totalPowerKw: number; addedChargePointsThisYear: number };
+  charging: ChargingSummary;
   live: LiveData;
   consumption: Consumption;
   dataStatus: { stale: boolean; problems: Array<string> };
@@ -518,11 +528,6 @@ export interface InternalRunResponse {
   status: "running" | "success" | "failed";
   rowCount: number;
   message: string | null;
-}
-
-export interface InternalErrorResponse {
-  status: "failed";
-  message: string;
 }
 
 export interface InternalConsumptionResponse {
