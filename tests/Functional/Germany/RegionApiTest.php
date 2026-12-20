@@ -474,7 +474,7 @@ final class RegionApiTest extends ApiTestCase
         static::assertSame('Amtliche Daten', $summary['consumption']['qualityLabel']);
     }
 
-    public function testExtremelyLargeRegionOmitsStationFeaturesButKeepsSummaryFigures(): void
+    public function testExtremelyLargeRegionClustersStationFeaturesAndKeepsSummaryFigures(): void
     {
         $this->regionWorld();
         $this->insertBulkStations(8000);
@@ -482,12 +482,33 @@ final class RegionApiTest extends ApiTestCase
         $collection = $this->json('/api/charging-stations?area=de');
         static::assertSame('area', $collection['scope']);
         static::assertTrue($collection['truncated']);
-        static::assertSame([], $collection['features']);
+        static::assertTrue($collection['clustered']);
         static::assertSame(8004, $collection['totalStations']);
+        /** @var list<array<string, mixed>> $features */
+        $features = $collection['features'];
+        static::assertCount(2, $features);
+        static::assertSame(8003, $features[0]['properties']['clusterCount']);
+        static::assertSame(1, $features[1]['properties']['clusterCount']);
         static::assertSame(
             ['stationCount' => 8004, 'chargePointCount' => 8009, 'fastChargePointCount' => 6],
             $collection['summary'],
         );
+
+        $viewport = $this->json('/api/charging-stations?area=de&bbox=11.5,48.1,11.6,48.2&zoom=15');
+        static::assertTrue($viewport['truncated']);
+        static::assertFalse($viewport['clustered']);
+        /** @var list<array<string, mixed>> $viewportFeatures */
+        $viewportFeatures = $viewport['features'];
+        static::assertCount(1, $viewportFeatures);
+        static::assertSame('MUC-1', $viewportFeatures[0]['id']);
+
+        $clusteredViewport = $this->json('/api/charging-stations?area=de&bbox=13.4,52.4,13.6,52.6&zoom=10');
+        static::assertTrue($clusteredViewport['truncated']);
+        static::assertTrue($clusteredViewport['clustered']);
+        /** @var list<array<string, mixed>> $clusteredViewportFeatures */
+        $clusteredViewportFeatures = $clusteredViewport['features'];
+        static::assertNotEmpty($clusteredViewportFeatures);
+        static::assertGreaterThanOrEqual(8000, $clusteredViewportFeatures[0]['properties']['clusterCount']);
 
         $summary = $this->json('/api/summary?area=de');
         static::assertSame(8004, $summary['charging']['stationCount']);

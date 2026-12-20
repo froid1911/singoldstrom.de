@@ -283,9 +283,15 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   die Verbrauchsauflösung liefert `ConsumptionResolution` mit `available|missing|failed`. Das Frontend
   nutzt einen gemeinsamen Query-Client mit In-Flight-Deduplizierung und einem Polling-Timer je URL;
   Footer-Quellen kommen aus dem zentralen `/api/meta`-Katalog (mit statischem Fallback vor dem Laden).
-- **Berechnungsgrenzen:** Die Provider bleiben derzeit Read-Model-Bauer auf Array-Basis; die
-  Contract-Schicht erzwingt ihre Form zur Laufzeit. Ein vollständiger Umbau auf PHP-Response-DTOs wäre
-  der nächste mögliche Schritt, ändert aber die Provider- und Test-Signaturen breit.
+- **Response-DTOs und Ladesäulen-Cluster:** `bin/console app:api:contract` erzeugt zusätzlich pro
+  Objekt-Schema eine PHP-DTO-Klasse unter `src/Api/Dto`. Die Controller geben diese DTOs aus; ein
+  generischer Hydrator übernimmt verschachtelte Referenzen und erhält optionale Felder nur dann, wenn
+  sie in der Quelle vorkommen. Die Provider bleiben intern array-basiert, die API-Grenze ist typisiert.
+  Für sehr große Ladesäulen-Gebiete liefert `/api/charging-stations` serverseitige Cluster. Mit
+  `bbox` und `zoom` fordert die Karte beim Verschieben/Zoomen den sichtbaren Ausschnitt neu an; kleine
+  Ausschnitte liefern wieder einzelne Standorte, große bleiben geclustert.
+- **Berechnungsgrenzen:** Die Provider bleiben Read-Model-Bauer auf Array-Basis; die Contract-Schicht
+  und die generierten Response-DTOs erzwingen ihre Form an der API-Grenze.
 - **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-
    Schlüssel/-Namen, kreisfreie Städte) und den Berliner Bezirks-/PLZ-Grenzen von Berlin Open Data
    erzeugt: Deutschland (`de`), Bundesländer, Kreise/kreisfreie Städte und die zwölf Berliner Bezirke.

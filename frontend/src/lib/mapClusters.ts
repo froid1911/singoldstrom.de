@@ -2,6 +2,7 @@ export interface GeoPoint {
   id: string;
   latitude: number;
   longitude: number;
+  weight?: number;
 }
 
 export interface MapCluster<T extends GeoPoint> {
@@ -9,6 +10,7 @@ export interface MapCluster<T extends GeoPoint> {
   latitude: number;
   longitude: number;
   points: T[];
+  count?: number;
 }
 
 /** Screen-space grid used for grouping markers at the current zoom level. */
@@ -36,8 +38,20 @@ function unproject(x: number, y: number, zoom: number): { latitude: number; long
   return { latitude, longitude };
 }
 
+function weight(points: readonly GeoPoint[]): number {
+  return points.reduce((sum, point) => sum + (point.weight ?? 1), 0);
+}
+
 function single<T extends GeoPoint>(point: T): MapCluster<T> {
-  return { key: `p:${point.id}`, latitude: point.latitude, longitude: point.longitude, points: [point] };
+  const count = weight([point]);
+
+  return {
+    key: `p:${point.id}`,
+    latitude: point.latitude,
+    longitude: point.longitude,
+    points: [point],
+    ...(count === 1 ? {} : { count }),
+  };
 }
 
 /** Spreads markers at identical coordinates around their true position so all remain clickable. */
@@ -54,7 +68,14 @@ function fanOut<T extends GeoPoint>(group: readonly T[], zoom: number): MapClust
   return group.map((point, index) => {
     const angle = (2 * Math.PI * index) / group.length - Math.PI / 2;
     const center = unproject(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, zoom);
-    return { key: `p:${point.id}`, latitude: center.latitude, longitude: center.longitude, points: [point] };
+    const count = weight([point]);
+    return {
+      key: `p:${point.id}`,
+      latitude: center.latitude,
+      longitude: center.longitude,
+      points: [point],
+      ...(count === 1 ? {} : { count }),
+    };
   });
 }
 
@@ -121,11 +142,13 @@ export function clusterPoints<T extends GeoPoint>(
       sumY += y;
     }
     const center = unproject(sumX / cell.points.length, sumY / cell.points.length, zoom);
+    const count = weight(cell.points);
     result.push({
       key: `c:${zoom}:${cell.cellX}:${cell.cellY}`,
       latitude: center.latitude,
       longitude: center.longitude,
       points: cell.points,
+      ...(count === cell.points.length ? {} : { count }),
     });
   }
   return result;

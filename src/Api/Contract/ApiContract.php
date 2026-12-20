@@ -134,7 +134,11 @@ final class ApiContract
                 'get' => self::operation(
                     'getChargingStations',
                     'ChargingStations',
-                    parameters: $place,
+                    parameters: [
+                        ...$place,
+                        ['name' => 'bbox', 'in' => 'query', 'required' => false, 'schema' => Schema::string()],
+                        ['name' => 'zoom', 'in' => 'query', 'required' => false, 'schema' => Schema::integer()],
+                    ],
                     contentTypes: ['application/geo+json', 'application/json'],
                 ),
             ],

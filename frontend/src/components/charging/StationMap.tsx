@@ -1,5 +1,5 @@
 import 'leaflet/dist/leaflet.css';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaflet';
 import type { ChargingStationFeature, MapCenter } from '../../api/types';
 import { useThemeColors } from '../../hooks/useThemeColors';
@@ -24,11 +24,13 @@ export default function StationMap({
   selected,
   onSelect,
   center,
+  onViewportChange,
 }: {
   stations: ChargingStationFeature[];
   selected: string | null;
   onSelect: (id: string) => void;
   center: MapCenter;
+  onViewportChange?: (bbox: string, zoom: number) => void;
 }) {
   const { place } = usePlace();
   const area = place?.kind === 'area';
@@ -50,8 +52,30 @@ export default function StationMap({
     >
       <TileLayer url="/tiles/{z}/{x}/{y}.png" attribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
       <StationMarkers stations={stations} selected={selected} onSelect={onSelect} />
+      {onViewportChange ? <ViewportReporter onChange={onViewportChange} /> : null}
     </MapContainer>
   );
+}
+
+function ViewportReporter({ onChange }: { onChange: (bbox: string, zoom: number) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    const report = (): void => {
+      const bounds = map.getBounds();
+      onChange(
+        `${bounds.getWest().toFixed(5)},${bounds.getSouth().toFixed(5)},${bounds.getEast().toFixed(5)},${bounds.getNorth().toFixed(5)}`,
+        map.getZoom(),
+      );
+    };
+    map.on('moveend', report);
+    map.on('zoomend', report);
+    return () => {
+      map.off('moveend', report);
+      map.off('zoomend', report);
+    };
+  }, [map, onChange]);
+
+  return null;
 }
 
 function StationMarkers({
@@ -70,7 +94,13 @@ function StationMarkers({
     () =>
       stations.map((station) => {
         const [lon, lat] = station.geometry.coordinates;
-        return { id: station.id, latitude: lat, longitude: lon, station };
+        return {
+          id: station.id,
+          latitude: lat,
+          longitude: lon,
+          weight: station.properties.clusterCount ?? 1,
+          station,
+        };
       }),
     [stations],
   );
@@ -80,7 +110,13 @@ function StationMarkers({
     <>
       {clusters.map((cluster) => {
         const [point] = cluster.points;
-        if (cluster.points.length === 1 && point !== undefined) {
+        const clusterCount = cluster.count ?? cluster.points.length;
+        if (
+          cluster.points.length === 1 &&
+          clusterCount === 1 &&
+          point !== undefined &&
+          point.station.properties.clusterCount === undefined
+        ) {
           const station = point.station;
           const fast = station.properties.type === 'fast';
           return (

@@ -187,6 +187,7 @@ final class MapSchemas
                     'connectors' => Schema::array(Schema::string()),
                     'type' => Schema::ref('ChargingType'),
                     'commissionedAt' => Schema::nullable(Schema::string()),
+                    'clusterCount' => Schema::integer(),
                 ], [
                     'operator',
                     'street',
@@ -211,6 +212,7 @@ final class MapSchemas
                 ], ['stationCount', 'chargePointCount', 'fastChargePointCount']),
                 'totalStations' => Schema::integer(),
                 'truncated' => Schema::boolean(),
+                'clustered' => Schema::boolean(),
                 'features' => Schema::array(Schema::ref('ChargingStationFeature')),
             ], ['type', 'center', 'radiusKm', 'features']),
             'PlantKind' => Schema::enum(['pv-roof', 'pv-ground', 'hydro', 'storage']),

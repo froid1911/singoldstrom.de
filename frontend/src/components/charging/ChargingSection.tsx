@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import type { ChargingStations, ChargingType } from '../../api/types';
+import { useApi } from '../../hooks/useApi';
 import { formatNumber } from '../../lib/format';
 import { usePlace } from '../../place/PlaceContext';
 import { PowerBadge, StationDetails } from './StationDetails';
@@ -22,6 +23,10 @@ export function ChargingSection({ stations }: { stations: ChargingStations }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const truncated = stations.truncated === true;
+  if (truncated) {
+    return <TruncatedChargingSection stations={stations} />;
+  }
   const visible = stations.features.filter((station) => filter === 'all' || station.properties.type === filter);
   const points = visible.reduce((sum, station) => sum + station.properties.chargePoints, 0);
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
@@ -36,21 +41,6 @@ export function ChargingSection({ stations }: { stations: ChargingStations }) {
       setPage(Math.floor(index / PAGE_SIZE));
     }
   };
-
-  if (stations.truncated) {
-    return (
-      <section aria-labelledby="charging-map-heading" className="card">
-        <h2 id="charging-map-heading" className="text-h2 font-semibold">
-          Karte und Liste
-        </h2>
-        <p className="mt-3 text-sm text-muted">
-          Für {placeName} sind {formatNumber(stations.totalStations ?? 0)} Ladestandorte erfasst – zu viele für Karte und
-          Liste. Wähle ein Bundesland, eine Stadt, einen Kreis oder eine PLZ, um die Standorte einzeln zu sehen; die
-          Kennzahlen oben gelten für das gesamte Gebiet.
-        </p>
-      </section>
-    );
-  }
 
   return (
     <section aria-labelledby="charging-map-heading" className="card">
@@ -132,6 +122,62 @@ export function ChargingSection({ stations }: { stations: ChargingStations }) {
             </nav>
           ) : null}
         </div>
+      </div>
+    </section>
+  );
+}
+
+function TruncatedChargingSection({ stations }: { stations: ChargingStations }) {
+  const { placeName } = usePlace();
+  const [filter, setFilter] = useState<Filter>('all');
+  const [viewport, setViewport] = useState<{ bbox: string; zoom: number } | null>(null);
+  const mapUrl =
+    viewport !== null
+      ? `/api/charging-stations?bbox=${encodeURIComponent(viewport.bbox)}&zoom=${viewport.zoom}`
+      : '/api/charging-stations';
+  const mapData = useApi<ChargingStations>(mapUrl);
+  const mapStations = viewport !== null && mapData.status === 'ok' ? mapData.data : stations;
+  const visible = mapStations.features.filter((station) => filter === 'all' || station.properties.type === filter);
+  const handleViewport = useCallback((bbox: string, zoom: number): void => {
+    setViewport((previous) => (previous?.bbox === bbox && previous.zoom === zoom ? previous : { bbox, zoom }));
+  }, []);
+
+  return (
+    <section aria-labelledby="charging-map-heading" className="card">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="charging-map-heading" className="text-h2 font-semibold">
+            Karte und Liste
+          </h2>
+          <p className="text-sm text-muted" aria-live="polite">
+            {formatNumber(stations.totalStations ?? 0)} Ladestandorte in {placeName}. Die Karte zeigt Cluster; beim
+            Vergrößern werden einzelne Standorte sichtbar. Die Kennzahlen oben gelten für das gesamte Gebiet.
+          </p>
+        </div>
+        <div role="group" aria-label="Ladeart filtern" className="flex w-full gap-1 rounded-full bg-track p-1 sm:w-auto">
+          {FILTERS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={filter === item.key}
+              onClick={() => setFilter(item.key)}
+              className={`min-h-11 flex-auto rounded-full px-3 py-1 text-sm leading-tight font-semibold sm:flex-none sm:px-4 ${filter === item.key ? 'bg-btn text-btn-text' : 'text-muted hover:text-text'}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-5 h-96 lg:h-[36rem]">
+        <Suspense fallback={<div className="h-full rounded-tile bg-track" role="status">Karte wird geladen …</div>}>
+          <StationMap
+            stations={visible}
+            selected={null}
+            onSelect={() => undefined}
+            center={stations.center}
+            onViewportChange={handleViewport}
+          />
+        </Suspense>
       </div>
     </section>
   );

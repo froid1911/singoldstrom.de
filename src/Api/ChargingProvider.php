@@ -34,13 +34,27 @@ final readonly class ChargingProvider
     /**
      * @return array<string, mixed>
      */
-    public function featureCollection(Place $place): array
+    public function featureCollection(Place $place, ?string $bbox = null, ?int $zoom = null): array
     {
         if ($place->isArea()) {
             $postalCodes = self::areaPostalCodes($place);
             $counts = $this->areaStats->counts($postalCodes);
             $truncated = $counts['stationCount'] > self::MAX_FEATURES;
-            $stations = $truncated ? [] : $this->national->findByPostalCodes($postalCodes);
+            if (!$truncated) {
+                $stations = $this->national->findByPostalCodes($postalCodes);
+
+                return [
+                    'type' => 'FeatureCollection',
+                    'center' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
+                    'radiusKm' => $this->radiusKm,
+                    'scope' => 'area',
+                    'summary' => $counts,
+                    'totalStations' => $counts['stationCount'],
+                    'truncated' => false,
+                    'features' => array_map(self::feature(...), $stations),
+                ];
+            }
+            $map = $this->largeAreaFeatures($postalCodes, BoundingBox::parse($bbox), $zoom ?? 8);
 
             return [
                 'type' => 'FeatureCollection',
@@ -49,8 +63,9 @@ final readonly class ChargingProvider
                 'scope' => 'area',
                 'summary' => $counts,
                 'totalStations' => $counts['stationCount'],
-                'truncated' => $truncated,
-                'features' => array_map(self::feature(...), $stations),
+                'truncated' => true,
+                'clustered' => $map['clustered'],
+                'features' => $map['features'],
             ];
         }
 
@@ -59,6 +74,57 @@ final readonly class ChargingProvider
             'center' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
             'radiusKm' => $this->radiusKm,
             'features' => array_map(self::feature(...), $this->stations($place)),
+        ];
+    }
+
+    /**
+     * @param list<string>|null $postalCodes
+     * @param array{minLat: float, maxLat: float, minLon: float, maxLon: float}|null $bounds
+     *
+     * @return array{clustered: bool, features: list<array<string, mixed>>}
+     */
+    private function largeAreaFeatures(?array $postalCodes, ?array $bounds, int $zoom): array
+    {
+        if (null !== $bounds && $this->national->countInBounds($postalCodes, $bounds) <= self::MAX_FEATURES) {
+            $stations = $this->national->findInBounds($postalCodes, $bounds, self::MAX_FEATURES);
+
+            return ['clustered' => false, 'features' => array_map(self::feature(...), $stations)];
+        }
+        $cell = (360.0 / (2 ** max(1, min(18, $zoom)))) * (60.0 / 256.0);
+        $rows = $this->national->clusterInBounds($postalCodes, $bounds, $cell);
+
+        return ['clustered' => true, 'features' => array_map(self::clusterFeature(...), $rows)];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private static function clusterFeature(array $row): array
+    {
+        $count = max(1, (int) ($row['station_count'] ?? 0));
+        $chargePoints = max(0, (int) ($row['charge_points'] ?? 0));
+        $fastPoints = max(0, (int) ($row['fast_points'] ?? 0));
+        $latitude = (float) ($row['latitude'] ?? 0.0);
+        $longitude = (float) ($row['longitude'] ?? 0.0);
+
+        return [
+            'type' => 'Feature',
+            'id' => sprintf('cluster:%.5F:%.5F', $latitude, $longitude),
+            'geometry' => ['type' => 'Point', 'coordinates' => [$longitude, $latitude]],
+            'properties' => [
+                'operator' => sprintf('%d Standorte', $count),
+                'street' => '',
+                'postalCode' => '',
+                'city' => '',
+                'powerKw' => round((float) ($row['power_kw'] ?? 0.0), 1),
+                'chargePoints' => $chargePoints,
+                'connectors' => [],
+                'type' => $fastPoints > 0 && $fastPoints === $chargePoints ? 'fast' : 'normal',
+                'commissionedAt' => null,
+                'clusterCount' => $count,
+            ],
         ];
     }
 

@@ -97,17 +97,29 @@ describe('ChargingSection', () => {
     expect(within(list()).getAllByText(/kW · Normal/)).toHaveLength(2);
   });
 
-  it('explains when an area has too many stations for map and list', () => {
+  it('shows clusters instead of blocking a large area', async () => {
+    const first = chargingStations.features[0];
+    if (first === undefined) {
+      throw new Error('fixture missing');
+    }
     render(
       <ChargingSection
-        stations={{ ...chargingStations, scope: 'area', totalStations: 5188, truncated: true, features: [] }}
+        stations={{
+          ...chargingStations,
+          scope: 'area',
+          totalStations: 5188,
+          truncated: true,
+          clustered: true,
+          features: [{ ...first, properties: { ...first.properties, clusterCount: 5188 } }],
+        }}
       />,
     );
 
-    expect(screen.getByText(/zu viele für Karte und Liste/)).toHaveTextContent('5.188');
-    expect(screen.getByText(/Wähle ein Bundesland, eine Stadt, einen Kreis oder eine PLZ/)).toBeInTheDocument();
+    await screen.findByTestId('map');
+    expect(screen.getByText(/Karte zeigt Cluster/)).toHaveTextContent('5.188');
+    expect(screen.getByText(/beim Vergrößern werden einzelne Standorte sichtbar/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Liste der Ladestandorte' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('map')).not.toBeInTheDocument();
+    expect(screen.getByTestId('cluster-tooltip')).toHaveTextContent('5.188');
   });
 
   it('uses the area wording for smaller areas', async () => {

@@ -334,7 +334,7 @@ export interface ChargingStationFeature {
   type: "Feature";
   id: string;
   geometry: { type: "Point"; coordinates: [number, number] };
-  properties: { operator: string; street: string; postalCode: string; city: string; powerKw: number; chargePoints: number; connectors: Array<string>; type: ChargingType; commissionedAt: string | null };
+  properties: { operator: string; street: string; postalCode: string; city: string; powerKw: number; chargePoints: number; connectors: Array<string>; type: ChargingType; commissionedAt: string | null; clusterCount?: number };
 }
 
 export interface ChargingStations {
@@ -345,6 +345,7 @@ export interface ChargingStations {
   summary?: { stationCount: number; chargePointCount: number; fastChargePointCount: number };
   totalStations?: number;
   truncated?: boolean;
+  clustered?: boolean;
   features: Array<ChargingStationFeature>;
 }
 

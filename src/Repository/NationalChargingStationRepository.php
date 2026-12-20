@@ -60,6 +60,117 @@ class NationalChargingStationRepository extends ServiceEntityRepository
     }
 
     /**
+     * @param list<string>|null $postalCodes
+     * @param array{minLat: float, maxLat: float, minLon: float, maxLon: float} $bounds
+     */
+    public function countInBounds(?array $postalCodes, array $bounds): int
+    {
+        $qb = $this->createQueryBuilder('s')->select('COUNT(s.id)');
+        $this->applyRegion($qb, $postalCodes);
+        $qb
+            ->andWhere('s.latitude BETWEEN :minLat AND :maxLat')
+            ->andWhere('s.longitude BETWEEN :minLon AND :maxLon')
+            ->setParameter('minLat', $bounds['minLat'])
+            ->setParameter('maxLat', $bounds['maxLat'])
+            ->setParameter('minLon', $bounds['minLon'])
+            ->setParameter('maxLon', $bounds['maxLon']);
+
+        return (int) $qb->getQuery()->getSingleScalarResult();
+    }
+
+    /**
+     * @param list<string>|null $postalCodes
+     * @param array{minLat: float, maxLat: float, minLon: float, maxLon: float} $bounds
+     *
+     * @return list<NationalChargingStation>
+     */
+    public function findInBounds(?array $postalCodes, array $bounds, int $limit): array
+    {
+        $qb = $this->createQueryBuilder('s')->orderBy('s.totalPowerKw', 'DESC')->addOrderBy('s.externalId', 'ASC');
+        $this->applyRegion($qb, $postalCodes);
+        $qb
+            ->andWhere('s.latitude BETWEEN :minLat AND :maxLat')
+            ->andWhere('s.longitude BETWEEN :minLon AND :maxLon')
+            ->setParameter('minLat', $bounds['minLat'])
+            ->setParameter('maxLat', $bounds['maxLat'])
+            ->setParameter('minLon', $bounds['minLon'])
+            ->setParameter('maxLon', $bounds['maxLon'])
+            ->setMaxResults($limit);
+        /** @var list<NationalChargingStation> $stations */
+        $stations = $qb->getQuery()->getResult();
+
+        return $stations;
+    }
+
+    /**
+     * Aggregates the stations in the given region/viewport into a geographic grid.
+     *
+     * @param list<string>|null $postalCodes
+     * @param array{minLat: float, maxLat: float, minLon: float, maxLon: float}|null $bounds
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function clusterInBounds(?array $postalCodes, ?array $bounds, float $cellSize): array
+    {
+        $params = [];
+        $where = self::whereSql($postalCodes, $bounds, $params);
+        $cell = sprintf('%.6F', max(0.001, $cellSize));
+        $sql =
+            'SELECT AVG(latitude) AS latitude, AVG(longitude) AS longitude, COUNT(*) AS station_count, '
+            . 'COALESCE(SUM(charge_point_count), 0) AS charge_points, COALESCE(SUM(total_power_kw), 0) AS power_kw, '
+            . "COALESCE(SUM(CASE WHEN type = 'fast' THEN charge_point_count ELSE 0 END), 0) AS fast_points "
+            . 'FROM national_charging_station '
+            . $where
+            . " GROUP BY FLOOR(latitude / {$cell}), FLOOR(longitude / {$cell}) "
+            . 'ORDER BY station_count DESC LIMIT 8000';
+
+        /** @var list<array<string, mixed>> $rows */
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative($sql, $params);
+
+        return $rows;
+    }
+
+    /**
+     * @param list<string>|null $postalCodes
+     * @param array{minLat: float, maxLat: float, minLon: float, maxLon: float}|null $bounds
+     * @param list<mixed> $params
+     */
+    private static function whereSql(?array $postalCodes, ?array $bounds, array &$params): string
+    {
+        $conditions = [];
+        if (null !== $postalCodes) {
+            if ([] === $postalCodes) {
+                return 'WHERE 1 = 0';
+            }
+            $conditions[] = 'postal_code IN (' . implode(', ', array_fill(0, count($postalCodes), '?')) . ')';
+            array_push($params, ...$postalCodes);
+        }
+        if (null !== $bounds) {
+            $conditions[] = 'latitude BETWEEN ? AND ?';
+            $conditions[] = 'longitude BETWEEN ? AND ?';
+            array_push($params, $bounds['minLat'], $bounds['maxLat'], $bounds['minLon'], $bounds['maxLon']);
+        }
+
+        return [] === $conditions ? '' : 'WHERE ' . implode(' AND ', $conditions);
+    }
+
+    /**
+     * @param list<string>|null $postalCodes
+     */
+    private function applyRegion(\Doctrine\ORM\QueryBuilder $qb, ?array $postalCodes): void
+    {
+        if (null === $postalCodes) {
+            return;
+        }
+        if ([] === $postalCodes) {
+            $qb->andWhere('1 = 0');
+
+            return;
+        }
+        $qb->andWhere('s.postalCode IN (:codes)')->setParameter('codes', $postalCodes);
+    }
+
+    /**
      * Stations of a region (postal codes), largest charging power first; null returns all stations of Germany.
      *
      * @param list<string>|null $postalCodes

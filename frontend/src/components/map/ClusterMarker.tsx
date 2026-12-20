@@ -17,12 +17,12 @@ export function ClusterMarker<T extends GeoPoint>({
   return (
     <CircleMarker
       center={[cluster.latitude, cluster.longitude]}
-      radius={clusterRadius(cluster.points.length)}
+      radius={clusterRadius(cluster.count ?? cluster.points.length)}
       pathOptions={{ color: borderColor, weight: 2, fillColor: color, fillOpacity: 1 }}
       eventHandlers={{ click: onZoom }}
     >
       <Tooltip permanent direction="center" className="sg-cluster-label" opacity={1}>
-        {formatNumber(cluster.points.length)}
+        {formatNumber(cluster.count ?? cluster.points.length)}
       </Tooltip>
     </CircleMarker>
   );

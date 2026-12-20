@@ -84,7 +84,8 @@ describe('ChargingPage', () => {
     expect(within(figures).getByText('Standorte').nextElementSibling).toHaveTextContent('5.188');
     expect(within(figures).getByText('Ladepunkte').nextElementSibling).toHaveTextContent('7.976');
     expect(within(figures).getByText('Schnellladepunkte').nextElementSibling).toHaveTextContent('1.458');
-    expect(await screen.findByText(/zu viele für Karte und Liste/)).toBeInTheDocument();
+    expect(await screen.findByText(/Karte zeigt Cluster/)).toBeInTheDocument();
+    expect(await screen.findByTestId('map')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Liste der Ladestandorte' })).not.toBeInTheDocument();
     window.history.replaceState(null, '', '/');
   });

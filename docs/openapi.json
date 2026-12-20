@@ -372,6 +372,22 @@
                     },
                     {
                         "$ref": "#/components/parameters/PlaceArea"
+                    },
+                    {
+                        "name": "bbox",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "zoom",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
                     }
                 ]
             }
@@ -3983,6 +3999,9 @@
                             "commissionedAt": {
                                 "type": "string",
                                 "nullable": true
+                            },
+                            "clusterCount": {
+                                "type": "integer"
                             }
                         },
                         "additionalProperties": false,
@@ -4053,6 +4072,9 @@
                         "type": "integer"
                     },
                     "truncated": {
+                        "type": "boolean"
+                    },
+                    "clustered": {
                         "type": "boolean"
                     },
                     "features": {
