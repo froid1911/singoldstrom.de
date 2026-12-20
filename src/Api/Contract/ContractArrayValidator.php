@@ -23,10 +23,10 @@ final readonly class ContractArrayValidator
         if (!is_array($value) || !array_is_list($value)) {
             return [$path . ': expected array'];
         }
-        if (isset($schema['minItems']) && is_int($schema['minItems']) && count($value) < $schema['minItems']) {
+        if (is_int($schema['minItems'] ?? null) && count($value) < $schema['minItems']) {
             return [$path . ': array too short'];
         }
-        if (isset($schema['maxItems']) && is_int($schema['maxItems']) && count($value) > $schema['maxItems']) {
+        if (is_int($schema['maxItems'] ?? null) && count($value) > $schema['maxItems']) {
             return [$path . ': array too long'];
         }
         $items = Schema::asSchema($schema['items'] ?? null);

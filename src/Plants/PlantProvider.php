@@ -133,11 +133,21 @@ final readonly class PlantProvider
      */
     private static function collectAggregate(array $data): array
     {
+        [$points, $pointKw, $pointCount, $pointKwh] = self::aggregatePoints($data['points'] ?? null);
+
+        return [$points, self::remainingAggregate($data, $pointKw, $pointCount, $pointKwh)];
+    }
+
+    /**
+     * @return array{list<Plant>, array{pv: float, storage: float, hydro: float}, array{pv: int, storage: int, hydro: int}, float}
+     */
+    private static function aggregatePoints(mixed $rawPoints): array
+    {
         $points = [];
         $pointKw = ['pv' => 0.0, 'storage' => 0.0, 'hydro' => 0.0];
         $pointCount = ['pv' => 0, 'storage' => 0, 'hydro' => 0];
         $pointKwh = 0.0;
-        foreach (Aggregate::list($data['points'] ?? null) as $raw) {
+        foreach (Aggregate::list($rawPoints) as $raw) {
             $kind = PlantKind::tryFrom(Aggregate::text($raw, 'kind') ?? '');
             if (null === $kind) {
                 continue;
@@ -167,26 +177,36 @@ final readonly class PlantProvider
                 $pointKwh += $kwh;
             }
         }
+
+        return [$points, $pointKw, $pointCount, $pointKwh];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @param array{pv: float, storage: float, hydro: float} $pointKw
+     * @param array{pv: int, storage: int, hydro: int} $pointCount
+     *
+     * @return Aggregate
+     */
+    private static function remainingAggregate(array $data, array $pointKw, array $pointCount, float $pointKwh): array
+    {
         $pv = Aggregate::section(Aggregate::section($data, 'pv'), 'operating');
         $storage = Aggregate::section(Aggregate::section($data, 'storage'), 'operating');
         $hydro = Aggregate::section(Aggregate::section($data, 'hydro'), 'operating');
 
         return [
-            $points,
-            [
-                'pv' => [
-                    'units' => max(0, Aggregate::int($pv, 'units') - $pointCount['pv']),
-                    'kw' => round(max(0.0, Aggregate::float($pv, 'kwp') - $pointKw['pv']), 1),
-                ],
-                'storage' => [
-                    'units' => max(0, Aggregate::int($storage, 'units') - $pointCount['storage']),
-                    'kw' => round(max(0.0, Aggregate::float($storage, 'kw') - $pointKw['storage']), 1),
-                    'kwh' => round(max(0.0, Aggregate::float($storage, 'kwh') - $pointKwh), 1),
-                ],
-                'hydro' => [
-                    'units' => max(0, Aggregate::int($hydro, 'units') - $pointCount['hydro']),
-                    'kw' => round(max(0.0, Aggregate::float($hydro, 'kw') - $pointKw['hydro']), 1),
-                ],
+            'pv' => [
+                'units' => max(0, Aggregate::int($pv, 'units') - $pointCount['pv']),
+                'kw' => round(max(0.0, Aggregate::float($pv, 'kwp') - $pointKw['pv']), 1),
+            ],
+            'storage' => [
+                'units' => max(0, Aggregate::int($storage, 'units') - $pointCount['storage']),
+                'kw' => round(max(0.0, Aggregate::float($storage, 'kw') - $pointKw['storage']), 1),
+                'kwh' => round(max(0.0, Aggregate::float($storage, 'kwh') - $pointKwh), 1),
+            ],
+            'hydro' => [
+                'units' => max(0, Aggregate::int($hydro, 'units') - $pointCount['hydro']),
+                'kw' => round(max(0.0, Aggregate::float($hydro, 'kw') - $pointKw['hydro']), 1),
             ],
         ];
     }

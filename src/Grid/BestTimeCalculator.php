@@ -54,10 +54,12 @@ final readonly class BestTimeCalculator
         $sum = 0.0;
         $count = 0;
         foreach ($values as $timestamp => $value) {
-            if (null !== $value && $timestamp >= $from && $timestamp < ($from + 3600)) {
-                $sum += $value;
-                $count++;
+            if (!(null !== $value && $timestamp >= $from && $timestamp < ($from + 3600))) {
+                continue;
             }
+
+            $sum += $value;
+            $count++;
         }
 
         return 0 === $count ? null : $sum / $count;

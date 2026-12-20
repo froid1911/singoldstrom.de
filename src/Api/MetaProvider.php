@@ -12,7 +12,6 @@ use App\Estimation\OrientationMapper;
 use App\Repository\ImportRunRepository;
 use App\Repository\PvUnitRepository;
 use App\Source\SourceRegistry;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Sources, licences, data status and the assumptions of the estimate (shown on /ueber).

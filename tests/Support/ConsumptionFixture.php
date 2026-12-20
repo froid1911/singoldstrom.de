@@ -132,10 +132,13 @@ final class ConsumptionFixture
         if (!is_string($directory)) {
             return;
         }
-        foreach (glob(rtrim($directory, '/') . '/*') ?: [] as $file) {
-            if (is_file($file)) {
-                unlink($file);
+        $files = glob(rtrim($directory, '/') . '/*');
+        foreach (false === $files ? [] : $files as $file) {
+            if (!is_file($file)) {
+                continue;
             }
+
+            unlink($file);
         }
     }
 

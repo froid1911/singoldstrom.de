@@ -43,9 +43,11 @@ final class SourceSyncRegistry
         }
         $handlers = [];
         foreach ($this->taggedHandlers as $handler) {
-            if ($handler instanceof SourceSyncHandler) {
-                $handlers[$handler->key()] = $handler;
+            if (!$handler instanceof SourceSyncHandler) {
+                continue;
             }
+
+            $handlers[$handler->key()] = $handler;
         }
         ksort($handlers);
         $this->handlers = $handlers;

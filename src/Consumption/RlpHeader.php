@@ -40,36 +40,34 @@ final class RlpHeader
             'industry' => null,
             'municipal' => null,
         ];
+        $exact = [
+            'Gemeindeschlüssel' => 'code',
+            'Jahr' => 'year',
+            'Status Datengrundlage' => 'status',
+            'Name' => 'name',
+        ];
+        $prefixes = [
+            'Haushalte' => 'households',
+            'Gewerbe' => 'commerce',
+            'Wirtschaft' => 'industry',
+            'Kommunen' => 'municipal',
+        ];
         foreach ($cells as $index => $cell) {
             $cell = trim(str_replace("\u{FEFF}", '', $cell));
-            if ('Gemeindeschlüssel' === $cell) {
-                $map['code'] = $index;
-            } elseif ('Jahr' === $cell) {
-                $map['year'] = $index;
-            } elseif ('Status Datengrundlage' === $cell) {
-                $map['status'] = $index;
-            } elseif ('Name' === $cell) {
-                $map['name'] = $index;
-            } elseif (str_starts_with($cell, 'Haushalte')) {
-                $map['households'] = $index;
-            } elseif (str_starts_with($cell, 'Gewerbe')) {
-                $map['commerce'] = $index;
-            } elseif (str_starts_with($cell, 'Wirtschaft')) {
-                $map['industry'] = $index;
-            } elseif (str_starts_with($cell, 'Kommunen')) {
-                $map['municipal'] = $index;
+            $field = $exact[$cell] ?? null;
+            if (null === $field) {
+                foreach ($prefixes as $prefix => $candidate) {
+                    if (str_starts_with($cell, $prefix)) {
+                        $field = $candidate;
+                        break;
+                    }
+                }
+            }
+            if (null !== $field) {
+                $map[$field] = $index;
             }
         }
-        if (
-            null === $map['code']
-            || null === $map['year']
-            || null === $map['status']
-            || null === $map['name']
-            || null === $map['households']
-            || null === $map['commerce']
-            || null === $map['industry']
-            || null === $map['municipal']
-        ) {
+        if (in_array(null, $map, true)) {
             return null;
         }
 

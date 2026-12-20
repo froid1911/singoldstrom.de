@@ -30,9 +30,11 @@ final class SourceRegistry
         }
         $list = [];
         foreach ($this->taggedSources as $source) {
-            if ($source instanceof DataSource) {
-                $list[] = $source->descriptor();
+            if (!$source instanceof DataSource) {
+                continue;
             }
+
+            $list[] = $source->descriptor();
         }
         usort(
             $list,
@@ -101,7 +103,7 @@ final class SourceRegistry
         usort(
             $sources,
             static fn(SourceDescriptor $a, SourceDescriptor $b): int => (
-                [$b->healthPolicy?->priority ?? 0, $a->key] <=> [$a->healthPolicy?->priority ?? 0, $b->key]
+                [$b->healthPolicy->priority ?? 0, $a->key] <=> [$a->healthPolicy->priority ?? 0, $b->key]
             ),
         );
 

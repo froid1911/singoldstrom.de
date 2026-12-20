@@ -54,9 +54,11 @@ final readonly class MastrExtractor
         $catalog = [];
         foreach (XmlElementStream::files($directory, 'Katalogwerte') as $file) {
             foreach (XmlElementStream::read($file, 'Katalogwert') as $fields) {
-                if (array_key_exists('Id', $fields) && array_key_exists('Wert', $fields)) {
-                    $catalog[$fields['Id']] = $fields['Wert'];
+                if (!(array_key_exists('Id', $fields) && array_key_exists('Wert', $fields))) {
+                    continue;
                 }
+
+                $catalog[$fields['Id']] = $fields['Wert'];
             }
         }
 

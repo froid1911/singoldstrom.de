@@ -28,8 +28,9 @@ final class ResponseSchemaLocator
             }
             $content = is_array($response['content'] ?? null) ? $response['content'] : [];
             foreach ($content as $media) {
-                if (isset($media['schema']['$ref']) && is_string($media['schema']['$ref'])) {
-                    return substr($media['schema']['$ref'], (int) strrpos($media['schema']['$ref'], '/') + 1);
+                $ref = is_array($media['schema'] ?? null) ? $media['schema']['$ref'] ?? null : null;
+                if (is_string($ref)) {
+                    return substr($ref, (int) strrpos($ref, '/') + 1);
                 }
             }
 
@@ -41,7 +42,8 @@ final class ResponseSchemaLocator
 
     private static function matches(string $template, string $path): bool
     {
-        $parts = preg_split('/\{[^}]+\}/', $template) ?: [$template];
+        $parts = preg_split('/\{[^}]+\}/', $template);
+        $parts = false === $parts ? [$template] : $parts;
         $quoted = array_map(static fn(string $part): string => preg_quote($part, '#'), $parts);
 
         return 1 === preg_match('#^' . implode('[^/]+', $quoted) . '$#', $path);

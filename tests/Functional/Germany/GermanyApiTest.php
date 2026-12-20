@@ -12,7 +12,6 @@ use App\Entity\Place;
 use App\Entity\PlaceAggregate;
 use App\Enum\ChargingType;
 use App\Enum\ImportType;
-use App\Place\GeocodedPlace;
 use App\Place\PlaceRefresher;
 use App\Place\PlaceResolver;
 use App\Place\PlzGeocoder;

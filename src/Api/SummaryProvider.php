@@ -110,7 +110,7 @@ final readonly class SummaryProvider
         $today = $this->generation->day($place, $this->time->today());
         /** @var array{kwh: float, kwhSoFar: float, previousKwh: float, peakKw: float, peakTime: ?string} $totals */
         $totals = $today->totals;
-        $currentKw = $latest?->estimatedKw ?? 0.0;
+        $currentKw = $latest->estimatedKw ?? 0.0;
         $peak = $totals['peakKw'];
 
         return [

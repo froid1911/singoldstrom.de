@@ -16,11 +16,13 @@ final class DtoSchemaHelper
      */
     public static function reference(array $schema): ?string
     {
-        if (isset($schema['allOf'][0]['$ref']) && is_string($schema['allOf'][0]['$ref'])) {
-            return self::name($schema['allOf'][0]['$ref']);
+        $allOfRef = $schema['allOf'][0]['$ref'] ?? null;
+        if (is_string($allOfRef)) {
+            return self::name($allOfRef);
         }
-        if (isset($schema['$ref']) && is_string($schema['$ref'])) {
-            return self::name($schema['$ref']);
+        $ref = $schema['$ref'] ?? null;
+        if (is_string($ref)) {
+            return self::name($ref);
         }
 
         return null;
@@ -30,7 +32,7 @@ final class DtoSchemaHelper
     {
         $schema = ApiContract::schemas()[$schemaName] ?? null;
 
-        return is_array($schema) && 'object' === ($schema['type'] ?? null) && isset($schema['properties']);
+        return is_array($schema) && 'object' === ($schema['type'] ?? null) && is_array($schema['properties'] ?? null);
     }
 
     private static function name(string $ref): string

@@ -31,19 +31,19 @@ final class TypeScriptTypeRenderer
      */
     private static function baseType(array $schema): string
     {
-        if (isset($schema['$ref']) && is_string($schema['$ref'])) {
+        if (is_string($schema['$ref'] ?? null)) {
             return self::refName($schema['$ref']);
         }
-        if (isset($schema['allOf']) && is_array($schema['allOf'])) {
+        if (is_array($schema['allOf'] ?? null)) {
             return TypeScriptStructuredRenderer::unionTypes($schema['allOf'], ' & ');
         }
         if (array_key_exists('const', $schema)) {
             return json_encode($schema['const'], JSON_THROW_ON_ERROR);
         }
-        if (isset($schema['enum']) && is_array($schema['enum'])) {
+        if (is_array($schema['enum'] ?? null)) {
             return TypeScriptStructuredRenderer::literalUnion($schema['enum']);
         }
-        if (isset($schema['oneOf']) && is_array($schema['oneOf'])) {
+        if (is_array($schema['oneOf'] ?? null)) {
             return TypeScriptStructuredRenderer::unionTypes($schema['oneOf']);
         }
         $type = $schema['type'] ?? 'unknown';
@@ -82,7 +82,8 @@ final class TypeScriptTypeRenderer
         if (!is_string($description) || '' === trim($description)) {
             return '';
         }
-        $lines = preg_split('/\R/', trim($description)) ?: [];
+        $lines = preg_split('/\R/', trim($description));
+        $lines = false === $lines ? [] : $lines;
         if (1 === count($lines)) {
             return $indent . '/** ' . $lines[0] . ' */' . "\n";
         }

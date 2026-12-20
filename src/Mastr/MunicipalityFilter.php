@@ -50,12 +50,12 @@ final readonly class MunicipalityFilter
         $key = $fields['Gemeindeschluessel'] ?? null;
         $hasKey = null !== $this->municipalityKey && '' !== $this->municipalityKey;
         $postalMatches = in_array($fields['Postleitzahl'] ?? null, $this->postalCodes, true);
+        $postalFallback = $postalMatches && (null === $key || !$hasKey);
 
         return match (true) {
             $hasKey && $key === $this->municipalityKey => self::BY_KEY,
-            null === $key && $postalMatches => self::BY_POSTAL_CODE,
             // A place without its own AGS is matched by its postal code, whatever key the unit carries
-            !$hasKey && $postalMatches => self::BY_POSTAL_CODE,
+            $postalFallback => self::BY_POSTAL_CODE,
             $postalMatches => self::POSTAL_CODE_OTHER_KEY,
             default => self::NONE,
         };

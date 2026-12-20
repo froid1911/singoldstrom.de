@@ -47,9 +47,11 @@ final class BerlinConsumptionLookup
     {
         $latestYear = 0;
         foreach ($rows as $row) {
-            if (is_numeric($row['dataYear'] ?? null)) {
-                $latestYear = max($latestYear, (int) $row['dataYear']);
+            if (!is_numeric($row['dataYear'] ?? null)) {
+                continue;
             }
+
+            $latestYear = max($latestYear, (int) $row['dataYear']);
         }
         if ($latestYear <= 0) {
             return null;

@@ -35,10 +35,10 @@ final class TypeScriptStructuredRenderer
      */
     public static function objectType(array $schema): string
     {
-        if (isset($schema['properties']) && is_array($schema['properties'])) {
+        if (is_array($schema['properties'] ?? null)) {
             return self::inlineObject($schema);
         }
-        if (isset($schema['additionalProperties']) && is_array($schema['additionalProperties'])) {
+        if (is_array($schema['additionalProperties'] ?? null)) {
             return (
                 'Record<string, '
                 . TypeScriptTypeRenderer::type(Schema::asSchema($schema['additionalProperties']))

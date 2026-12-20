@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Monitoring;
 
 use App\Api\LocalTime;
-use App\Entity\ImportRun;
 use App\Entity\Place;
 use App\Enum\ImportStatus;
 use App\Repository\GridSignalRepository;
@@ -84,7 +83,7 @@ final readonly class DataHealth
     {
         $type = $source->importType ?? throw new \LogicException('Irradiance health source needs an import type.');
         $irradiance = $this->importRuns->findLatestSuccessful($type, $place);
-        $irradianceAt = $irradiance?->finishedAt ?? $irradiance?->startedAt;
+        $irradianceAt = $irradiance->finishedAt ?? $irradiance?->startedAt;
         if (
             !($place->isDefault || null !== $irradiance)
             || null !== $irradianceAt && ($now - $irradianceAt->getTimestamp()) <= ($this->maxCronAgeMinutes * 60)
@@ -94,7 +93,7 @@ final readonly class DataHealth
 
         return [
             'Die '
-                . ($source->healthPolicy?->label ?? $source->attribution->name)
+                . ($source->healthPolicy->label ?? $source->attribution->name)
                 . ' wurde seit über '
                 . $this->maxCronAgeMinutes
                 . ' Minuten nicht aktualisiert.',
@@ -137,7 +136,7 @@ final readonly class DataHealth
         $success = null === $place
             ? $this->importRuns->findLatestSuccessful($type)
             : $this->importRuns->findLatestSuccessfulForPlace($type, $place);
-        $at = $success?->finishedAt ?? $success?->startedAt;
+        $at = $success->finishedAt ?? $success?->startedAt;
         if (null !== $at && ($now - $at->getTimestamp()) > ($maxAgeDays * 86_400)) {
             return ['Die ' . $label . ' sind älter als ' . $maxAgeDays . ' Tage.'];
         }

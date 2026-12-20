@@ -24,10 +24,13 @@ final class ConsumptionCacheTest extends TestCase
     #[Override]
     protected function tearDown(): void
     {
-        foreach (glob($this->directory . '/*') ?: [] as $file) {
-            if (is_file($file)) {
-                unlink($file);
+        $files = glob($this->directory . '/*');
+        foreach (false === $files ? [] : $files as $file) {
+            if (!is_file($file)) {
+                continue;
             }
+
+            unlink($file);
         }
         if (is_dir($this->directory)) {
             rmdir($this->directory);

@@ -21,7 +21,7 @@ final class PlzQuery
         $this->raw = trim($query);
         if (1 === preg_match('/^(\d{2,5})(?:\s+(.+))?$/', $this->raw, $matches)) {
             $this->plzPrefix = $matches[1];
-            $text = isset($matches[2]) ? trim($matches[2]) : '';
+            $text = trim($matches[2] ?? '');
             $this->text = '' === $text ? null : $text;
             $this->variants = null === $this->text ? [] : PlzVariants::of($this->text);
         } else {

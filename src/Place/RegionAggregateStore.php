@@ -51,6 +51,7 @@ final readonly class RegionAggregateStore
             ]);
         } catch (UniqueConstraintViolationException) {
             // Another request won the race; both computed the same rows from place_aggregate.
+            return;
         }
     }
 

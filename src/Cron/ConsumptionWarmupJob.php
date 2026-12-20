@@ -26,7 +26,13 @@ final readonly class ConsumptionWarmupJob
         }
         $ok = [] !== $sources && !in_array('failed', $sources, true);
         $partial = in_array('ok', $sources, true);
+        $status = 'failed';
+        if ($ok) {
+            $status = 'success';
+        } elseif ($partial) {
+            $status = 'partial';
+        }
 
-        return ['status' => $ok ? 'success' : ($partial ? 'partial' : 'failed'), 'sources' => $sources];
+        return ['status' => $status, 'sources' => $sources];
     }
 }

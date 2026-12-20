@@ -36,9 +36,11 @@ final class HamburgXlsxXml
         }
         $nodes = [];
         foreach ($result as $entry) {
-            if ($entry instanceof SimpleXMLElement) {
-                $nodes[] = $entry;
+            if (!$entry instanceof SimpleXMLElement) {
+                continue;
             }
+
+            $nodes[] = $entry;
         }
 
         return $nodes;

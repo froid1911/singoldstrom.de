@@ -34,9 +34,11 @@ final readonly class PlzEntryData
         $longitude = is_numeric($raw[3] ?? null) ? (float) $raw[3] : 0.0;
         $aliases = [];
         foreach (is_array($raw[4] ?? null) ? $raw[4] : [] as $alias) {
-            if (is_string($alias) && '' !== $alias && $alias !== $name) {
-                $aliases[] = $alias;
+            if (!(is_string($alias) && '' !== $alias && $alias !== $name)) {
+                continue;
             }
+
+            $aliases[] = $alias;
         }
 
         return new self(

@@ -77,9 +77,11 @@ final class GermanyCommandsTest extends KernelTestCase
         $buildout = $pv['buildout'];
         $buildoutByYear = [];
         foreach ($buildout as $year => $row) {
-            if (is_array($row)) {
-                $buildoutByYear[(int) $year] = $row;
+            if (!is_array($row)) {
+                continue;
             }
+
+            $buildoutByYear[(int) $year] = $row;
         }
         /** @var array<string, mixed> $year2025 */
         $year2025 = $buildoutByYear[2025];

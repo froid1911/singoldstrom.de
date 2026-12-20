@@ -114,6 +114,14 @@ class PvUnit
 
     public function apply(PvUnitRecord $record, DateTimeImmutable $importedAt): void
     {
+        $this->applyTechnical($record);
+        $this->applyAddress($record);
+        $this->applyOperator($record);
+        $this->importedAt = $importedAt;
+    }
+
+    private function applyTechnical(PvUnitRecord $record): void
+    {
         $this->grossKwp = $record->grossKwp;
         $this->netKw = $record->netKw;
         $this->commissionedAt = $record->commissionedAt;
@@ -123,16 +131,23 @@ class PvUnit
         $this->orientation = $record->orientation;
         $this->tilt = $record->tilt;
         $this->usage = $record->usage;
+    }
+
+    private function applyAddress(PvUnitRecord $record): void
+    {
         $this->postalCode = $record->postalCode;
         $this->city = $record->city;
         $this->district = $record->district;
         $this->municipalityKey = $record->municipalityKey;
         $this->latitude = $record->latitude;
         $this->longitude = $record->longitude;
+    }
+
+    private function applyOperator(PvUnitRecord $record): void
+    {
         $this->municipal = null !== $record->municipal;
         $this->municipalName = $record->municipal?->name;
         $this->operatorOrganisation = $record->operator->organisation;
         $this->operatorName = $record->operator->name;
-        $this->importedAt = $importedAt;
     }
 }

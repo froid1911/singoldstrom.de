@@ -57,7 +57,7 @@ final class HamburgXlsxRows
     {
         $type = (string) $cell['t'];
         $valueNodes = HamburgXlsxXml::xpath($cell, 'm:v');
-        $value = isset($valueNodes[0]) ? (string) $valueNodes[0] : '';
+        $value = array_key_exists(0, $valueNodes) ? (string) $valueNodes[0] : '';
         if ('s' === $type) {
             return $shared[(int) $value] ?? '';
         }

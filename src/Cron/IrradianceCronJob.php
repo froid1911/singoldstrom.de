@@ -80,7 +80,7 @@ final readonly class IrradianceCronJob
         $buckets = $this->buckets->findAllForPlace($place);
         $aggregate = $this->fleet->aggregate($place);
 
-        return [] !== $buckets && (null === $aggregate || isset($deferredPlaceIds[$place->id ?? 0]));
+        return [] !== $buckets && (null === $aggregate || array_key_exists($place->id ?? 0, $deferredPlaceIds));
     }
 
     private function updateWeather(Place $place): void

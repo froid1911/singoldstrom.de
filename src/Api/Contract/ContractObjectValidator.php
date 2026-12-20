@@ -53,7 +53,7 @@ final readonly class ContractObjectValidator
      */
     private function propertyErrors(mixed $item, string $key, array $properties, array $schema, string $path): array
     {
-        if (isset($properties[$key]) && is_array($properties[$key])) {
+        if (is_array($properties[$key] ?? null)) {
             return $this->validator->checkValue($item, Schema::asSchema($properties[$key]), $path . '.' . $key);
         }
         if (false === ($schema['additionalProperties'] ?? true)) {

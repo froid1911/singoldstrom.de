@@ -31,7 +31,6 @@ class PlaceRepository extends ServiceEntityRepository
 
     public function findByKey(string $key): ?Place
     {
-        /** @var Place|null $place */
         $place = $this
             ->createQueryBuilder('p')
             ->where('p.regionKey = :key OR p.plz = :key')
@@ -40,7 +39,7 @@ class PlaceRepository extends ServiceEntityRepository
             ->getQuery()
             ->getOneOrNullResult();
 
-        return $place;
+        return $place instanceof Place ? $place : null;
     }
 
     /**

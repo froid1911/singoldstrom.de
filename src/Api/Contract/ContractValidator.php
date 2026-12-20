@@ -40,13 +40,13 @@ final class ContractValidator
         if (true === ($schema['nullable'] ?? false) && null === $value) {
             return [];
         }
-        if (isset($schema['$ref']) && is_string($schema['$ref'])) {
+        if (is_string($schema['$ref'] ?? null)) {
             return $this->checkReference($value, $schema['$ref'], $path);
         }
-        if (isset($schema['allOf']) && is_array($schema['allOf'])) {
+        if (is_array($schema['allOf'] ?? null)) {
             return $this->checkAllOf($value, $schema['allOf'], $path);
         }
-        if (isset($schema['oneOf']) && is_array($schema['oneOf'])) {
+        if (is_array($schema['oneOf'] ?? null)) {
             return $this->checkOneOf($value, $schema['oneOf'], $path);
         }
         $literalErrors = $this->checkLiteral($value, $schema, $path);
@@ -95,9 +95,11 @@ final class ContractValidator
     {
         $matches = 0;
         foreach ($schemas as $schema) {
-            if ([] === $this->checkValue($value, Schema::asSchema($schema), $path)) {
-                ++$matches;
+            if ([] !== $this->checkValue($value, Schema::asSchema($schema), $path)) {
+                continue;
             }
+
+            ++$matches;
         }
 
         return 1 === $matches ? [] : [$path . ': value matches ' . $matches . ' oneOf schemas'];
@@ -113,7 +115,7 @@ final class ContractValidator
         if (array_key_exists('const', $schema) && $value !== $schema['const']) {
             return [$path . ': expected constant ' . var_export($schema['const'], true)];
         }
-        if (isset($schema['enum']) && is_array($schema['enum']) && !in_array($value, $schema['enum'], true)) {
+        if (is_array($schema['enum'] ?? null) && !in_array($value, $schema['enum'], true)) {
             return [$path . ': value not in enum'];
         }
 

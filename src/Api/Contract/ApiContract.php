@@ -406,7 +406,7 @@ final class ApiContract
             unset($operation['responses']['401']);
         }
         foreach ($errors as $status) {
-            if (isset($responseOverrides[$status]) && is_string($responseOverrides[$status])) {
+            if (is_string($responseOverrides[$status] ?? null)) {
                 $operation['responses'][(string) $status] = self::response($responseOverrides[$status], [
                     'application/json',
                 ]);

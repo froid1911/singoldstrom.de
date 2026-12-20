@@ -21,10 +21,12 @@ final class BerlinConsumptionRows
         }
         $rows = [];
         foreach ($candidates as $row) {
-            if (is_array($row)) {
-                /** @var array<string, mixed> $row */
-                $rows[] = $row;
+            if (!is_array($row)) {
+                continue;
             }
+
+            /** @var array<string, mixed> $row */
+            $rows[] = $row;
         }
 
         return $rows;

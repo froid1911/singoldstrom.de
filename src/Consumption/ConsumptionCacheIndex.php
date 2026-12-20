@@ -20,7 +20,8 @@ final readonly class ConsumptionCacheIndex
     {
         $best = null;
         $bestTimestamp = null;
-        foreach (glob(rtrim($this->directory, '/') . '/' . $prefix . '*.json') ?: [] as $path) {
+        $files = glob(rtrim($this->directory, '/') . '/' . $prefix . '*.json');
+        foreach (false === $files ? [] : $files as $path) {
             $json = file_get_contents($path);
             if (false === $json) {
                 continue;

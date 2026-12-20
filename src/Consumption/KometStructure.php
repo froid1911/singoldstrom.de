@@ -46,9 +46,11 @@ final readonly class KometStructure
         }
         $positions = [];
         foreach ($dimensions as $position => $dimension) {
-            if (is_array($dimension) && is_string($dimension['id'] ?? null)) {
-                $positions[$dimension['id']] = (int) $position;
+            if (!(is_array($dimension) && is_string($dimension['id'] ?? null))) {
+                continue;
             }
+
+            $positions[$dimension['id']] = (int) $position;
         }
         foreach (self::REQUIRED as $required) {
             if (!array_key_exists($required, $positions)) {

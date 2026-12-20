@@ -66,9 +66,11 @@ final class KometRowBuilder
         }
         $sum = 0.0;
         foreach (['STROM', 'HEIZSTROM'] as $energy) {
-            if (is_numeric($values[$energy] ?? null)) {
-                $sum += (float) $values[$energy];
+            if (!is_numeric($values[$energy] ?? null)) {
+                continue;
             }
+
+            $sum += (float) $values[$energy];
         }
 
         return $sum;

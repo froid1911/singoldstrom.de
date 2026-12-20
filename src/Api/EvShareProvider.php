@@ -38,7 +38,7 @@ final readonly class EvShareProvider
             $names[$row->ags] = $row->municipality;
         }
         $run = $this->importRuns->findLatestSuccessful(ImportType::EvShare);
-        $fetchedAt = $run?->finishedAt ?? $run?->startedAt ?? $this->rows->latestFetchedAt();
+        $fetchedAt = $run->finishedAt ?? $run->startedAt ?? $this->rows->latestFetchedAt();
 
         [$series, $primaryAgs] = match (true) {
             $place->isDefault => [

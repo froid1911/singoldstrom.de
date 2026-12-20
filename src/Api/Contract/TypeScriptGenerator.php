@@ -36,10 +36,10 @@ final class TypeScriptGenerator
     private static function declaration(string $name, array $schema): string
     {
         $prefix = TypeScriptTypeRenderer::comment($schema['description'] ?? null);
-        if ('object' === ($schema['type'] ?? null) && isset($schema['properties']) && is_array($schema['properties'])) {
+        if ('object' === ($schema['type'] ?? null) && is_array($schema['properties'] ?? null)) {
             return $prefix . self::interface($name, $schema);
         }
-        if (isset($schema['enum']) && is_array($schema['enum'])) {
+        if (is_array($schema['enum'] ?? null)) {
             return (
                 $prefix
                 . 'export type '
@@ -49,7 +49,7 @@ final class TypeScriptGenerator
                 . ';'
             );
         }
-        if (isset($schema['oneOf']) && is_array($schema['oneOf'])) {
+        if (is_array($schema['oneOf'] ?? null)) {
             return (
                 $prefix
                 . 'export type '

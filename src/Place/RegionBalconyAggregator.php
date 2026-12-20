@@ -37,9 +37,11 @@ final class RegionBalconyAggregator
             ];
         }
         foreach (Aggregate::section($balcony, 'operatingByYear') as $year => $count) {
-            if (is_numeric($count)) {
-                $this->operatingByYear[$year] = ($this->operatingByYear[$year] ?? 0) + (int) $count;
+            if (!is_numeric($count)) {
+                continue;
             }
+
+            $this->operatingByYear[$year] = ($this->operatingByYear[$year] ?? 0) + (int) $count;
         }
     }
 

@@ -87,9 +87,11 @@ final readonly class AggregateBalcony
         $balcony = Aggregate::section(Aggregate::section($aggregate, 'pv'), 'balcony');
         $hidden = 0;
         foreach (Aggregate::section($balcony, 'operatingByYear') as $year => $count) {
-            if (null === $this->row($years[(int) $year] ?? null)['addedKwp']) {
-                $hidden += is_numeric($count) ? (int) $count : 0;
+            if (null !== $this->row($years[(int) $year] ?? null)['addedKwp']) {
+                continue;
             }
+
+            $hidden += is_numeric($count) ? (int) $count : 0;
         }
 
         return $hidden > 0 && $hidden < $this->minGroup;

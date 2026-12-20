@@ -18,7 +18,7 @@ final class PhpDtoGenerator
         $dtoSchemas = self::dtoSchemas($schemas);
         $files = [];
         foreach ($schemas as $name => $schema) {
-            if (!isset($dtoSchemas[$name])) {
+            if (!array_key_exists($name, $dtoSchemas)) {
                 continue;
             }
             $files['src/Api/Dto/' . $name . 'Dto.php'] = self::render($name, $schema, $schemas, $dtoSchemas);
@@ -36,9 +36,11 @@ final class PhpDtoGenerator
     {
         $result = [];
         foreach ($schemas as $name => $schema) {
-            if ('object' === ($schema['type'] ?? null) && isset($schema['properties'])) {
-                $result[$name] = true;
+            if ('object' !== ($schema['type'] ?? null) || !is_array($schema['properties'] ?? null)) {
+                continue;
             }
+
+            $result[$name] = true;
         }
 
         return $result;

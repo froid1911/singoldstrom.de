@@ -69,19 +69,19 @@ final class HolidayCalendar
             sprintf('%04d-12-25', $year),
             sprintf('%04d-12-26', $year),
         ];
-        if (isset(self::EPIPHANY[$state])) {
+        if (array_key_exists($state, self::EPIPHANY)) {
             $days[] = sprintf('%04d-01-06', $year);
         }
-        if (isset(self::CORPUS_CHRISTI[$state])) {
+        if (array_key_exists($state, self::CORPUS_CHRISTI)) {
             $days[] = $easter->modify('+60 days')->format('Y-m-d');
         }
-        if (isset(self::ASSUMPTION[$state]) || 'Bayern' === $state && $bavarianAssumption) {
+        if (array_key_exists($state, self::ASSUMPTION) || 'Bayern' === $state && $bavarianAssumption) {
             $days[] = sprintf('%04d-08-15', $year);
         }
-        if (isset(self::REFORMATION[$state])) {
+        if (array_key_exists($state, self::REFORMATION)) {
             $days[] = sprintf('%04d-10-31', $year);
         }
-        if (isset(self::ALL_SAINTS[$state])) {
+        if (array_key_exists($state, self::ALL_SAINTS)) {
             $days[] = sprintf('%04d-11-01', $year);
         }
         if ('Sachsen' === $state) {

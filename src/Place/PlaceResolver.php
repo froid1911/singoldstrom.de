@@ -80,20 +80,35 @@ final readonly class PlaceResolver
      */
     public function findOrCreateArea(string $key): ?Place
     {
-        $existing = $this->places->findByKey($key);
+        $existing = $this->findArea($key);
         if (null !== $existing) {
-            if (null === $existing->regionKey || null === $existing->stateCode) {
-                $existing->rememberRegionKey($key);
-                $existing->rememberState($existing->state ?? '');
-                $this->entityManager->flush();
-            }
-
             return $existing;
         }
         $region = $this->regions->find($key);
         if (null === $region) {
             return null;
         }
+
+        return $this->createArea($region);
+    }
+
+    private function findArea(string $key): ?Place
+    {
+        $existing = $this->places->findByKey($key);
+        if (null === $existing) {
+            return null;
+        }
+        if (null === $existing->regionKey || null === $existing->stateCode) {
+            $existing->rememberRegionKey($key);
+            $existing->rememberState($existing->state ?? '');
+            $this->entityManager->flush();
+        }
+
+        return $existing;
+    }
+
+    private function createArea(RegionEntry $region): Place
+    {
         $place = new Place(
             $region->key,
             $region->name,
@@ -111,9 +126,9 @@ final readonly class PlaceResolver
             $this->entityManager->flush();
         } catch (UniqueConstraintViolationException) {
             $this->entityManager->clear();
-            $existing = $this->places->findByKey($key);
+            $existing = $this->places->findByKey($region->key);
             if (null === $existing) {
-                throw new GeocodingFailed(sprintf('Gebiet %s konnte nicht gespeichert werden.', $key));
+                throw new GeocodingFailed(sprintf('Gebiet %s konnte nicht gespeichert werden.', $region->key));
             }
 
             return $existing;
@@ -133,16 +148,16 @@ final readonly class PlaceResolver
         if (null !== $existing) {
             return $existing;
         }
-
         if ($plz === ($this->defaultPostalCodes[0] ?? null)) {
             return $this->defaultPlace();
         }
-
         $geocoded = $this->directory->find($plz)?->toGeocodedPlace() ?? $this->geocoder->geocode($plz);
-        if (null === $geocoded) {
-            return null;
-        }
 
+        return null === $geocoded ? null : $this->createPlace($plz, $geocoded);
+    }
+
+    private function createPlace(string $plz, GeocodedPlace $geocoded): Place
+    {
         $place = new Place(
             $plz,
             $geocoded->name,

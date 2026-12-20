@@ -32,7 +32,10 @@ final class XmlElementStream
 
         try {
             // Jump to the first element of the wanted type
-            while ($reader->read() && !(XMLReader::ELEMENT === $reader->nodeType && $element === $reader->localName)) {
+            while ($reader->read()) {
+                if (XMLReader::ELEMENT === $reader->nodeType && $element === $reader->localName) {
+                    break;
+                }
             }
 
             while (XMLReader::ELEMENT === $reader->nodeType && $element === $reader->localName) {

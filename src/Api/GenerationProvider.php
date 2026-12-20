@@ -63,7 +63,7 @@ final readonly class GenerationProvider
                     static fn(GenerationEstimate $estimate): float => $estimate->estimatedKw,
                     $previous,
                 )),
-                'peakKw' => $peak?->estimatedKw ?? 0.0,
+                'peakKw' => $peak->estimatedKw ?? 0.0,
                 'peakTime' => null === $peak ? null : $this->time->format($peak->timestamp),
             ],
         ]);

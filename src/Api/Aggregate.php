@@ -62,9 +62,11 @@ final class Aggregate
         }
         $list = [];
         foreach ($data as $item) {
-            if (is_array($item)) {
-                $list[] = $item;
+            if (!is_array($item)) {
+                continue;
             }
+
+            $list[] = $item;
         }
 
         return $list;

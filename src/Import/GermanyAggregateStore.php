@@ -26,7 +26,7 @@ final readonly class GermanyAggregateStore
         $count = 0;
         $this->entityManager
             ->getConnection()
-            ->transactional(function (Connection $connection) use ($handle, $replace, $now, &$count): void {
+            ->transactional(static function (Connection $connection) use ($handle, $replace, $now, &$count): void {
                 if ($replace) {
                     $connection->executeStatement('DELETE FROM place_aggregate');
                     $connection->executeStatement('DELETE FROM region_aggregate');

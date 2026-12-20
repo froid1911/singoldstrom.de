@@ -43,9 +43,11 @@ final readonly class WuerzburgConsumptionProvider implements ConsumptionSource
                 continue;
             }
             foreach ($criterion['names'] as $name) {
-                if (is_string($name)) {
-                    $names[] = $name;
+                if (!is_string($name)) {
+                    continue;
                 }
+
+                $names[] = $name;
             }
         }
         $this->names = array_values(array_unique($names));

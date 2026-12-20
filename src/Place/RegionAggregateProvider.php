@@ -32,24 +32,44 @@ final class RegionAggregateProvider
         if (null === $region) {
             return null;
         }
-        if (isset($this->cache[$key])) {
+        $cached = $this->cached($key);
+
+        return null !== $cached ? $cached : $this->lockAndBuild($key, $region);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function cached(string $key): ?array
+    {
+        if (array_key_exists($key, $this->cache)) {
             return $this->cache[$key];
         }
         $cached = $this->store->find($key);
-        if (null !== $cached) {
-            return $this->cache[$key] = $cached;
+        if (null === $cached) {
+            return null;
         }
+        $this->cache[$key] = $cached;
 
+        return $cached;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function lockAndBuild(string $key, RegionEntry $region): array
+    {
         $handle = $this->store->lock($key);
         try {
-            $cached = $this->store->find($key);
+            $cached = $this->cached($key);
             if (null !== $cached) {
-                return $this->cache[$key] = $cached;
+                return $cached;
             }
             $data = $this->build($region);
             $this->store->save($key, $data);
+            $this->cache[$key] = $data;
 
-            return $this->cache[$key] = $data;
+            return $data;
         } finally {
             $this->store->release($handle);
         }

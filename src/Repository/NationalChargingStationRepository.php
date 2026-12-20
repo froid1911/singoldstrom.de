@@ -96,10 +96,22 @@ class NationalChargingStationRepository extends ServiceEntityRepository
             ->setParameter('minLon', $bounds['minLon'])
             ->setParameter('maxLon', $bounds['maxLon'])
             ->setMaxResults($limit);
-        /** @var list<NationalChargingStation> $stations */
-        $stations = $qb->getQuery()->getResult();
+        return self::onlyStations($qb->getQuery()->getResult());
+    }
 
-        return $stations;
+    /**
+     * @return list<NationalChargingStation>
+     */
+    private static function onlyStations(mixed $result): array
+    {
+        if (!is_array($result)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $result,
+            static fn(mixed $station): bool => $station instanceof NationalChargingStation,
+        ));
     }
 
     /**
@@ -125,9 +137,7 @@ class NationalChargingStationRepository extends ServiceEntityRepository
             . 'ORDER BY station_count DESC LIMIT 8000';
 
         /** @var list<array<string, mixed>> $rows */
-        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative($sql, $params);
-
-        return $rows;
+        return $this->getEntityManager()->getConnection()->fetchAllAssociative($sql, $params);
     }
 
     /**
@@ -187,9 +197,6 @@ class NationalChargingStationRepository extends ServiceEntityRepository
             $qb->where('s.postalCode IN (:codes)')->setParameter('codes', $postalCodes);
         }
 
-        /** @var list<NationalChargingStation> $stations */
-        $stations = $qb->getQuery()->getResult();
-
-        return $stations;
+        return self::onlyStations($qb->getQuery()->getResult());
     }
 }

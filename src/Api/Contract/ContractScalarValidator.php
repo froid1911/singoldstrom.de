@@ -19,11 +19,7 @@ final class ContractScalarValidator
         if (!is_string($value)) {
             return [$path . ': expected string'];
         }
-        if (
-            isset($schema['pattern'])
-            && is_string($schema['pattern'])
-            && 1 !== preg_match('/' . $schema['pattern'] . '/', $value)
-        ) {
+        if (is_string($schema['pattern'] ?? null) && 1 !== preg_match('/' . $schema['pattern'] . '/', $value)) {
             return [$path . ': string does not match pattern'];
         }
 

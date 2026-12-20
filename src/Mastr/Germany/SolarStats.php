@@ -74,13 +74,16 @@ final class SolarStats
         if (null === $lifetime || null === $year) {
             return;
         }
-        $event = $this->buildout[$year] ??= new BuildoutEvent();
-        $event->add($gross);
+        $this->buildout[$year] ??= new BuildoutEvent();
+        $this->buildout[$year]->add($gross);
         if (null !== $lifetime->to) {
-            ($this->buildout[(int) $lifetime->to->format('Y')] ??= new BuildoutEvent())->remove($gross);
+            $toYear = (int) $lifetime->to->format('Y');
+            $this->buildout[$toYear] ??= new BuildoutEvent();
+            $this->buildout[$toYear]->remove($gross);
         }
         if (PvLocation::Balcony === $location) {
-            ($this->balconyByYear[$year] ??= new BalconyYear())->add($gross);
+            $this->balconyByYear[$year] ??= new BalconyYear();
+            $this->balconyByYear[$year]->add($gross);
         }
     }
 

@@ -24,9 +24,11 @@ final class HamburgEnergySheet
                 $hasEndEnergy = true;
             }
             foreach ($cells as $value) {
-                if ('Strom' === trim($value)) {
-                    $hasStrom = true;
+                if ('Strom' !== trim($value)) {
+                    continue;
                 }
+
+                $hasStrom = true;
             }
         }
 

@@ -38,9 +38,11 @@ final class ConsumptionSourceRegistry
     {
         $refreshable = [];
         foreach ($this->sources() as $source) {
-            if ($source instanceof RefreshableConsumptionSource) {
-                $refreshable[] = $source;
+            if (!$source instanceof RefreshableConsumptionSource) {
+                continue;
             }
+
+            $refreshable[] = $source;
         }
 
         return $refreshable;
@@ -68,9 +70,11 @@ final class ConsumptionSourceRegistry
         }
         $list = [];
         foreach ($this->taggedSources as $source) {
-            if ($source instanceof ConsumptionSource) {
-                $list[] = $source;
+            if (!$source instanceof ConsumptionSource) {
+                continue;
             }
+
+            $list[] = $source;
         }
         usort(
             $list,

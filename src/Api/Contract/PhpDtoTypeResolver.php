@@ -16,16 +16,18 @@ final class PhpDtoTypeResolver
      */
     public static function propertyType(array $schema, array $schemas, array $dtoSchemas): string
     {
-        if (isset($schema['allOf'][0]['$ref']) && is_string($schema['allOf'][0]['$ref'])) {
-            return self::refType($schema['allOf'][0]['$ref'], $schemas, $dtoSchemas);
+        $allOfRef = $schema['allOf'][0]['$ref'] ?? null;
+        if (is_string($allOfRef)) {
+            return self::refType($allOfRef, $schemas, $dtoSchemas);
         }
-        if (isset($schema['$ref']) && is_string($schema['$ref'])) {
-            return self::refType($schema['$ref'], $schemas, $dtoSchemas);
+        $ref = $schema['$ref'] ?? null;
+        if (is_string($ref)) {
+            return self::refType($ref, $schemas, $dtoSchemas);
         }
-        if (isset($schema['enum']) && is_array($schema['enum'])) {
+        if (is_array($schema['enum'] ?? null)) {
             return self::literalType($schema['enum'][0] ?? null);
         }
-        if (isset($schema['oneOf'])) {
+        if (array_key_exists('oneOf', $schema)) {
             return 'mixed';
         }
 
@@ -46,17 +48,17 @@ final class PhpDtoTypeResolver
     private static function refType(string $ref, array $schemas, array $dtoSchemas): string
     {
         $name = substr($ref, (int) strrpos($ref, '/') + 1);
-        if (isset($dtoSchemas[$name])) {
+        if (array_key_exists($name, $dtoSchemas)) {
             return $name . 'Dto';
         }
         $schema = $schemas[$name] ?? null;
         if (!is_array($schema)) {
             return 'mixed';
         }
-        if (isset($schema['enum']) && is_array($schema['enum'])) {
+        if (is_array($schema['enum'] ?? null)) {
             return self::literalType($schema['enum'][0] ?? null);
         }
-        if (isset($schema['oneOf'])) {
+        if (array_key_exists('oneOf', $schema)) {
             return 'mixed';
         }
 

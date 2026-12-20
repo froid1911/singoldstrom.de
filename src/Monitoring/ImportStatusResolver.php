@@ -87,6 +87,6 @@ final readonly class ImportStatusResolver
 
     private static function at(?ImportRun $run): ?\DateTimeImmutable
     {
-        return $run?->finishedAt ?? $run?->startedAt;
+        return $run->finishedAt ?? $run?->startedAt;
     }
 }

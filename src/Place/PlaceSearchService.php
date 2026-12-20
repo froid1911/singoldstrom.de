@@ -24,7 +24,7 @@ final readonly class PlaceSearchService
     public function search(string $query): array
     {
         $entries = [...$this->plz->suggestions($query, self::PLZ_LIMIT), ...$this->regionEntries($query)];
-        usort($entries, static fn(array $a, array $b): int => self::compare($a, $b));
+        usort($entries, self::compare(...));
 
         return array_column(array_slice($entries, 0, self::LIMIT), 'data');
     }

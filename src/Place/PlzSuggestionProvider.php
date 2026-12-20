@@ -44,7 +44,7 @@ final readonly class PlzSuggestionProvider
         }
         foreach ($this->directory->ranked($query, $limit) as $match) {
             $entry = $match['entry'];
-            if (isset($merged[$entry->plz])) {
+            if (array_key_exists($entry->plz, $merged)) {
                 $merged[$entry->plz]['rank'] = min($merged[$entry->plz]['rank'], $match['rank']);
                 continue;
             }
@@ -62,7 +62,7 @@ final readonly class PlzSuggestionProvider
             ];
         }
         $list = array_values($merged);
-        usort($list, static fn(array $a, array $b): int => self::compare($a, $b));
+        usort($list, self::compare(...));
 
         $entries = [];
         foreach (array_slice($list, 0, $limit) as $item) {

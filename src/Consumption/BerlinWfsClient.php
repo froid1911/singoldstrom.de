@@ -80,9 +80,11 @@ final readonly class BerlinWfsClient
         }
         $list = [];
         foreach ($features as $feature) {
-            if (is_array($feature)) {
-                $list[] = $feature;
+            if (!is_array($feature)) {
+                continue;
             }
+
+            $list[] = $feature;
         }
 
         return $list;

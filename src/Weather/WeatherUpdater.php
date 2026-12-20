@@ -61,8 +61,12 @@ final readonly class WeatherUpdater
             $run->succeed(
                 $forecast + $archive,
                 $this->clock->now(),
-                sprintf('%d forecast hours, %d archive hours', $forecast, $archive)
-                    . ($withArchive ? '' : ', archive deferred'),
+                sprintf(
+                    '%d forecast hours, %d archive hours%s',
+                    $forecast,
+                    $archive,
+                    $withArchive ? '' : ', archive deferred',
+                ),
             );
         } catch (Throwable $exception) {
             // Database errors too: the run must never stay "running"

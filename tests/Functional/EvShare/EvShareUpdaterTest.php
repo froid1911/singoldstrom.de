@@ -38,9 +38,7 @@ final class EvShareUpdaterTest extends KernelTestCase
         static::getContainer()->set(
             KbaEvShareClient::class,
             new KbaEvShareClient(
-                new MockHttpClient(
-                    [] === $responses ? static fn(): MockResponse => self::fixtureResponse() : $responses,
-                ),
+                new MockHttpClient([] === $responses ? self::fixtureResponse(...) : $responses),
                 'https://example.test/query',
             ),
         );
