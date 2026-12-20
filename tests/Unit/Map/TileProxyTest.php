@@ -51,6 +51,11 @@ final class TileProxyTest extends TestCase
         // Berlin is inside Germany and therefore allowed; New York is outside
         [$bx, $by] = TileProxy::tile(52.52, 13.405, 14);
         static::assertTrue($proxy->allowed(14, $bx, $by));
+        // The map starts at zoom 10 for cities and can zoom out to 7 for federal states/Germany.
+        [$berlinX, $berlinY] = TileProxy::tile(52.52, 13.405, 10);
+        static::assertTrue($proxy->allowed(10, $berlinX, $berlinY));
+        [$germanyX, $germanyY] = TileProxy::tile(51.1, 10.4, 7);
+        static::assertTrue($proxy->allowed(7, $germanyX, $germanyY));
         [$nx, $ny] = TileProxy::tile(40.7128, -74.006, 14);
         static::assertFalse($proxy->allowed(14, $nx, $ny));
         static::assertFalse($proxy->allowed(14, $x + 5000, $y));

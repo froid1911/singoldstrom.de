@@ -16,7 +16,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final readonly class TileProxy
 {
-    public const int MIN_ZOOM = 11;
+    public const int MIN_ZOOM = 7;
     public const int MAX_ZOOM = 18;
     private const int MAX_AGE = 30 * 86_400;
     // Generous bounding box around Germany so every selected place lies inside
