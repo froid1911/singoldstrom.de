@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Source\Definition;
+
+use App\Enum\ImportType;
+use App\Source\DataSource;
+use App\Source\SourceDescriptor;
+use App\Source\SourceFreshness;
+use App\Source\SourceImportPolicy;
+use App\Source\SourceStatusKind;
+use Override;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+
+#[AutoconfigureTag('app.data.source')]
+final readonly class MastrSource implements DataSource
+{
+    #[Override]
+    public function descriptor(): SourceDescriptor
+    {
+        return new SourceDescriptor(
+            key: 'mastr',
+            name: 'Marktstammdatenregister',
+            publisher: 'Bundesnetzagentur',
+            url: 'https://www.marktstammdatenregister.de',
+            license: 'Datenlizenz Deutschland – Namensnennung – Version 2.0',
+            priority: 100,
+            statusLabelOverride: 'Anlagen (Marktstammdatenregister)',
+            importType: ImportType::Mastr,
+            statusKind: SourceStatusKind::Import,
+            importPolicy: new SourceImportPolicy(
+                SourceFreshness::ImportDays,
+                failureIsRed: true,
+                nationwideFallback: true,
+            ),
+            metaImport: true,
+            metaImportPlace: true,
+            metaImportPlaceFallback: true,
+        );
+    }
+}

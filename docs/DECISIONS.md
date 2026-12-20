@@ -290,6 +290,13 @@ eines Suchvorschlags und werden in der Tabelle `place` gecacht.
   Für sehr große Ladesäulen-Gebiete liefert `/api/charging-stations` serverseitige Cluster. Mit
   `bbox` und `zoom` fordert die Karte beim Verschieben/Zoomen den sichtbaren Ausschnitt neu an; kleine
   Ausschnitte liefern wieder einzelne Standorte, große bleiben geclustert.
+- **Quellen-Registry:** Globale Datenquellen implementieren `App\Source\DataSource` und werden über
+  `#[AutoconfigureTag('app.data.source')]` von `App\Source\SourceRegistry` gesammelt. Der Descriptor
+  enthält Metadaten, Katalog-/Status-Aliase, Import-Verknüpfung (`ImportType`), Frischeregeln und
+  Meta-Import-Flags. `SourceCatalog`, `MetaProvider`, `SourceStatus` und `ImportStatusResolver` lesen
+  daraus statt aus eigenen Quellenlisten; eine neue Quelle braucht nur Descriptor, Import-/Provider-
+  Implementierung und Tests. Verbrauchsquellen behalten ihre feinere `ConsumptionSourceRegistry` mit
+  Scope, Priorität und Cache-Policy.
 - **Berechnungsgrenzen:** Die Provider bleiben Read-Model-Bauer auf Array-Basis; die Contract-Schicht
   und die generierten Response-DTOs erzwingen ihre Form an der API-Grenze.
 - **Gebiete statt nur PLZ:** `resources/plz/regions.json` wird aus GeoNames (Bundesländer, Kreis-

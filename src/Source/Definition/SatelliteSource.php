@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Source\Definition;
+
+use App\Source\DataSource;
+use App\Source\SourceDescriptor;
+use Override;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+
+#[AutoconfigureTag('app.data.source')]
+final readonly class SatelliteSource implements DataSource
+{
+    #[Override]
+    public function descriptor(): SourceDescriptor
+    {
+        return new SourceDescriptor(
+            key: 'satellite',
+            name: 'Satellitendaten EUMETSAT LSA SAF',
+            publisher: 'EUMETSAT, über Open-Meteo.com',
+            url: 'https://lsa-saf.eumetsat.int',
+            license: 'CC BY 4.0 (Open-Meteo)',
+            priority: 60,
+        );
+    }
+}

@@ -11,6 +11,7 @@ use App\Enum\ImportType;
 use App\Estimation\OrientationMapper;
 use App\Repository\ImportRunRepository;
 use App\Repository\PvUnitRepository;
+use App\Source\SourceRegistry;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -26,29 +27,9 @@ final readonly class MetaProvider
         private ConsumptionMeta $consumption,
         private ConsumptionResolver $consumptionResolver,
         private SourceCatalog $catalog,
+        private SourceRegistry $sources,
         private PlaceFleet $fleet,
-        #[Autowire('%app.estimation.performance_ratio%')]
-        private float $performanceRatio,
-        #[Autowire('%app.estimation.fallback_azimuth%')]
-        private int $fallbackAzimuth,
-        #[Autowire('%app.estimation.fallback_tilt%')]
-        private int $fallbackTilt,
-        #[Autowire('%app.estimation.tracked_tilt%')]
-        private int $trackedTilt,
-        #[Autowire('%app.estimation.tracked_factor%')]
-        private float $trackedFactor,
-        #[Autowire('%app.estimation.green_threshold%')]
-        private float $greenThreshold,
-        #[Autowire('%app.best_times.weight_renewable%')]
-        private float $bestTimesWeightRenewable,
-        #[Autowire('%app.best_times.weight_price%')]
-        private float $bestTimesWeightPrice,
-        #[Autowire('%app.best_times.weight_pv%')]
-        private float $bestTimesWeightPv,
-        #[Autowire('%app.best_times.window_hours%')]
-        private int $bestTimesWindowHours,
-        #[Autowire('%app.market.min_priced_share%')]
-        private float $marketMinPricedShare,
+        private MetaAssumptions $assumptions,
     ) {}
 
     /**
@@ -70,6 +51,17 @@ final readonly class MetaProvider
             }
             $fallbackShare = $total > 0 ? round($fallback / $total, 4) : 0.0;
         }
+        $imports = [];
+        foreach ($this->sources->metaImports() as $source) {
+            if (null === $source->importType) {
+                continue;
+            }
+            $imports[$source->key] = $this->run(
+                $source->importType,
+                $source->metaImportPlace ? $place : null,
+                $source->metaImportPlaceFallback,
+            );
+        }
 
         return [
             'place' => $place->toArray(),
@@ -77,31 +69,19 @@ final readonly class MetaProvider
                 ...$this->catalog->globalSources(),
                 ...(null === $consumption ? [] : $this->consumption->sources($consumption)),
             ],
-            'imports' => [
-                'mastr' => $this->run(ImportType::Mastr, $place, true),
-                'charging' => $this->run(ImportType::Charging, $place, true),
-                'irradiance' => $this->run(ImportType::Irradiance, $place),
-                'evShare' => $this->run(ImportType::EvShare),
-            ],
+            'imports' => $imports,
             'assumptions' => [
-                'performanceRatio' => $this->performanceRatio,
-                'fallbackAzimuth' => $this->fallbackAzimuth,
-                'fallbackTilt' => $this->fallbackTilt,
-                'trackedTilt' => $this->trackedTilt,
-                'trackedFactor' => $this->trackedFactor,
-                'greenThreshold' => $this->greenThreshold,
+                'performanceRatio' => $this->assumptions->performanceRatio,
+                'fallbackAzimuth' => $this->assumptions->fallbackAzimuth,
+                'fallbackTilt' => $this->assumptions->fallbackTilt,
+                'trackedTilt' => $this->assumptions->trackedTilt,
+                'trackedFactor' => $this->assumptions->trackedFactor,
+                'greenThreshold' => $this->assumptions->greenThreshold,
                 'fallbackShare' => $fallbackShare,
                 'location' => ['latitude' => $place->latitude, 'longitude' => $place->longitude],
                 'consumption' => null === $consumption ? null : $this->consumption->assumptions($consumption),
-                'bestTimes' => [
-                    'weightRenewable' => $this->bestTimesWeightRenewable,
-                    'weightPrice' => $this->bestTimesWeightPrice,
-                    'weightPv' => $this->bestTimesWeightPv,
-                    'windowHours' => $this->bestTimesWindowHours,
-                ],
-                'market' => [
-                    'minPricedShare' => $this->marketMinPricedShare,
-                ],
+                'bestTimes' => $this->assumptions->bestTimes(),
+                'market' => $this->assumptions->market(),
             ],
         ];
     }
